@@ -79,7 +79,7 @@ export const HELP_GUIDE_STEPS: HelpGuideStep[] = [
     image: '/guide/step4-sparring.png',
     caption: `Sparring Arena with ${PRACTICE_PERSONA_COUNT} buyer personas, difficulty tiers, and real-time audio chat.`,
     highlights: [
-      `${PRACTICE_PERSONA_COUNT} Diverse Buyer Personas: Spar with Julian Vance (BPO Directory Buyer), David M. (VP Sales), Sarah K. (BPO Agency), and hostile gatekeepers.`,
+      `${PRACTICE_PERSONA_COUNT} Diverse Buyer Personas: Spar with Julian Vance (BPO Directory Buyer), Marcus Vance (VP of Sales Development), Arthur Sterling (CFO), and hostile gatekeepers.`,
       'Realistic Pushback: The AI detects tonal hesitation, pricing arguments, and directory fatigue in real time.',
       'ARM Script Assist: Live sub-600ms battlecard recommendations render on-screen as you speak.',
       'Automated Scoring: Receive instant feedback on tonality, acknowledgment, and closing commitment.'

@@ -37,7 +37,7 @@ export function buildTourSteps({
       id: 'dialer',
       nav: 'dialer',
       title: 'Dialer',
-      body: 'Your calling cockpit. Call leads in one click, follow the talk track, log the outcome and book meetings without switching tabs.',
+      body: 'Your calling cockpit. Call leads in one click through your own dialer, follow the talk track, log the outcome and book meetings without switching tabs.',
       why: 'Less clicking between calls means more conversations, and more meetings booked.',
     },
     {
