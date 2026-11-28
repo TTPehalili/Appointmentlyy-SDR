@@ -86,6 +86,7 @@ import {
   getTenantQuota,
   updateTenantRepsRoster,
 } from '@/lib/icpQuotaStore';
+import { DEMO_UI } from '@/lib/demoDeployment';
 
 /** Board / table view choice, persisted in localStorage (board is the default). */
 type PipelineView = 'board' | 'table';
@@ -196,8 +197,13 @@ export default function PipelineKanbanHub() {
     (): PipelineView => 'board'
   );
 
-  const [contacts, setContacts] = useState<ContactRecord[]>(() => getStoredContacts());
-  const [folders, setFolders] = useState<IcpFolder[]>(() => getStoredFolders());
+  const [contacts, setContacts] = useState<ContactRecord[]>(() => (DEMO_UI ? [] : getStoredContacts()));
+  const [folders, setFolders] = useState<IcpFolder[]>(() => (DEMO_UI ? [] : getStoredFolders()));
+  useEffect(() => {
+    if (!DEMO_UI) return;
+    setContacts(getStoredContacts());
+    setFolders(getStoredFolders());
+  }, []);
   const [stages, setStages] = useState<PipelineStageConfig[]>(() =>
     getStoredPipelineStages()
   );

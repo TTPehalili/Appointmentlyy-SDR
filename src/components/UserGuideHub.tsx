@@ -29,6 +29,7 @@ import {
 import { Button, PageHeader, buttonClasses } from '@/components/ui';
 import { MyReports } from '@/components/support/MyReports';
 import { HELP_GUIDE_STEPS } from '@/lib/helpContent';
+import { DEMO_UI } from '@/lib/demoDeployment';
 
 export default function UserGuideHub() {
   const [activeStep, setActiveStep] = useState<number>(1);
@@ -67,7 +68,13 @@ export default function UserGuideHub() {
           />
 
           {/* Report a problem + the person's own reports and the conversation with support. */}
-          <MyReports />
+          {DEMO_UI ? (
+            <p className="rounded-lg border border-line bg-surface px-4 py-3 text-small text-fg-secondary" data-testid="demo-reports-off">
+              Problem reports are turned off in the demo.
+            </p>
+          ) : (
+            <MyReports />
+          )}
 
           {/* Sequential Step Selector Tabs */}
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2">
@@ -195,11 +202,6 @@ export default function UserGuideHub() {
                       alt={currentGuide.title}
                       className="w-full h-auto object-cover max-h-[460px]"
                     />
-                    <div className="absolute inset-0 bg-ink-950/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
-                      <span className="bg-surface text-fg px-3 py-1.5 rounded-md text-small font-medium shadow-md">
-                        Verified production interface
-                      </span>
-                    </div>
                   </div>
                 </div>
 

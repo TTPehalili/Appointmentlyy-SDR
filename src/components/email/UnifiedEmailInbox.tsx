@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Inbox,
+  Info,
   Send,
   Mail,
   ArrowUpRight,
@@ -277,7 +278,7 @@ export default function UnifiedEmailInbox() {
         }
       } else {
         const errData = await res.json().catch(() => ({}));
-        setReplyError(errData.error || 'Failed to dispatch reply via Resend');
+        setReplyError(errData.error || (DEMO_UI ? 'The reply could not be saved.' : 'Failed to dispatch reply via Resend'));
         return;
       }
     } catch (e: any) {
@@ -478,6 +479,7 @@ export default function UnifiedEmailInbox() {
         secondaryActions={
           <>
             {/* Live inbound sync from Resend */}
+            {!DEMO_UI && (
             <Button
               variant="secondary"
               size="sm"
@@ -488,6 +490,7 @@ export default function UnifiedEmailInbox() {
               <RotateCw className={isSyncingInbound ? 'animate-spin' : ''} />
               <span>{isSyncingInbound ? 'Syncing...' : (lastSyncStatus || 'Sync replies')}</span>
             </Button>
+            )}
 
             {/* Clear all */}
             {emails.length > 0 && (
@@ -730,8 +733,14 @@ export default function UnifiedEmailInbox() {
                       </div>
 
                       <div className="flex items-center justify-between pt-1 text-caption font-normal text-fg-tertiary">
-                        <span>{msg.provider === 'resend_live' ? 'Resend Live' : 'Sandbox'}</span>
-                        <span>{msg.status}</span>
+                        {DEMO_UI ? (
+                          <span>{msg.direction === 'outbound' && !msg.id.startsWith('demo_mail_') ? 'Demo: not sent' : 'Sample'}</span>
+                        ) : (
+                          <>
+                            <span>{msg.provider === 'resend_live' ? 'Resend Live' : 'Sandbox'}</span>
+                            <span>{msg.status}</span>
+                          </>
+                        )}
                       </div>
                     </div>
                   );
@@ -863,7 +872,12 @@ export default function UnifiedEmailInbox() {
 
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0 truncate text-small text-fg-tertiary">
-                    {sendSuccessKey === 'reply_sent' ? (
+                    {sendSuccessKey === 'reply_sent' && DEMO_UI ? (
+                      <span className="flex items-center gap-1 text-fg-secondary" data-testid="inbox-demo-not-sent">
+                        <Info className="h-3.5 w-3.5" />
+                        Demo: not sent
+                      </span>
+                    ) : sendSuccessKey === 'reply_sent' ? (
                       <span className="flex items-center gap-1 text-success-fg">
                         <Check className="h-3.5 w-3.5" />
                         Reply sent via Resend
@@ -893,8 +907,8 @@ export default function UnifiedEmailInbox() {
                       </>
                     ) : sendSuccessKey === 'reply_sent' && !replyText.trim() ? (
                       <>
-                        <Check />
-                        <span>Sent</span>
+                        {DEMO_UI ? <Info /> : <Check />}
+                        <span>{DEMO_UI ? 'Not sent (demo)' : 'Sent'}</span>
                       </>
                     ) : (
                       <>

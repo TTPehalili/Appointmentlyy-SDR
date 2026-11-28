@@ -3,6 +3,10 @@
  * AI may ground a how-to answer in (src/lib/server/supportAi.ts): every answer must cite these ids, and an answer
  * that cites anything else is never sent. Change the text here and both the Help page and the AI follow.
  */
+import { SPARRING_PERSONAS } from '@/lib/personas';
+
+/** The practice personas a rep can pick in the Sparring Arena (the Dialer's own demo buyer is not one of them). */
+const PRACTICE_PERSONA_COUNT = SPARRING_PERSONAS.filter((p) => !p.id.startsWith('demo-')).length;
 export interface HelpGuideStep {
   step: number;
   title: string;
@@ -34,12 +38,12 @@ export const HELP_GUIDE_STEPS: HelpGuideStep[] = [
   },
   {
     step: 2,
-    title: 'AI Boris Calling Cockpit & 1-Click Dialer',
+    title: 'AI Calling Cockpit & one-click calling through your own dialer',
     route: '/cockpit',
     tag: 'LIVE TELEPROMPTER',
-    summary: 'Front-line calling teleprompter with automatic prospect variable injection, 1-click dialer auto-launch, pattern interrupt, and shared-lead diagnostic engine.',
+    summary: 'Front-line calling teleprompter with automatic prospect variable injection, one-click calling through your own dialer, pattern interrupt, and shared-lead diagnostic engine.',
     image: '/guide/step2-cockpit.png',
-    caption: 'Lead Identity card with 1-click dialer and real-time prospect intel.',
+    caption: 'Lead Identity card with one-click calling through your own dialer and real-time prospect intel.',
     highlights: [
       '1-Click Click-to-Call: Click the emerald "Click to Call" button below the phone number to immediately trigger your default dialer (Dialpad, Teams, RingCentral, Phone Link, Softphone).',
       'Screen 1 (Role Verification): Confirm prospect active status (Still in Role, Promoted, Left Company).',
@@ -68,14 +72,14 @@ export const HELP_GUIDE_STEPS: HelpGuideStep[] = [
   },
   {
     step: 4,
-    title: 'AI Voice Sparring Arena (10 Personas)',
+    title: `AI Voice Sparring Arena (${PRACTICE_PERSONA_COUNT} Personas)`,
     route: '/sparring',
     tag: 'AI VOICE DOJO',
-    summary: 'Practice unscripted acoustic objection handling against 10 realistic buyer personas before ever calling live accounts.',
+    summary: `Practice unscripted acoustic objection handling against ${PRACTICE_PERSONA_COUNT} realistic buyer personas before ever calling live accounts.`,
     image: '/guide/step4-sparring.png',
-    caption: 'Sparring Arena with 10 buyer personas, difficulty tiers, and real-time audio chat.',
+    caption: `Sparring Arena with ${PRACTICE_PERSONA_COUNT} buyer personas, difficulty tiers, and real-time audio chat.`,
     highlights: [
-      '10 Diverse Buyer Personas: Spar with Julian Vance (BPO Directory Buyer), David M. (VP Sales), Sarah K. (BPO Agency), and hostile gatekeepers.',
+      `${PRACTICE_PERSONA_COUNT} Diverse Buyer Personas: Spar with Julian Vance (BPO Directory Buyer), David M. (VP Sales), Sarah K. (BPO Agency), and hostile gatekeepers.`,
       'Realistic Pushback: The AI detects tonal hesitation, pricing arguments, and directory fatigue in real time.',
       'ARM Script Assist: Live sub-600ms battlecard recommendations render on-screen as you speak.',
       'Automated Scoring: Receive instant feedback on tonality, acknowledgment, and closing commitment.'

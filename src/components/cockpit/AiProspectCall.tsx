@@ -67,7 +67,8 @@ const ScriptedCall = dynamic(() => import('@/demo/ui/ScriptedCall').then((m) => 
 
 export function AiProspectCall(props: React.ComponentProps<typeof LiveAiProspectCall>) {
   if (DEMO_UI) {
-    const sparring = SPARRING_PERSONAS.some((p) => p.id === props.personaId);
+    const practice = props.difficulty !== undefined;
+    const sparring = practice && !props.personaId.startsWith('demo-') && SPARRING_PERSONAS.some((p) => p.id === props.personaId);
     return (
       <React.Suspense fallback={null}>
       <ScriptedCall

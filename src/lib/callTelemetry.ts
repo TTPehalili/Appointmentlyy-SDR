@@ -1,4 +1,4 @@
-import { isDemoWorkspace } from '@/lib/demoMode';
+import { showBundledSamples } from '@/lib/demoMode';
 import { companySize } from '@/lib/companySize';
 
 export interface CallTelemetryState {
@@ -82,7 +82,7 @@ export function synthesizeCrmNotes({
 
   // The lead-quality / founder-demo talk track below is the platform owner's own pitch: only the demo
   // workspace uses it. Client workspaces get a neutral call log built from the lead's fields.
-  if (forceNeutral || !isDemoWorkspace()) {
+  if (forceNeutral || !showBundledSamples()) {
     const outcome = disposition
       ? disposition.toUpperCase()
       : telemetry.screenShareSlot

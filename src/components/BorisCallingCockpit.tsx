@@ -314,13 +314,14 @@ export default function BorisCallingCockpit({
   // everywhere else the default pack applies, i.e. exactly the previous behaviour.
   // The demo deployment keeps the default script (the owner's packs sell Appointmentlyy itself).
   const showScriptPicker = isDemo && !DEMO_UI && !practiceMode && !viaVicidial;
-  const activePack = getScriptPack(showScriptPicker ? scriptPackChoice : DEFAULT_SCRIPT_PACK_ID);
+  const activePack = getScriptPack(DEMO_UI ? 'bpo_ai_hitl' : showScriptPicker ? scriptPackChoice : DEFAULT_SCRIPT_PACK_ID);
 
   // Queue & Leads State. queueSource is the stored order (what gets saved); leadsQueue is the order
   // the Dialer walks: the demo BPO script starts with its sample buyers (Priya, then Daniel), every
   // other pack and workspace keeps the stored order. Indexes (currentLeadIndex) point into leadsQueue.
   const [queueSource, setLeadsQueue] = useState<any[]>(() => {
-    if (typeof window !== 'undefined') {
+    // Demo: read after mount (the mount effect below), so the server and first client render agree.
+    if (typeof window !== 'undefined' && !DEMO_UI) {
       const stored = getStoredContacts();
       if (stored && stored.length > 0) return stored;
     }

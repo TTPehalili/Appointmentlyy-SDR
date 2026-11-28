@@ -79,6 +79,7 @@ import {
   type LeadActivityGroup,
   type LeadActivityOption,
 } from '@/lib/leadActivityChecklist';
+import { DEMO_UI } from '@/lib/demoDeployment';
 
 /** Cold email for this lead. Every field is passed (an empty one too), so Cold email shows this lead only. */
 function coldEmailHref(c: Pick<ContactRecord, 'email' | 'name' | 'company' | 'title'>): string {
@@ -95,8 +96,13 @@ export default function GlobalContactsManager() {
   const canAssignToTeammate = useCanAssignLeads();
   const [isAssignOpen, setIsAssignOpen] = useState(false);
 
-  const [contacts, setContacts] = useState<ContactRecord[]>(() => getStoredContacts());
-  const [folders, setFolders] = useState<IcpFolder[]>(() => getStoredFolders());
+  const [contacts, setContacts] = useState<ContactRecord[]>(() => (DEMO_UI ? [] : getStoredContacts()));
+  const [folders, setFolders] = useState<IcpFolder[]>(() => (DEMO_UI ? [] : getStoredFolders()));
+  useEffect(() => {
+    if (!DEMO_UI) return;
+    setContacts(getStoredContacts());
+    setFolders(getStoredFolders());
+  }, []);
   const [pipelineStages, setPipelineStages] = useState<PipelineStageConfig[]>(() =>
     getStoredPipelineStages()
   );

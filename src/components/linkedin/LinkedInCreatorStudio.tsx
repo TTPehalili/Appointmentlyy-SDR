@@ -556,10 +556,10 @@ export default function LinkedInCreatorStudio() {
             {/* Episode switcher and post actions */}
             <div className="flex flex-wrap items-center justify-between gap-3">
               {/* Appointmentlyy workspace: five weekdays wrap onto a second row on a phone instead of overflowing. */}
-              <div className={isDemo ? 'flex min-w-0 max-w-full items-center gap-2' : 'flex items-center gap-2'}>
+              <div className={isDemo || DEMO_UI ? 'flex min-w-0 max-w-full items-center gap-2' : 'flex items-center gap-2'}>
                 <DemoSampleTag />
                 <span className="text-small text-fg-secondary">Episode</span>
-                <div className={isDemo ? 'inline-flex max-w-full flex-wrap rounded-md border border-line bg-subtle p-0.5' : 'inline-flex rounded-md border border-line bg-subtle p-0.5'}>
+                <div className={isDemo || DEMO_UI ? 'inline-flex max-w-full flex-wrap rounded-md border border-line bg-subtle p-0.5' : 'inline-flex rounded-md border border-line bg-subtle p-0.5'}>
                   {posts.map((p, idx) => {
                     const isSelected = activeEpisodeIdx === idx;
                     return (
