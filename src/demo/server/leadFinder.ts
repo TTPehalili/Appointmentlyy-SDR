@@ -135,7 +135,7 @@ export async function demoIcpRequest(
     const url = (body.linkedinUrlToEnrich || '').trim().toLowerCase().replace(/\/$/, '');
     const contact = content.contacts.find((c) => c.linkedinUrl.toLowerCase().replace(/\/$/, '') === url);
     const company = contact ? companies.get(contact.companyId) : undefined;
-    if (!contact || !company) return { status: 400, body: { error: 'Demo: that profile is not in the sample data. Try one of the sample LinkedIn URLs (they start with /in/demo-).' } };
+    if (!contact || !company) return { status: 400, body: { error: 'Demo: that profile is not in the sample data. Try a sample profile URL from a contact card (https://linkedin.example/in/...).' } };
     return { status: 200, body: { success: true, engine: 'Appointmentlyy Data Cloud (demo sample)', mode, prospect: toProspect(contact, company, true), demo: true } };
   }
   const result = searchLeadFinder(fromIcpFilters(body.filters), content);

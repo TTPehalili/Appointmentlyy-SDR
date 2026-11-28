@@ -322,7 +322,8 @@ export function parseLeadFinder(raw: unknown, file = 'lead-finder.json'): LeadFi
     const email = str(file, `contacts[${i}].email`, p.email, { optional: true });
     fictionalEmail(file, `contacts[${i}].email`, email);
     const linkedinUrl = str(file, `contacts[${i}].linkedinUrl`, p.linkedinUrl, { optional: true });
-    if (linkedinUrl && !/\/in\/demo-[a-z0-9-]+\/?$/i.test(linkedinUrl)) fail(file, `contacts[${i}].linkedinUrl`, 'must use a /in/demo-<slug> URL');
+    // Never linkedin.com (a demo-<name> slug there could still be a real person): the reserved .example host only.
+    if (linkedinUrl && !/^https:\/\/linkedin\.example\/in\/[a-z0-9-]+\/?$/i.test(linkedinUrl)) fail(file, `contacts[${i}].linkedinUrl`, 'must be https://linkedin.example/in/<slug> (never linkedin.com)');
     return {
       id: str(file, `contacts[${i}].id`, p.id),
       companyId,

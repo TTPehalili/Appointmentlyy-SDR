@@ -70,7 +70,7 @@ export default function OutboundFrameworkManager() {
     outsourcer: 'In-house team',
     painPoint: 'tier-one tickets piling up when the chatbot hands off',
     website: 'ledgerloop.example',
-    linkedinUrl: 'https://www.linkedin.com/in/demo-priya-raman',
+    linkedinUrl: 'https://linkedin.example/in/priya-raman',
     buyingSignals: ['Hiring support agents', 'Series B growth'],
   } : {
     name: 'Julian Vance',
