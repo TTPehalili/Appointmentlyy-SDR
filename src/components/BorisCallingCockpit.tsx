@@ -312,7 +312,8 @@ export default function BorisCallingCockpit({
 
   // Script pack: only the demo workspace's own Dialer (not practice, not VICIdial) uses the picker;
   // everywhere else the default pack applies, i.e. exactly the previous behaviour.
-  const showScriptPicker = isDemo && !practiceMode && !viaVicidial;
+  // The demo deployment keeps the default script (the owner's packs sell Appointmentlyy itself).
+  const showScriptPicker = isDemo && !DEMO_UI && !practiceMode && !viaVicidial;
   const activePack = getScriptPack(showScriptPicker ? scriptPackChoice : DEFAULT_SCRIPT_PACK_ID);
 
   // Queue & Leads State. queueSource is the stored order (what gets saved); leadsQueue is the order

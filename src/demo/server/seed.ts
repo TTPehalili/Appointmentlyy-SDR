@@ -17,7 +17,7 @@ import { getTenantStore, nowIso, type Member } from '@/lib/server/tenantStore';
 import { clearSessionMemo } from '@/lib/server/sessionMemo';
 import { chatChannelId } from '@/lib/server/chatStore';
 import { getMeetingPlanStore, type MeetingPlanSeed } from '@/lib/server/meetingPlanStore';
-import { demoInboxReplies, demoLeadFinder, demoTeamChat, demoWorkspace, checkDemoContent } from '@/demo/content';
+import { demoDialerScript, demoInboxReplies, demoLeadFinder, demoTeamChat, demoWorkspace, checkDemoContent } from '@/demo/content';
 import { getConversationThreadKey, type EmailMessage } from '@/lib/emailStore';
 import type { LfCompany, LfContact, TeamMemberSeed, WorkspaceContent } from '@/demo/contentSchema';
 import type { ContactRecord, IcpFolder } from '@/lib/leadStore';
@@ -151,6 +151,15 @@ export function buildDemoContacts(ws: WorkspaceContent = demoWorkspace()): { con
       ...(worked && DISPOSITION_FOR[status] ? { lastDisposition: DISPOSITION_FOR[status], lastDispositionAt: footprint[footprint.length - 1]?.isoDate, lastDispositionBy: rep } : {}),
     }];
   });
+
+  // The Dialer opens on the person the scripted AI test call is with (their name is in the pick-up line), so the
+  // lead card and the call tell the same story.
+  const pickUp = demoDialerScript().turns[0]?.text ?? '';
+  const title = demoDialerScript().title;
+  const named = (c: ContactRecord) => new RegExp(`(^|[^a-z])${c.name.split(' ')[0].replace(/[^a-z]/gi, '')}([^a-z]|$)`, 'i').test(pickUp);
+  const both = contacts.findIndex((c) => named(c) && title.includes(c.company));
+  const callee = both >= 0 ? both : contacts.findIndex(named);
+  if (callee > 0) contacts.unshift(...contacts.splice(callee, 1));
 
   const byFolder = new Map<string, ContactRecord[]>();
   for (const c of contacts) byFolder.set(c.folderId!, [...(byFolder.get(c.folderId!) ?? []), c]);
