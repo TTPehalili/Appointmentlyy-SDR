@@ -60,7 +60,13 @@ export function demoLimiters() {
   return g.__appyDemoGate;
 }
 
-/** The client address as Railway's proxy reports it (first X-Forwarded-For hop). */
+/**
+ * The client address as the edge proxy saw it: the LAST X-Forwarded-For hop. A client may send its own
+ * X-Forwarded-For; a proxy appends the real peer address after it, so only the last hop can be trusted (with a
+ * proxy that replaces the header, first and last are the same). The first hop would let anyone pick a fresh "IP"
+ * per request and walk past the per-IP limits.
+ */
 export function clientIp(headers: Headers): string {
-  return (headers.get('x-forwarded-for') || headers.get('x-real-ip') || 'local').split(',')[0].trim().slice(0, 64) || 'local';
+  const hops = (headers.get('x-forwarded-for') || '').split(',').map((h) => h.trim()).filter(Boolean);
+  return (hops[hops.length - 1] || headers.get('x-real-ip') || 'local').trim().slice(0, 64) || 'local';
 }

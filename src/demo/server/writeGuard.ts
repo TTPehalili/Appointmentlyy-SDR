@@ -63,11 +63,18 @@ export type WriteVerdict = { ok: true } | { ok: false; status: number; error: st
 const UPLOAD_PATHS = ['/api/profile/avatar'];
 
 /** Whether this write may go ahead (called for non-GET /api requests in demo mode). */
-export function checkDemoWrite(req: { method: string; pathname: string; ip: string; contentLength: string | null }, now = Date.now()): WriteVerdict {
+export function checkDemoWrite(
+  req: { method: string; pathname: string; ip: string; contentLength: string | null; transferEncoding?: string | null },
+  now = Date.now(),
+): WriteVerdict {
   const len = req.contentLength === null ? null : Number(req.contentLength);
   const upload = UPLOAD_PATHS.includes(req.pathname) && req.method !== 'DELETE';
-  if (len !== null && Number.isFinite(len) && len > DEMO_UPLOAD_MAX_BYTES) return { ok: false, status: 413, error: 'That is too large for the demo.' };
+  if (len !== null && (!Number.isFinite(len) || len < 0)) return { ok: false, status: 400, error: 'That request has an invalid size.' };
+  if (len !== null && len > DEMO_UPLOAD_MAX_BYTES) return { ok: false, status: 413, error: 'That is too large for the demo.' };
   if (upload && len === null) return { ok: false, status: 411, error: 'Uploads need a size in the demo.' };
+  // A streamed (chunked) body has no size up front, so the cap above could not apply: the demo's own pages always
+  // send a Content-Length, so a chunked write is refused rather than read without a limit.
+  if (len === null && (req.transferEncoding || '').trim() !== '') return { ok: false, status: 411, error: 'Send a request size in the demo.' };
   const s = state();
   const w = DEMO_WRITE_LIMITS;
   if (!hit(s.ip, req.ip, w.perIp, w.windowMs, now)) return { ok: false, status: 429, error: 'Slow down a little: too many changes in a short time.' };

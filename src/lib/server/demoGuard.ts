@@ -9,7 +9,7 @@
  * 3. Outbound guard: globalThis.fetch and every TCP/TLS connect to a host that is not loopback is refused before it
  *    leaves the machine and is recorded (`outboundBlocked`). A healthy demo has an empty list: the tests assert it.
  */
-import { isDemoMode } from '@/lib/demoDeployment';
+import { DEMO_UI, isDemoMode } from '@/lib/demoDeployment';
 
 /** Every provider credential the app knows about (names only are ever logged). */
 export const DEMO_SCRUBBED_ENV = [
@@ -71,10 +71,33 @@ export function demoDiagnostics() {
   return { chokepoints: { ...s.chokepoints }, outboundBlocked: [...s.outboundBlocked], scrubbedKeys: [...s.scrubbed], guardInstalled: s.installed };
 }
 
-const LOOPBACK = (host: string) => {
+/**
+ * Loopback only: the literal names and 127.x.x.x / ::1 addresses. A NAME that merely starts with "127." (for example
+ * 127.attacker.example) is not loopback: it resolves wherever its owner points it.
+ */
+export const LOOPBACK = (host: string) => {
   const h = host.replace(/^\[|\]$/g, '').toLowerCase();
-  return h === '' || h === 'localhost' || h === '::1' || h === '0.0.0.0' || h.startsWith('127.');
+  return (
+    h === '' ||
+    h === 'localhost' ||
+    h === '::1' ||
+    h === '0.0.0.0' ||
+    /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h) ||
+    /^::ffff:127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(h)
+  );
 };
+
+/**
+ * Where a Socket#connect call is going. net.connect(), http.request() and undici call it with ONE argument: the
+ * normalized [options, callback] array, so the options object is args[0][0]. Direct calls pass (options) or
+ * (port, host) or (path).
+ */
+export function connectTarget(args: unknown[]): { host: string; ipc: boolean } {
+  const first = (Array.isArray(args[0]) ? args[0][0] : args[0]) as { host?: string; hostname?: string; path?: string } | string | number | undefined;
+  if (first && typeof first === 'object') return { host: String(first.host ?? first.hostname ?? 'localhost'), ipc: Boolean(first.path) };
+  if (typeof first === 'string' && Number.isNaN(Number(first))) return { host: '', ipc: true };
+  return { host: typeof args[1] === 'string' ? args[1] : 'localhost', ipc: false };
+}
 
 function recordBlocked(host: string, via: string) {
   const s = state();
@@ -104,7 +127,8 @@ function hostOf(input: RequestInfo | URL): string {
  * socket. Idempotent. Logs one line with the NAMES of the keys that were present (the plan is: none).
  */
 export async function installDemoGuard(): Promise<void> {
-  if (!isDemoMode()) return;
+  // A demo BUILD guards itself even when the runtime flag is missing (misconfigured service: fail closed).
+  if (!isDemoMode() && !DEMO_UI) return;
   const s = state();
   if (s.installed) return;
   s.installed = true;
@@ -118,7 +142,7 @@ export async function installDemoGuard(): Promise<void> {
   process.env.RUN_DELIVERY_WORKER = '0';
   process.env.RUN_SUPPORT_WORKER = '0';
   console.info(
-    `[demo] DEMO_MODE=1: provider keys present at start-up: ${present.length ? present.join(', ') : 'none'}` +
+    `[demo] demo guard on (DEMO_MODE ${isDemoMode() ? '=1' : 'NOT set'}, demo build ${DEMO_UI ? 'yes' : 'no'}): provider keys present at start-up: ${present.length ? present.join(', ') : 'none'}` +
       `${present.length ? ' (removed from this process; the demo never uses them)' : ''}.` +
       ` DEMO_PASSWORD ${process.env.DEMO_PASSWORD ? 'set' : 'MISSING'}, DEMO_ADMIN_PASSWORD ${process.env.DEMO_ADMIN_PASSWORD ? 'set' : 'MISSING'}, TENANCY_DATA_DIR ${process.env.TENANCY_DATA_DIR ? 'set' : 'MISSING'}.`,
   );
@@ -138,14 +162,7 @@ export async function installDemoGuard(): Promise<void> {
   const net = await import('node:net');
   const realConnect = net.Socket.prototype.connect;
   net.Socket.prototype.connect = function (this: import('node:net').Socket, ...args: unknown[]) {
-    const first = args[0] as { host?: string; hostname?: string; path?: string } | string | number | undefined;
-    let host = 'localhost';
-    let ipc = false;
-    if (first && typeof first === 'object' && !Array.isArray(first)) {
-      host = String(first.host ?? first.hostname ?? 'localhost');
-      ipc = Boolean(first.path);
-    } else if (typeof first === 'string' && Number.isNaN(Number(first))) ipc = true;
-    else if (typeof args[1] === 'string') host = args[1];
+    const { host, ipc } = connectTarget(args);
     if (!ipc && !LOOPBACK(host)) {
       recordBlocked(host, 'socket');
       process.nextTick(() => this.destroy(new DemoOutboundBlocked(host)));
@@ -180,6 +197,28 @@ export async function installDemoGuard(): Promise<void> {
         if (LOOPBACK(h)) return realP.call(this, host, ...rest);
         recordBlocked(h, `dns.promises.${name}`);
         return Promise.reject(new DemoOutboundBlocked(h));
+      };
+    }
+  }
+  // dns.Resolver instances (callback and promise) query name servers directly, without dns.lookup.
+  const RESOLVER_METHODS = RESOLVERS.filter((n) => n !== 'lookup');
+  const resolverProtos = [
+    { proto: dns.Resolver?.prototype as unknown as Record<string, AnyFn> | undefined, promise: false },
+    { proto: dns.promises.Resolver?.prototype as unknown as Record<string, AnyFn> | undefined, promise: true },
+  ];
+  for (const { proto, promise } of resolverProtos) {
+    if (!proto) continue;
+    for (const name of RESOLVER_METHODS) {
+      const real = proto[name];
+      if (typeof real !== 'function') continue;
+      proto[name] = function (this: unknown, host: unknown, ...rest: unknown[]) {
+        const h = String(host ?? '');
+        if (LOOPBACK(h)) return real.call(this, host, ...rest);
+        recordBlocked(h, `dns.Resolver.${name}`);
+        if (promise) return Promise.reject(new DemoOutboundBlocked(h));
+        const cb = [...rest].reverse().find((x) => typeof x === 'function') as ((e: Error) => void) | undefined;
+        if (cb) process.nextTick(() => cb(new DemoOutboundBlocked(h)));
+        return undefined;
       };
     }
   }

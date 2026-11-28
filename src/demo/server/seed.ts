@@ -346,8 +346,13 @@ async function runSeed(): Promise<DemoSeedInfo> {
 
 /** Reset demo data: wipe the demo data directory (only if it is one) and seed again. */
 export async function resetDemoData(): Promise<DemoSeedInfo> {
-  const dir = demoDataDir();
+  const dir = path.resolve(demoDataDir());
   if (!readSeedInfo()) throw new Error('[demo] refusing to wipe a directory that has no demo seed marker');
+  // Never a filesystem root, and never the app itself (TENANCY_DATA_DIR=/app by mistake would wipe the code).
+  const looksLikeApp = ['package.json', 'node_modules', '.next', 'src'].some((n) => fs.existsSync(path.join(dir, n)));
+  if (dir === path.parse(dir).root || looksLikeApp) {
+    throw new Error('[demo] refusing to wipe this directory; point TENANCY_DATA_DIR at a dedicated folder on the volume');
+  }
   for (const entry of fs.readdirSync(dir)) {
     if (entry === 'lost+found' || entry === 'net_jail.log' || entry === 'mail_log.jsonl') continue;
     fs.rmSync(path.join(dir, entry), { recursive: true, force: true });

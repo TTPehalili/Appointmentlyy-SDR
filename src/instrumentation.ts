@@ -3,12 +3,15 @@ export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
     // Demo deployment (DEMO_MODE=1): before anything else, remove provider keys and refuse every outbound
     // connection; then seed the demo workspace. Nothing below that could call out (AI bridge, workers) runs.
-    const { isDemoMode, demoBuildMismatch } = await import('./lib/demoDeployment');
+    const { isDemoMode, demoBuildMismatch, DEMO_UI } = await import('./lib/demoDeployment');
     const mismatch = demoBuildMismatch();
     if (mismatch) console.error(`[demo] ${mismatch} Every request is refused (503) until this is fixed.`);
-    if (isDemoMode()) {
+    // Either flag (runtime DEMO_MODE or a demo build) means demo: guard first, and never start the AI bridge or the
+    // delivery/support workers below. A mismatch fails closed (guarded, not seeded, every request 503).
+    if (isDemoMode() || DEMO_UI) {
       const { installDemoGuard } = await import('./lib/server/demoGuard');
       await installDemoGuard();
+      if (mismatch) return;
       try {
         const { ensureDemoSeed } = await import('./demo/server/seed');
         await ensureDemoSeed();

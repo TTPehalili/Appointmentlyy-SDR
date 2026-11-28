@@ -20,6 +20,7 @@ import {
 } from '@/lib/demoDeployment';
 
 import { checkDemoWrite } from '@/demo/server/writeGuard';
+import { clientIp } from '@/demo/server/gate';
 
 const NOINDEX = 'noindex, nofollow, noarchive';
 
@@ -30,7 +31,8 @@ const NOINDEX = 'noindex, nofollow, noarchive';
  */
 function demoGate(request: NextRequest): NextResponse | null {
   const mismatch = demoBuildMismatch();
-  if (mismatch) return new NextResponse(`Service misconfigured: ${mismatch}`, { status: 503, headers: { 'Content-Type': 'text/plain' } });
+  // The reason (which flag is missing) is in the start-up log; visitors only learn that the service is unavailable.
+  if (mismatch) return new NextResponse('Service unavailable.', { status: 503, headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' } });
   const { pathname } = request.nextUrl;
   const isApi = pathname.startsWith('/api/');
   if (pathname === '/robots.txt') {
@@ -61,8 +63,9 @@ function demoGate(request: NextRequest): NextResponse | null {
       const verdict = checkDemoWrite({
         method: request.method,
         pathname,
-        ip: (request.headers.get('x-forwarded-for') || 'local').split(',')[0].trim(),
+        ip: clientIp(request.headers),
         contentLength: request.headers.get('content-length'),
+        transferEncoding: request.headers.get('transfer-encoding'),
       });
       if (!verdict.ok) return NextResponse.json({ success: false, error: verdict.error }, { status: verdict.status });
     }
