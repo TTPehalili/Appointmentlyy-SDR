@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireApiSession } from '@/lib/server/apiSession';
+import { demoRouteBlocked } from '@/demo/server/http';
 
 export async function POST(req: NextRequest) {
+  const demoOff = demoRouteBlocked('crm.sync', 404);
+  if (demoOff) return demoOff;
   const auth = await requireApiSession(req);
   if (auth instanceof NextResponse) return auth;
   try {

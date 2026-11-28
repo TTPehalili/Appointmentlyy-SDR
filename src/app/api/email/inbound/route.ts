@@ -12,6 +12,7 @@ import {
   verifySvixSignature,
   webhookSecret,
 } from '@/lib/server/webhookSignatures';
+import { demoRouteBlocked } from '@/demo/server/http';
 
 const INBOUND_STORE_FILE = path.join(process.cwd(), '.inbound_emails.json');
 
@@ -141,6 +142,8 @@ async function syncFromResendReceiving(): Promise<any[]> {
  * GET: Retrieve all inbound emails received by Resend Inbound or local ingest
  */
 export async function GET(req: NextRequest) {
+  const demoOff = demoRouteBlocked('resend.inbound', 404);
+  if (demoOff) return demoOff;
   try {
     // The platform inbox receives replies for every workspace. Until each message is tagged with
     // its workspace, only Appointmentlyy staff can read it; client workspaces get their own
@@ -231,6 +234,8 @@ const SECRET_ENV = 'RESEND_WEBHOOK_SECRET';
 const MAX_BODY_BYTES = 1_000_000;
 
 export async function POST(req: NextRequest) {
+  const demoOff = demoRouteBlocked('resend.inbound', 404);
+  if (demoOff) return demoOff;
   try {
     const rawBody = await req.text();
     if (rawBody.length > MAX_BODY_BYTES) {

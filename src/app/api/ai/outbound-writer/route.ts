@@ -7,7 +7,9 @@ import {
   AntiSalesCta,
   OutboundChannel
 } from '@/lib/outboundFrameworks';
-import { liveKey } from '@/lib/demoDeployment';
+import { isDemoMode, liveKey } from '@/lib/demoDeployment';
+import { demoChokepoint } from '@/lib/server/demoGuard';
+import { industryIn, phoneOpener, pickColdEmail, pickLinkedInMany, toneIn } from '@/demo/server/writers';
 
 interface OutboundWriterPayload {
   channel: OutboundChannel;
@@ -76,6 +78,43 @@ export async function POST(req: NextRequest) {
       DEFAULT_ANTI_SALES_CTAS[0];
 
     const firstName = lead.name.split(' ')[0] || 'there';
+
+    // Demo deployment: pre-written copy for the channel and touch (src/demo/content), never a model.
+    if (isDemoMode()) {
+      demoChokepoint('ai.outbound-writer');
+      const fill = { firstName, company: lead.company, senderName: auth.name, senderCompany: auth.identity.tenant.name };
+      const stepOf = /follow|bump|second|2/i.test(touchType) ? 2 : /break|last|final|3/i.test(touchType) ? 3 : 1;
+      let subject = '';
+      let body: string;
+      let alternativeHooks: string[] = [];
+      if (channel === 'Email') {
+        const p = pickColdEmail({ industry: industryIn(lead.company, lead.department, lead.painPoint, customPromptInstruction), title: lead.title, tone: toneIn(tone, customPromptInstruction), step: stepOf }, fill);
+        subject = p.subject;
+        body = p.body;
+      } else if (channel === 'LinkedIn') {
+        const kind = /connect|invite|request/i.test(touchType) || touchType === 'Outreach' ? 'connectionNotes' : 'dms';
+        const many = pickLinkedInMany(kind, { stage: stepOf > 1 ? 'follow-up' : 'first', reason: customPromptInstruction || 'same industry' }, fill, 3);
+        body = many[0].text;
+        alternativeHooks = many.slice(1).map((m) => m.text);
+      } else {
+        body = phoneOpener(fill);
+      }
+      const wordCount = countWords(body);
+      return NextResponse.json({
+        success: true,
+        subject,
+        body,
+        wordCount,
+        charCount: body.length,
+        readingTimeSec: channel === 'Phone' ? Math.max(8, Math.round(wordCount / 2.5)) : Math.max(3, Math.round(wordCount / 3.8)),
+        frameworkUsed: framework.name,
+        antiSalesCtaUsed: selectedCta.ctaText,
+        prospectInsight: `Demo sample for ${lead.company}.`,
+        alternativeHooks,
+        modelUsed: 'demo-sample',
+        demo: true,
+      });
+    }
     const primarySignal = (lead.buyingSignals && lead.buyingSignals.length > 0)
       ? lead.buyingSignals.join(', ')
       : 'scaling outbound client acquisition';

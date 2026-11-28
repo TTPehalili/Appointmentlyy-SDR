@@ -14,7 +14,9 @@ import type { CallContext, LeadSnapshot, ResearchSource, ResearchSummary } from 
 import { MEETING_PLAN_LIMITS } from '@/lib/meetingPlan';
 import { groundedGemini, parseJsonObject, raceGemini } from '@/lib/server/gemini';
 import { normalizeWebsite, readCompanySite, isLinkedinHost, type CompanySite } from './safeFetch';
-import { liveKey } from '@/lib/demoDeployment';
+import { isDemoMode, liveKey } from '@/lib/demoDeployment';
+import { demoChokepoint } from '@/lib/server/demoGuard';
+import { demoResearch } from '@/demo/server/meetings';
 
 const LIST_MAX = 6;
 
@@ -184,6 +186,11 @@ function minimal(lead: LeadSnapshot, site: CompanySite | null, domain: string): 
 }
 
 export async function researchCompany(input: { lead: LeadSnapshot; call: CallContext }): Promise<ResearchSummary> {
+  // Demo deployment: no website read, no search; a sample summary from the lead's own details.
+  if (isDemoMode()) {
+    demoChokepoint('meetingPlan.research');
+    return demoResearch((input?.lead || {}) as LeadSnapshot);
+  }
   const lead = (input?.lead || {}) as LeadSnapshot;
   const call = (input?.call || { outcome: '', notes: '' }) as CallContext;
   const website = lead.website ? normalizeWebsite(lead.website) : null;

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireApiSession } from '@/lib/server/apiSession';
 import { applyRateLimit, validateTextPayload } from '@/lib/security';
 import { synthesizeWithElevenLabs } from '@/lib/server/elevenlabsTts';
+import { demoRouteBlocked } from '@/demo/server/http';
 
 /**
  * ElevenLabs text-to-speech for the browser (Practice, the Dialer's AI customer, Live floor).
@@ -9,6 +10,8 @@ import { synthesizeWithElevenLabs } from '@/lib/server/elevenlabsTts';
  * Error: { error, code, engine: 'elevenlabs' } so the UI can show "Voice unavailable, retry".
  */
 export async function POST(req: NextRequest) {
+  const demoOff = demoRouteBlocked('elevenlabs.tts-route', 409, 'Voices are pre-recorded in the demo.');
+  if (demoOff) return demoOff;
   try {
     // 1. Enforce rate limiting (120 requests/minute per client IP)
     const rateLimitResponse = applyRateLimit(req, { maxRequests: 120, windowMs: 60000 });

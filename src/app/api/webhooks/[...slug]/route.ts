@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { WorkflowRunner } from '@/engine/runner';
 import { safeEqual } from '@/lib/server/webhookSignatures';
+import { demoRouteBlocked } from '@/demo/server/http';
 
 const REDACTED_HEADERS = new Set(['cookie', 'authorization', 'proxy-authorization', 'x-webhook-secret']);
 
@@ -9,6 +10,8 @@ async function handleProductionWebhook(
   request: NextRequest,
   { params }: { params: Promise<{ slug: string[] }> }
 ) {
+  const demoOff = demoRouteBlocked('webhooks.workflow');
+  if (demoOff) return demoOff;
   try {
     const { slug } = await params;
     const webhookPath = slug.join('/');

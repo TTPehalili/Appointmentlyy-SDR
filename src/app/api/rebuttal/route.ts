@@ -3,7 +3,9 @@ import { requireApiSession } from '@/lib/server/apiSession';
 import { getServiceSupabase } from '@/lib/supabase';
 import { ArmRebuttalResponse } from '@/types';
 import { applyRateLimit, validateTextPayload } from '@/lib/security';
-import { liveKey } from '@/lib/demoDeployment';
+import { isDemoMode, liveKey } from '@/lib/demoDeployment';
+import { demoChokepoint } from '@/lib/server/demoGuard';
+import { armSplit, pickRebuttal } from '@/demo/server/writers';
 
 interface LeadPersonaContext {
   name?: string;
@@ -53,6 +55,14 @@ export async function POST(req: NextRequest) {
 
     const lowerText = text.toLowerCase();
     const googleApiKey = liveKey(process.env.GOOGLE_API_KEY);
+
+    // Demo deployment: keyword match against the pre-written Copilot rebuttals, never a model or the database.
+    if (isDemoMode()) {
+      demoChokepoint('ai.rebuttal');
+      const { rebuttal, matched } = pickRebuttal(text);
+      if (!matched) return NextResponse.json<ArmRebuttalResponse>({ has_objection: false, latency_ms: Date.now() - startTime });
+      return NextResponse.json<ArmRebuttalResponse>({ has_objection: true, objection_type: rebuttal.objection, ...armSplit(rebuttal.rebuttal), source: 'rule_engine', latency_ms: Date.now() - startTime });
+    }
 
     // --- TIER 1: LIVE PERSONA-AWARE GEMINI SYNTHESIS ---
     // Rule: Never use a one-size-fits-all script. Each prospect has a unique persona.

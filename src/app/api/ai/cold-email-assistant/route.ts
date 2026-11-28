@@ -31,7 +31,9 @@ import {
   type AssistantStage,
 } from '@/lib/coldEmailAssistant';
 import { parseTemplateKind, templateDraftStage, templatePlanStage, templateQuestionsStage } from '@/lib/server/templateAssistant';
-import { liveKey } from '@/lib/demoDeployment';
+import { isDemoMode, liveKey } from '@/lib/demoDeployment';
+import { demoChokepoint } from '@/lib/server/demoGuard';
+import { industryIn, pickColdEmail, pickColdEmailSequence, pickLinkedIn, splitPost, toneIn, words } from '@/demo/server/writers';
 
 /**
  * Cold email writing assistant. Plans before it writes:
@@ -750,6 +752,70 @@ Return JSON only:
 
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Demo deployment: the same stages, answered from pre-written content
+// ---------------------------------------------------------------------------
+
+/** Template library copy keeps merge fields; the content's {{firstName}} becomes the library's {{first_name}}. */
+const toMergeFields = (t: string) =>
+  t
+    .replace(/\{\{\s*firstName\s*\}\}/g, '{{first_name}}')
+    .replace(/^(Hi|Hello|Hey) [A-Z][a-zA-Z'-]+,/, '$1 {{first_name}},')
+    .replace(/(\n(?:Best|Thanks|Cheers|Regards),\n)[A-Z][a-zA-Z'-]+\s*$/, '$1{{sender_name}}');
+
+async function demoAssistant(r: AssistantRequest): Promise<AssistantResponse> {
+  const free = [r.idea, r.message, r.campaign?.angle, r.campaign?.pain, r.campaign?.offer, r.recipient?.company, ...(r.answers || []).map((a) => a.answer)].filter(Boolean).join(' ');
+  const wanted = {
+    industry: industryIn(free),
+    title: r.recipient?.title,
+    tone: toneIn(r.message, ...(r.answers || []).map((a) => a.answer)),
+    step: r.purpose === 'followup' ? 2 : 1,
+  };
+  const fill = { firstName: firstName(r.recipient?.name) || undefined, company: r.recipient?.company, senderName: r.sender?.name, senderCompany: r.sender?.company };
+  const f = resolveFramework(r) || fallbackFramework(r);
+  if (r.purpose === 'template') {
+    // Questions and plan use the stages' own no-model fallbacks; drafts come from the content.
+    const ask: Parameters<typeof templateDraftStage>[1] = async (prompt) => {
+      if (/"emails"\s*:\s*\[/.test(prompt)) {
+        const seq = pickColdEmailSequence(wanted, {}, 3);
+        return { message: 'Demo sample sequence.', campaignName: `${wanted.industry ? wanted.industry.replace(/\b\w/g, (c) => c.toUpperCase()) : 'Outbound'} follow up`, emails: seq.map((e) => ({ frameworkId: f.id, subject: toMergeFields(e.subject), body: toMergeFields(e.body) })) };
+      }
+      if (/"body"\s*:/.test(prompt) && /SUBJECT/.test(prompt)) {
+        const p = pickColdEmail(wanted, {});
+        return { message: 'Demo sample template.', frameworkId: f.id, name: p.item.id, subject: toMergeFields(p.subject), body: toMergeFields(p.body) };
+      }
+      return null;
+    };
+    if (r.stage === 'linkedin') return { stage: 'linkedin', message: 'LinkedIn posts are not available for templates.', framework: fw(f), source: 'fallback' };
+    return r.stage === 'questions' ? templateQuestionsStage(r, ask) : r.stage === 'plan' ? templatePlanStage(r, ask) : templateDraftStage(r, ask);
+  }
+  if (r.stage === 'questions') {
+    return { stage: 'questions', message: 'A few quick questions so the email lands:', questions: r.purpose === 'followup' ? followUpQuestions(r) : fallbackQuestions(r), framework: fw(f), source: 'fallback' };
+  }
+  if (r.stage === 'plan') {
+    const plan = fallbackPlan(r);
+    return { stage: 'plan', message: 'Here is the plan:', plan, framework: { id: plan.frameworkId, name: plan.frameworkName }, source: 'fallback' };
+  }
+  if (r.stage === 'linkedin') {
+    const { text } = pickLinkedIn('posts', { topic: free, tone: wanted.tone }, fill);
+    const parts = splitPost(text);
+    const post: AssistantLinkedInPost = { ...parts, hashtags: [], wordCount: words(text) };
+    return { stage: 'linkedin', message: 'Here is a demo sample post that tells the same story.', framework: fw(f), post, source: 'fallback' };
+  }
+  const refine = Boolean(r.currentDraft?.body && r.message);
+  const p = pickColdEmail({ ...wanted, excludeSubject: refine ? r.currentDraft?.subject : undefined }, fill);
+  return {
+    stage: 'draft',
+    message: refine ? 'Here is another demo sample draft.' : 'Here is a demo sample draft that fits your selections.',
+    framework: fw(f),
+    subject: p.subject,
+    body: p.body,
+    wordCount: countWords(p.body),
+    trimmed: false,
+    source: 'fallback',
+  };
+}
+
 export async function POST(req: NextRequest) {
   const session = await getServerSession(req);
   if (!session) return NextResponse.json({ error: 'Sign in required.' }, { status: 401 });
@@ -769,6 +835,11 @@ export async function POST(req: NextRequest) {
   };
 
   const apiKey = liveKey(process.env.GOOGLE_API_KEY);
+  // Demo deployment: pre-written drafts from src/demo/content, never a model.
+  if (isDemoMode()) {
+    demoChokepoint('ai.cold-email-assistant');
+    return NextResponse.json(await demoAssistant(r));
+  }
   try {
     if (r.purpose === 'template') {
       // Library templates: reusable copy with merge fields (no LinkedIn stage).

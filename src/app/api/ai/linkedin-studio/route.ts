@@ -9,6 +9,7 @@ import {
   sanitizeTextForLinkedIn,
   CsvIntelligenceSummary,
   LinkedInSeries,
+  type LinkedInPost,
   ViralCommentDraft,
   ThreadFollowUpDraft
 } from '@/lib/linkedinStudio';
@@ -29,7 +30,9 @@ import {
   splitCommentHashtags,
 } from '@/lib/linkedinContentSystem';
 import { isLocalTestServer } from '@/lib/server/agreements/mail';
-import { liveKey } from '@/lib/demoDeployment';
+import { isDemoMode, liveKey } from '@/lib/demoDeployment';
+import { demoChokepoint } from '@/lib/server/demoGuard';
+import { pickLinkedIn, pickLinkedInMany, splitPost, words } from '@/demo/server/writers';
 
 interface LinkedInStudioPayload {
   action: 'generate_series' | 'generate_viral_comment' | 'generate_thread_reply';
@@ -265,6 +268,61 @@ Return strictly this JSON (no markdown):
    "injectedComments": ["...", "...", "..."]}]}`;
 }
 
+// ------------------------------------------------------------------ demo deployment
+
+const DEMO_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+const sentimentOf = (t: string) => (/\b(disagree|wrong|but|not sure|however|actually)\b/i.test(t) ? 'disagree' : 'agree');
+
+function demoLinkedInStudio(payload: LinkedInStudioPayload, senderName: string): NextResponse {
+  const fill = { senderName };
+  const action = payload.action || 'generate_series';
+  if (action === 'generate_viral_comment') {
+    const text = payload.viralPostText || '';
+    if (text.trim().length < 15) return NextResponse.json({ error: 'Please provide the viral post content (at least 15 characters).' }, { status: 400 });
+    const angles = ['Consultative Question', 'Counter-Perspective', 'Punchy 20-Word', 'Frontline BPO Operator'] as const;
+    const picks = pickLinkedInMany('commentReplies', { sentiment: sentimentOf(text) }, fill, 3);
+    return NextResponse.json({
+      source: 'demo_sample',
+      commentDrafts: picks.map((p, i) => ({ id: `demo-cmt-${p.item.id}`, angle: angles[i % angles.length], comment: p.text, wordCount: words(p.text), intent: 'Demo sample comment.' })),
+    });
+  }
+  if (action === 'generate_thread_reply') {
+    const text = payload.authorReplyText || '';
+    if (text.trim().length < 5) return NextResponse.json({ error: 'Please provide what the author or prospect replied with.' }, { status: 400 });
+    const stages = ['Deepen Dialogue', 'Nuanced Counter', 'Relationship Bridge to DM'] as const;
+    const replies = pickLinkedInMany('commentReplies', { sentiment: sentimentOf(text) }, fill, 2);
+    const dm = pickLinkedIn('dms', { stage: 'first' }, fill);
+    const all = [...replies, dm];
+    return NextResponse.json({
+      source: 'demo_sample',
+      threadFollowUps: all.map((p, i) => ({ id: `demo-thread-${p.item.id}`, stage: stages[Math.min(i, stages.length - 1)], reply: p.text, wordCount: words(p.text), strategicGoal: 'Demo sample reply.' })),
+    });
+  }
+  const summary: CsvIntelligenceSummary = payload.csvSummary || summarizeCsvLeads(payload.leads);
+  const picks = pickLinkedInMany('posts', { topic: payload.customTopicInstruction || undefined }, fill, 5);
+  const posts: LinkedInPost[] = picks.map((p, i) => {
+    const parts = splitPost(p.text);
+    const wordCount = words(p.text);
+    return {
+      id: `demo-post-${p.item.id}`,
+      episodeNumber: i + 1,
+      dayLabel: `${DEMO_DAYS[i % DEMO_DAYS.length]} • Post ${i + 1}`,
+      title: parts.hook.slice(0, 80),
+      hook: parts.hook,
+      body: parts.body,
+      cta: parts.cta,
+      wordCount,
+      estimatedReadSeconds: Math.max(10, Math.round(wordCount / 3.8)),
+      hashtags: [],
+      imagePrompt: '',
+      visualCard: { type: 'quote_teardown', headline: parts.hook.slice(0, 60), tag: `POST ${String(i + 1).padStart(2, '0')}` },
+      injectedComments: [],
+    };
+  });
+  const series: LinkedInSeries = { seriesTitle: 'Demo sample posts', seriesHookRecap: '', targetBottleneckSummary: 'Short story posts that end with a question.', targetAudience: 'Business owners and operations leaders', posts };
+  return NextResponse.json({ source: 'demo_sample', csvSummary: summary, series });
+}
+
 export async function POST(req: NextRequest) {
   // Live session check (not just a signed cookie): removed members and suspended workspaces stop here.
   const session = await getServerSession(req);
@@ -277,6 +335,12 @@ export async function POST(req: NextRequest) {
     const demo = isDemoSession(session);
     const campaign = readCampaign(payload.campaign);
     const sender = { name: session?.name || '', company: session?.identity.tenant.name || '' };
+
+    // Demo deployment: pre-written posts, comments and replies (src/demo/content/linkedin.json), never a model.
+    if (isDemoMode()) {
+      demoChokepoint('ai.linkedin-studio');
+      return demoLinkedInStudio(payload, sender.name);
+    }
 
     // ACTION 1: VIRAL POST ENGAGEMENT COMMENT GENERATION
     if (action === 'generate_viral_comment') {

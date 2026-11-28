@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireApiSession } from '@/lib/server/apiSession';
+import { isDemoMode } from '@/lib/demoDeployment';
+import { demoChokepoint } from '@/lib/server/demoGuard';
+import { demoAiParse } from '@/demo/server/leadFinder';
 import {
   FILTER_RULES,
   FILTER_SCHEMA,
@@ -52,6 +55,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Demo deployment: example prompts map to their saved searches; anything else gets keyword filters.
+    if (isDemoMode()) {
+      demoChokepoint('leaddata.ai-parse');
+      return NextResponse.json({ success: true, filters: demoAiParse(prompt), demo: true });
+    }
     const parsed = await generateJson({
       tag: 'ICP AI Parse',
       system: INSTRUCTION,

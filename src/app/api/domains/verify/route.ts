@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession, hasRank } from '@/lib/server/session';
 import dns from 'node:dns/promises';
+import { demoRouteBlocked } from '@/demo/server/http';
 
 /**
  * Appointmentlyy SDR — Custom Domain Provisioning & Live DNS/SSL Verification API
@@ -27,6 +28,8 @@ function sanitizeDomain(input: string): string {
 }
 
 export async function POST(req: NextRequest) {
+  const demoOff = demoRouteBlocked('vercel.domains', 404);
+  if (demoOff) return demoOff;
   try {
     const session = await getServerSession(req);
     if (!session) return NextResponse.json({ success: false, error: 'Please sign in again.' }, { status: 401 });

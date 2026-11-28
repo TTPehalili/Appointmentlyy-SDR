@@ -4,6 +4,7 @@
  */
 import { NextRequest, NextResponse } from 'next/server';
 import { isDemoSession } from '@/lib/demoMode';
+import { isDemoMode } from '@/lib/demoDeployment';
 import { EMAIL_RE, type Role } from '@/lib/roles';
 import {
   MEETING_PLAN_LIMITS,
@@ -367,6 +368,8 @@ const seededFor = new Set<string>();
  * demo login (canSeePlan). Client workspaces never get samples.
  */
 export async function ensureDemoPlans(s: ServerSession): Promise<void> {
+  // The demo deployment seeds its own plans (src/demo/server/seed.ts), consistent with its sample data.
+  if (isDemoMode()) return;
   if (!isDemoSession(s) || seededFor.has(s.tenantCode)) return;
   if (!Array.isArray(DEMO_MEETING_PLAN_SEEDS) || DEMO_MEETING_PLAN_SEEDS.length === 0) return;
   seededFor.add(s.tenantCode);

@@ -13,7 +13,9 @@ import {
   type InboxReplyMove,
   type InboxReplyResult,
 } from '@/lib/inboxReply';
-import { liveKey } from '@/lib/demoDeployment';
+import { isDemoMode, liveKey } from '@/lib/demoDeployment';
+import { demoChokepoint } from '@/lib/server/demoGuard';
+import { pickInboxReply } from '@/demo/server/writers';
 
 /** Fast flash models, tried in order. */
 const CANDIDATE_MODELS = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash'];
@@ -63,6 +65,21 @@ export async function POST(req: NextRequest) {
 
   const subject = replySubject(request.thread);
   const apiKey = liveKey(process.env.GOOGLE_API_KEY);
+
+  // Demo deployment: the pre-written reply for the prospect's intent (src/demo/content/inbox-replies.json).
+  if (isDemoMode()) {
+    demoChokepoint('ai.inbox-reply');
+    const lastInbound = [...request.thread].reverse().find((m) => m.direction === 'inbound') ?? request.thread[request.thread.length - 1];
+    const picked = pickInboxReply(lastInbound?.body ?? '', {
+      firstName: (request.prospect?.name || '').split(' ')[0] || undefined,
+      company: request.prospect?.company,
+      senderName: request.sender?.name,
+      senderCompany: request.sender?.company,
+    });
+    const result: InboxReplyResult = { reply: picked.reply, subject };
+    if (actionHasMove(request.action)) result.move = picked.intent === 'interested' ? 'schedule' : 'discover';
+    return NextResponse.json(result);
+  }
 
   if (apiKey) {
     const prompt = buildInboxReplyPrompt(request);

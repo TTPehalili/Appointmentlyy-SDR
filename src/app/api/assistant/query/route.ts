@@ -22,7 +22,9 @@ import {
 import { INITIAL_DEFAULT_DISPOSITIONS } from '@/lib/dispositionStore';
 import { SPARRING_PERSONAS } from '@/lib/personas';
 import { CADENCE_TOUCHES, DEMO_CADENCE_LEADS } from '@/lib/cadenceMaster';
-import { liveKey } from '@/lib/demoDeployment';
+import { isDemoMode, liveKey } from '@/lib/demoDeployment';
+import { demoChokepoint } from '@/lib/server/demoGuard';
+import { armSplit, pickRebuttal } from '@/demo/server/writers';
 
 // Hardcoded Baseline Benchmark Knowledge (Used for Historical Delta & Fallback)
 const FLOOR_STATS_KNOWLEDGE = {
@@ -466,6 +468,20 @@ export async function POST(req: NextRequest) {
       return reply(objectionStatsReply(team, { isDemo, tenantName, scopeLabel: '' }));
     }
 
+    // Demo deployment: objection help comes from the pre-written Copilot rebuttals (keyword match); every other
+    // answer below is deterministic here because the demo has no model key (liveKey).
+    if (isDemoMode()) {
+      demoChokepoint('ai.assistant-query');
+      const { rebuttal, matched } = pickRebuttal(question);
+      if (intent === 'objection_help' || matched) {
+        const arm = armSplit(rebuttal.rebuttal);
+        return reply({
+          answer: `**${rebuttal.objection}** (${rebuttal.framework})\n\n${[arm.acknowledge && `**Acknowledge:** ${arm.acknowledge}`, arm.respond && `**Respond:** ${arm.respond}`, arm.move && `**Move:** ${arm.move}`].filter(Boolean).join('\n\n')}\n\n_Demo sample._`,
+          category: 'objection_help',
+          source: 'demo_sample',
+        });
+      }
+    }
     if (intent === 'objection_help' || intent === 'email' || intent === 'linkedin') {
       return reply(await writingReply(intent, question, { isDemo, tenantName, senderName, history, apiKey }));
     }

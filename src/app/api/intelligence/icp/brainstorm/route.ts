@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireApiSession } from '@/lib/server/apiSession';
+import { isDemoMode } from '@/lib/demoDeployment';
+import { demoChokepoint } from '@/lib/server/demoGuard';
+import { demoBrainstorm } from '@/demo/server/leadFinder';
 import {
   FILTER_RULES,
   FILTER_SCHEMA,
@@ -142,6 +145,11 @@ export async function POST(req: NextRequest) {
 
   const asked = turns.filter((t) => t.topic !== 'other').length;
   const finish = body?.finish === true || asked >= MAX_QUESTIONS || turns.length >= MAX_TURNS;
+  // Demo deployment: a short scripted brainstorm over the sample dataset, never a model.
+  if (isDemoMode()) {
+    demoChokepoint('leaddata.brainstorm');
+    return NextResponse.json({ success: true, step: demoBrainstorm(goal, turns, finish), demo: true });
+  }
   const ask = (forceProposal: boolean) =>
     generateJson({
       tag: 'ICP Brainstorm',

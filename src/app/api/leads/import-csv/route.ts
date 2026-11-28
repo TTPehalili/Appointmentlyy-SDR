@@ -6,8 +6,11 @@ import { Lead } from '@/types';
 import { getServerSession } from '@/lib/server/session';
 import { toLeadRows } from '@/lib/server/leadImport';
 import { demoRefusesSupabase } from '@/lib/server/demoGuard';
+import { demoRouteBlocked } from '@/demo/server/http';
 
 export async function POST(req: NextRequest) {
+  const demoOff = demoRouteBlocked('leads.import-csv', 404);
+  if (demoOff) return demoOff;
   // The workspace always comes from the session, never the request.
   const session = await getServerSession(req);
   if (!session) return NextResponse.json({ error: 'Please sign in again.' }, { status: 401 });

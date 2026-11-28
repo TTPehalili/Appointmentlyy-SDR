@@ -31,3 +31,14 @@ export async function signInAs(res: NextResponse, email: string, via: string): P
   await setSessionCookie(res, identity);
   return true;
 }
+
+/**
+ * Defence in depth for routes the demo never uses (or replaces in the browser): in demo mode they answer here, before
+ * any work, and record their chokepoint. The proxy already 404s the hidden ones; this holds even if it did not.
+ */
+export function demoRouteBlocked(name: string, status = 404, error = 'Not available in the demo.'): NextResponse | null {
+  if (!isDemoMode()) return null;
+  const g = globalThis as typeof globalThis & { __appyDemoState?: { chokepoints: Record<string, number> } };
+  if (g.__appyDemoState) g.__appyDemoState.chokepoints[name] = (g.__appyDemoState.chokepoints[name] ?? 0) + 1;
+  return NextResponse.json({ error, code: 'demo', demo: true }, { status, headers: NO_STORE });
+}

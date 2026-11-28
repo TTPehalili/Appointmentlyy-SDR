@@ -11,6 +11,7 @@ import {
   type InvoiceAiField,
 } from '@/lib/invoiceText';
 import { liveKey } from '@/lib/demoDeployment';
+import { demoRouteBlocked } from '@/demo/server/http';
 
 /**
  * POST /api/ai/invoice-text  (Admin > Billing, platform staff only)
@@ -57,6 +58,8 @@ function buildPrompt(field: InvoiceAiField, mode: 'brainstorm' | 'rewrite', text
 }
 
 export async function POST(req: NextRequest) {
+  const demoOff = demoRouteBlocked('ai.invoice-text', 404);
+  if (demoOff) return demoOff;
   const session = await getServerSession(req);
   if (!session) return NextResponse.json({ error: 'Please sign in again.' }, { status: 401 });
   // Same gate as Admin > Billing (platform staff).

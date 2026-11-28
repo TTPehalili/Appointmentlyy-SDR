@@ -4,8 +4,11 @@ import { SPARRING_PERSONAS, getPersonaVoiceByCountry, SparringCountry } from '@/
 import { applyRateLimit } from '@/lib/security';
 import { ELEVENLABS_MODELS } from '@/lib/elevenlabs/voiceEngine';
 import { synthesizeWithElevenLabs } from '@/lib/server/elevenlabsTts';
+import { demoRouteBlocked } from '@/demo/server/http';
 
 export async function POST(req: NextRequest) {
+  const demoOff = demoRouteBlocked('sparring.dial', 409, 'Practice calls are scripted in the demo.');
+  if (demoOff) return demoOff;
   try {
     const rateLimitResponse = applyRateLimit(req, { maxRequests: 120, windowMs: 60000 });
     if (rateLimitResponse) return rateLimitResponse;

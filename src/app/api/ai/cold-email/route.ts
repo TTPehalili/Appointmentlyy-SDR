@@ -8,7 +8,8 @@ import {
   suggestSubjectLinesFromIdea,
   ColdEmailGeneratedDraft
 } from '@/lib/coldEmailStudio';
-import { liveKey } from '@/lib/demoDeployment';
+import { isDemoMode, liveKey } from '@/lib/demoDeployment';
+import { demoChokepoint } from '@/lib/server/demoGuard';
 
 interface ColdEmailApiPayload {
   action?: 'generate-email' | 'suggest-subject-lines';
@@ -43,6 +44,8 @@ export async function POST(req: NextRequest) {
     } = payload;
 
     const googleApiKey = liveKey(process.env.GOOGLE_API_KEY);
+    // Demo deployment: no key, so the deterministic drafts below answer (recorded as a chokepoint).
+    if (isDemoMode()) demoChokepoint('ai.cold-email');
     const selectedFramework = COLD_EMAIL_FRAMEWORKS.find(f => f.id === frameworkId) || COLD_EMAIL_FRAMEWORKS[0];
 
     const targetName = prospect.name || 'Julian';

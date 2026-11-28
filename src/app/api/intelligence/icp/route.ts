@@ -34,6 +34,9 @@ export type {
   IcpSearchRequestPayload,
   SanitizedIcpProspect,
 } from '@/lib/leadData/types';
+import { isDemoMode } from '@/lib/demoDeployment';
+import { demoChokepoint } from '@/lib/server/demoGuard';
+import { demoIcpRequest } from '@/demo/server/leadFinder';
 
 /**
  * Appointmentlyy ICP Data Cloud — Stealth Server-Side Proxy Gateway
@@ -797,7 +800,8 @@ async function runIcpRequest(
 function streamIcpPull(
   body: IcpSearchRequestPayload,
   tenantCode: string,
-  reservation: LeadPullReservation | null
+  reservation: LeadPullReservation | null,
+  run: typeof runIcpRequest = runIcpRequest
 ): Response {
   const encoder = new TextEncoder();
   let closed = false;
@@ -825,7 +829,7 @@ function streamIcpPull(
 
       void (async () => {
         try {
-          const { status, body: out } = await runIcpRequest(body, tenantCode, send);
+          const { status, body: out } = await run(body, tenantCode, send);
           reservation?.settle(leadsCharged(status, out));
           if (status === 200 && out.success === true) {
             send({ type: 'result', ...out });
@@ -880,6 +884,10 @@ function leadsCharged(status: number, out: Record<string, unknown>): number {
 export async function GET(req: NextRequest) {
   const session = await requireApiSession(req);
   if (session instanceof NextResponse) return session;
+  // Demo deployment: the fictional sample dataset answers (free previews show rows, like the classic provider).
+  if (isDemoMode()) {
+    return NextResponse.json({ success: true, provider: 'leadocean', previewRows: true, extraFilters: false, maxPullPerRequest: 25, demo: true }, { headers: { 'Cache-Control': 'no-store' } });
+  }
   const provider = selectLeadDataProvider().id;
   return NextResponse.json(
     {
@@ -911,6 +919,14 @@ export async function POST(req: NextRequest) {
     const limited = limitPerUser('lead-finder', session, { maxRequests: 120 });
     if (limited) return limited;
     const body = (await req.json()) as IcpSearchRequestPayload;
+
+    // Demo deployment: searches, free counts and pulls come from the sample dataset; nothing is bought or called.
+    if (isDemoMode()) {
+      demoChokepoint('leaddata.icp');
+      if (body?.stream === true && body.mode === 'pull') return streamIcpPull(body, tenantCode, null, (b, _t, send) => demoIcpRequest(b, send));
+      const { status, body: out } = await demoIcpRequest(body);
+      return NextResponse.json(out, { status });
+    }
 
     // Paid calls (a pull, or one LinkedIn-URL enrich) go through the server-side caps first; free
     // counts never do. The planned count only ever shrinks the request, never grows it.

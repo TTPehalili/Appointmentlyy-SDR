@@ -3,6 +3,8 @@ import { recordDelegatedSend, requireSendingSession, senderFor } from '@/lib/ser
 import { getResendApiKey } from '@/lib/resendConfig';
 import { refuseSuppressedEmail } from '@/lib/server/suppressionApi';
 import { RESEND_UNREACHABLE_MESSAGE, describeResendFailure, readResendFailure, resendRefusedMessage } from '@/lib/server/resendFailure';
+import { isDemoMode } from '@/lib/demoDeployment';
+import { demoChokepoint } from '@/lib/server/demoGuard';
 
 export async function POST(req: NextRequest) {
   // A recipient on the workspace's Do Not Contact list is never emailed (checked at send time, every workspace).
@@ -24,6 +26,23 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Demo deployment: nothing is ever sent; the touch is logged as done and the reply says "Demo: not sent".
+    if (isDemoMode()) {
+      demoChokepoint('resend.cadence-send');
+      return NextResponse.json({
+        status: 'success',
+        message_id: `demo_${Date.now()}`,
+        dispatched_to: to,
+        subject,
+        cadence_day: cadence_day || 1,
+        touch_number: touch_number || 1,
+        provider: 'demo_not_sent',
+        demo: true,
+        notSent: true,
+        message: 'Demo: not sent.',
+        timestamp: new Date().toISOString(),
+      });
+    }
     const resendApiKey = getResendApiKey();
     let externalDispatchResult = null;
 

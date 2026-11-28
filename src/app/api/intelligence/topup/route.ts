@@ -9,6 +9,7 @@ import {
   sendAdminTicketAlert,
 } from '@/lib/ticketEmailer';
 import { readInvoiceTextFromRequest, DEFAULT_INVOICE_TEXT } from '@/lib/invoiceText';
+import { demoRouteBlocked } from '@/demo/server/http';
 
 /**
  * POST /api/intelligence/topup
@@ -19,6 +20,8 @@ import { readInvoiceTextFromRequest, DEFAULT_INVOICE_TEXT } from '@/lib/invoiceT
  *    $249/mo Month 2+ Renewal, or Custom Invoices)
  */
 export async function POST(req: NextRequest) {
+  const demoOff = demoRouteBlocked('billing.topup', 404);
+  if (demoOff) return demoOff;
   try {
     const session = await getServerSession(req);
     if (!session) return NextResponse.json({ error: 'Please sign in again.' }, { status: 401 });

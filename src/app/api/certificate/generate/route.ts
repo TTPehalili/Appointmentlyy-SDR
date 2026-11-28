@@ -3,8 +3,11 @@ import { CertificateRenderer } from '@/lib/certificateRenderer';
 import { getServiceSupabase } from '@/lib/supabase';
 import { requireApiSession } from '@/lib/server/apiSession';
 import { getTenantStore } from '@/lib/server/tenantStore';
+import { demoRouteBlocked } from '@/demo/server/http';
 
 export async function POST(req: NextRequest) {
+  const demoOff = demoRouteBlocked('certificate.generate', 404);
+  if (demoOff) return demoOff;
   const auth = await requireApiSession(req, 'Supervisor', 'Only supervisors and above can issue certificates.');
   if (auth instanceof NextResponse) return auth;
   try {

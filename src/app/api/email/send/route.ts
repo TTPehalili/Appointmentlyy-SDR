@@ -9,6 +9,8 @@ import { isMeetingPlanId } from '@/lib/server/meetingPlanStore';
 import { brandFor, loadVisiblePlan, renderPlanPdf } from '@/lib/server/meetingPlanApi';
 import { refuseSuppressedEmail } from '@/lib/server/suppressionApi';
 import { RESEND_UNREACHABLE_MESSAGE, describeResendFailure, readResendFailure, resendRefusedMessage } from '@/lib/server/resendFailure';
+import { isDemoMode } from '@/lib/demoDeployment';
+import { demoChokepoint } from '@/lib/server/demoGuard';
 
 type ResendAttachment = { filename: string; content: string };
 
@@ -93,7 +95,9 @@ export async function POST(req: NextRequest) {
     const sanitizedFrom = sender.from;
 
     // The workspace's (platform) sending key. Per-workspace keys will come from Admin › Integrations.
-    const activeResendKey = getResendApiKey();
+    // Demo deployment: nothing is ever sent. The send "succeeds" locally and says so ("Demo: not sent").
+    const demoSend = isDemoMode();
+    const activeResendKey = demoSend ? 'demo-not-sent' : getResendApiKey();
     if (!activeResendKey) {
       return NextResponse.json(
         { error: 'RESEND_API_KEY is not configured or could not be loaded. Live dispatch cannot proceed.' },
@@ -103,6 +107,10 @@ export async function POST(req: NextRequest) {
 
     let liveSendResult: any = null;
 
+    if (demoSend) {
+      demoChokepoint('resend.email-send');
+      liveSendResult = { id: `demo_${Date.now()}_${Math.random().toString(36).slice(2, 9)}` };
+    } else {
     // A delegate's send is recorded under their own name first (no content). No record, no send.
     await recordDelegatedSend(onBehalf, { via: 'email/send', to });
 
@@ -143,6 +151,7 @@ export async function POST(req: NextRequest) {
         { error: RESEND_UNREACHABLE_MESSAGE, code: 'PROVIDER_UNREACHABLE' },
         { status: 500 }
       );
+    }
     }
 
     const messageId = liveSendResult?.id;
@@ -194,7 +203,8 @@ export async function POST(req: NextRequest) {
       success: true,
       messageId: messageId,
       provider: provider,
-      email: emailRecord
+      email: emailRecord,
+      ...(demoSend ? { demo: true, notSent: true, message: 'Demo: not sent.' } : {})
     });
   } catch (error: any) {
     console.error('[EMAIL SEND ERROR]', error);

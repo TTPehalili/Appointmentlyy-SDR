@@ -9,6 +9,7 @@ import {
   webhookSecret,
 } from '@/lib/server/webhookSignatures';
 import { demoRefusesSupabase } from '@/lib/server/demoGuard';
+import { demoRouteBlocked } from '@/demo/server/http';
 
 /**
  * Scores a practice (sparring) call with the QA engine.
@@ -36,6 +37,8 @@ function parseJson(raw: string) {
 const unauthorized = () => NextResponse.json({ error: 'Unauthorized webhook call.' }, { status: 401 });
 
 export async function POST(req: NextRequest) {
+  const demoOff = demoRouteBlocked('webhooks.elevenlabs', 404);
+  if (demoOff) return demoOff;
   try {
     const rawBody = await req.text();
     if (rawBody.length > MAX_BODY_BYTES) {

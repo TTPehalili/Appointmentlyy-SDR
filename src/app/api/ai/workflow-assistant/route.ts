@@ -23,6 +23,7 @@ import {
 } from '@/lib/server/workflowAssistantEngine';
 import { STEP_OPTIONS, checkWorkflow, fixFor, simulateRun, stepFromChoice } from '@/lib/server/workflowAssistantCheck';
 import { liveKey } from '@/lib/demoDeployment';
+import { demoRouteBlocked } from '@/demo/server/http';
 
 /**
  * Workflow assistant for workspace admins.
@@ -137,6 +138,8 @@ function aiRateLimited(key: string): boolean {
 const recentBuilds = new Map<string, { id: string; name: string; at: number }>();
 
 export async function POST(req: NextRequest) {
+  const demoOff = demoRouteBlocked('ai.workflow-assistant', 404);
+  if (demoOff) return demoOff;
   const session = await getServerSession(req);
   if (!session) return reply({ ok: false, error: 'Please sign in again.', retryable: false }, 401);
   if (!hasRank(session, 'Admin')) {

@@ -20,7 +20,7 @@ import { getMeetingPlanStore, type MeetingPlanSeed } from '@/lib/server/meetingP
 import { demoLeadFinder, demoTeamChat, demoWorkspace, checkDemoContent } from '@/demo/content';
 import type { LfCompany, LfContact, TeamMemberSeed, WorkspaceContent } from '@/demo/contentSchema';
 import type { ContactRecord, IcpFolder } from '@/lib/leadStore';
-import type { ActionPlan, OnePagerCopy, ResearchSummary } from '@/lib/meetingPlan';
+import { demoPlanFor } from '@/demo/server/meetings';
 import type { ChatChannel, ChatMessage } from '@/lib/chat';
 
 export const SEED_MARKER = 'demo_seed.json';
@@ -173,61 +173,12 @@ export function buildDemoContacts(ws: WorkspaceContent = demoWorkspace()): { con
 }
 
 /** A Meeting Action Plan for a booked contact, built from the same company facts the Lead Finder shows. */
-function meetingSeed(contact: ContactRecord, company: LfCompany, ws: WorkspaceContent, booker: string, bookerName: string, ae: { email: string; name: string }, index: number): MeetingPlanSeed {
-  const first = contact.name.split(' ')[0];
-  const services = ws.company.services.length ? ws.company.services : ['Appointment setting', 'Customer support', 'Back office admin'];
-  const research: ResearchSummary = {
-    overview: `${company.name} (${company.city}, ${company.country}). ${company.about} About ${company.employees} people.`,
-    whatTheyDo: company.about,
-    sizeAndSegment: `${company.industry}, about ${company.employees} staff, ${company.country}`,
-    recentSignals: company.hiring ? ['Hiring for several roles this quarter'] : ['No recent hiring signals found'],
-    likelyPriorities: ['Freeing senior people from admin and follow ups', 'Growing without adding local headcount'],
-    painHypotheses: ['Quotes, scheduling and follow ups may be slipping at busy times', 'Hiring locally may be slow and costly for support roles'],
-    sources: [],
-    websiteRead: false,
-    searched: false,
-    limitations: 'Sample plan for the demo.',
-  };
-  const plan: ActionPlan = {
-    callSummary: {
-      recap: `${first} leads ${contact.title.toLowerCase()} work at ${company.name}. The team is busy and senior people spend part of each day on admin and follow ups. ${first} wants to see how an offshore team from ${ws.company.name} would take that work on and what the first month would look like.`,
-      keyPoints: [`About ${company.employees} people in ${company.city}`, 'Follow ups and scheduling slip at busy times', `${first} decides with the owner on new partners`],
-      prospectQuotes: ['My best people spend half the afternoon on follow ups.', 'Show me how the first month would work.'],
-      agreedNextStep: `A 30 minute call with ${ae.name} to walk through a pilot for ${company.name}.`,
-    },
-    researchSummary: `${company.name} is a ${company.industry.toLowerCase()} business in ${company.city} with about ${company.employees} staff. ${company.hiring ? 'They are hiring, which suggests growth pressure on the team.' : 'No hiring signals, so the case is efficiency rather than growth.'} Sample plan for the demo.`,
-    meetingGoal: `Agree the tasks and hours for a two week pilot and who signs off at ${company.name}.`,
-    agenda: [
-      { topic: 'Open: confirm goals for today', minutes: 3, whyItMatters: `${first} asked to see how the first month would work.`, questions: ['What would make this call worth it for you?'], mapsTo: 'Discovery only' },
-      { topic: 'Where the hours go today', minutes: 10, whyItMatters: 'Quantify the admin load in their own numbers.', questions: ['Which tasks eat most of the afternoon?', 'How many hours a week is that across the team?'], mapsTo: services[0] },
-      { topic: 'What a pilot would cover', minutes: 10, whyItMatters: 'A small, low-risk start is the easiest yes.', questions: ['Which two tasks would you hand over first?', 'What would success look like after two weeks?'], mapsTo: services[1] ?? services[0] },
-      { topic: 'Agree next steps', minutes: 5, whyItMatters: 'Leave with a dated decision call.', questions: ['Who else needs to be in the next call?'], mapsTo: 'Pilot scoping' },
-    ],
-    discoveryQuestions: [
-      { question: 'Walk me through a normal Monday for your team.', purpose: 'Situation: where the time goes.' },
-      { question: 'What happens when follow ups slip?', purpose: 'Impact: the cost of the problem.' },
-      { question: 'Have you tried outsourcing before? What happened?', purpose: 'History: objections to expect.' },
-      { question: 'Who else weighs in on a decision like this?', purpose: 'Decision process.' },
-    ],
-    likelyObjections: [
-      { objection: 'We tried offshore before and the quality was poor.', response: 'That is why every team starts with a two week pilot and weekly call reviews, so you see the quality first.' },
-      { objection: 'What does it cost?', response: 'It depends on the hours and tasks, so I would rather price it on a real scope. Which tasks matter most?' },
-    ],
-    risks: ['Budget owner not yet in the conversation', 'Exact task list still unknown'],
-    proposedNextSteps: [`${ws.company.name}: send a one page pilot outline within 2 business days`, `${company.name}: share the task list and current hours`, 'Both: decision call next week'],
-  };
-  const onePager: OnePagerCopy = {
-    headline: `Giving ${company.name} its afternoons back`,
-    subheadline: `A short recap of our call, ${first}.`,
-    whatWeHeard: ['Senior people spend hours each week on admin and follow ups.', 'Follow ups slip at the busiest times.'],
-    whyItMatters: ['Every hour back goes to customers and growth.', 'A pilot shows the quality before any commitment.'],
-    nextSteps: [{ step: 'Agree the pilot tasks and hours' }, { step: 'Decision call', when: 'Next week' }],
-    howWeHelp: services.slice(0, 3).map((s) => ({ title: s, detail: `A trained ${ws.company.name} team member handles ${s.toLowerCase()} on your process.` })),
-    cta: "If anything here is off, reply and we'll adjust before we meet.",
-  };
+function meetingSeed(contact: ContactRecord, company: LfCompany, booker: string, bookerName: string, ae: { email: string; name: string }, index: number): MeetingPlanSeed {
+  const lead = { name: contact.name, email: contact.email, company: company.name, title: contact.title, phone: contact.phone, website: company.domain, industry: company.industry, location: contact.location, headcount: contact.headcount, contactId: contact.id, personLinkedinUrl: contact.linkedinUrl };
+  const { research, plan, onePager } = demoPlanFor({ lead, aeName: ae.name, about: company.about, hiring: company.hiring });
   return {
     seedKey: `demo-meeting-${contact.id}`,
-    lead: { name: contact.name, email: contact.email, company: company.name, title: contact.title, phone: contact.phone, website: company.domain, industry: company.industry, location: contact.location, headcount: contact.headcount, contactId: contact.id, personLinkedinUrl: contact.linkedinUrl },
+    lead,
     call: { outcome: 'Meeting Booked', meetingAt: index === 0 ? 'Wednesday, 10:00 AM' : 'Thursday, 2:00 PM', notes: plan.callSummary.recap, transcript: `Rep: How is the team coping with follow ups?\nProspect: ${plan.callSummary.prospectQuotes[0]}\nRep: Would a short call next week be a bad idea?\nProspect: Not a bad idea.` },
     research,
     plan,
@@ -341,7 +292,7 @@ async function runSeed(): Promise<DemoSeedInfo> {
   const seeds = booked.flatMap((c, i) => {
     const company = byName.get(c.company) ?? companies.get(c.id.replace(/^demo_/, ''));
     const booker = team.find((m) => m.name === c.assignedRep) ?? rep;
-    return company ? [meetingSeed(c, company, ws, booker.email, booker.name, { email: ae.email, name: ae.name }, i)] : [];
+    return company ? [meetingSeed(c, company, booker.email, booker.name, { email: ae.email, name: ae.name }, i)] : [];
   });
   await getMeetingPlanStore().ensureSeeds(DEMO_TENANT_CODE, seeds);
 

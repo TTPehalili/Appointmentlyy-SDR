@@ -15,6 +15,7 @@ import { getServerSession, hasRank } from '@/lib/server/session';
 import { getTelephonyAgentStore } from '@/lib/server/telephonyAgentStore';
 import { ownAgentUser, resolveAgentUser, telephonyAllowed } from '@/lib/server/telephonyAccess';
 import { refuseSuppressedDial } from '@/lib/server/suppressionApi';
+import { demoRouteBlocked } from '@/demo/server/http';
 
 /**
  * Relay between the Dialer and VICIdial. Credentials stay on the server. Every call needs a live
@@ -37,6 +38,8 @@ const json = (body: Record<string, unknown>, status = 200) =>
   NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ action: string }> }) {
+  const demoOff = demoRouteBlocked('telephony.vicidial', 404);
+  if (demoOff) return demoOff;
   const { action } = await ctx.params;
   const session = await getServerSession(req);
   if (!session) return json({ ok: false, message: 'Please sign in again.' }, 401);

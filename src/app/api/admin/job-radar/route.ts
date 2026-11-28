@@ -6,6 +6,7 @@ import {
 } from '@/lib/jobRadarStore';
 import { INITIAL_CURATED_JOB_SIGNALS } from '@/lib/curatedJobSignals';
 import { liveKey } from '@/lib/demoDeployment';
+import { demoRouteBlocked } from '@/demo/server/http';
 
 export interface JobRadarSearchRequest {
   country?: JobSignalCountry;
@@ -15,6 +16,8 @@ export interface JobRadarSearchRequest {
 }
 
 export async function POST(req: NextRequest) {
+  const demoOff = demoRouteBlocked('ai.job-radar', 404);
+  if (demoOff) return demoOff;
   try {
     const body: JobRadarSearchRequest = await req.json().catch(() => ({}));
     const {
