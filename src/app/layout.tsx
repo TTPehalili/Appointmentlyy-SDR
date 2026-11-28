@@ -4,6 +4,7 @@ import "./globals.css";
 import { BRAND_BOOT_SCRIPT } from "@/lib/theme";
 import { COLOR_MODE_BOOT_SCRIPT } from "@/lib/colorModeScript";
 import { SELECTION_BOOT_SCRIPT } from "@/lib/selectionColour";
+import { DEMO_UI } from "@/lib/demoDeployment";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       data-theme="light"
+      data-demo={DEMO_UI ? '' : undefined}
       suppressHydrationWarning
       className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >

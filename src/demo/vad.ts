@@ -28,6 +28,8 @@ export interface VadOptions {
   margin: number;
   /** Hard cap on one turn (ms); 0 = none. */
   maxTurnMs: number;
+  /** Start of each turn spent learning the room's noise before speech can count (ms). */
+  calibrateMs: number;
 }
 
 export const DEFAULT_VAD: VadOptions = {
@@ -37,6 +39,7 @@ export const DEFAULT_VAD: VadOptions = {
   minThreshold: 0.02,
   margin: 2.5,
   maxTurnMs: 45_000,
+  calibrateMs: 300,
 };
 
 export interface VadState {
@@ -56,8 +59,9 @@ export interface VadState {
   reason: 'silence' | 'max' | null;
 }
 
-export function initialVad(): VadState {
-  return { phase: 'waiting', noiseFloor: 0.01, aboveSince: null, quietSince: null, spokenMs: 0, lastAt: null, startedAt: null, reason: null };
+/** A fresh turn. Pass the previous turn's noise floor to keep what was learned about the room. */
+export function initialVad(noiseFloor = 0.01): VadState {
+  return { phase: 'waiting', noiseFloor, aboveSince: null, quietSince: null, spokenMs: 0, lastAt: null, startedAt: null, reason: null };
 }
 
 export function vadThreshold(s: VadState, o: VadOptions = DEFAULT_VAD): number {
@@ -70,6 +74,12 @@ export function stepVad(s: VadState, level: number, now: number, o: VadOptions =
   const lvl = Number.isFinite(level) ? Math.max(0, Math.min(1, level)) : 0;
   const dt = s.lastAt === null ? 0 : Math.max(0, Math.min(250, now - s.lastAt));
   const startedAt = s.startedAt ?? now;
+  // Calibration: the first moments of a turn teach the room's noise (the rep has not started reading yet).
+  if (s.phase === 'waiting' && now - startedAt < o.calibrateMs) {
+    // The quietest moment of the window is the room (speech that starts early only raises the loud moments).
+    const floor = Math.max(0.002, Math.min(0.2, s.lastAt === null ? lvl : Math.min(s.noiseFloor, lvl)));
+    return { ...s, noiseFloor: floor, lastAt: now, startedAt, aboveSince: null };
+  }
   const threshold = vadThreshold(s, o);
   const loud = lvl >= threshold;
   // Track the room's noise only while nobody is speaking (slow up, faster down).

@@ -19,7 +19,16 @@ export const DEMO_SEEDED_EVENT = 'appy-demo-seeded';
 /** Demo deployment: make sure this browser has the seeded sample data (no-op elsewhere). */
 export function ensureDemoBrowserSeed(): void {
   if (!DEMO_UI || typeof window === 'undefined') return;
-  getStoredContacts();
+  const contacts = getStoredContacts(); // fetches the seed when this browser has no contacts yet
+  let inbox: string | null = null;
+  try {
+    inbox = localStorage.getItem('sdr_unified_inbox_emails');
+  } catch {}
+  // Contacts already here but no inbox threads (e.g. an older visit): fetch the seed once more for the threads.
+  if (contacts.length > 0 && (!inbox || inbox.trim() === '[]')) {
+    demoBulkRequested = false;
+    loadDemoBulkContacts();
+  }
 }
 import { cleanDemoPlaybookKeys, cleanStoredDemoText } from '@/lib/demoTextCleanup';
 import { emitActivityEvent, emitContactsCreated, eventContact } from '@/lib/activityEvents';

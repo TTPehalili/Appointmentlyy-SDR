@@ -1,5 +1,5 @@
 import type { NextRequest } from 'next/server';
-import { demoWorkspace } from '@/demo/content';
+import { demoLeadFinder, demoWorkspace } from '@/demo/content';
 import { demoIdentities, ensureDemoSeed } from '@/demo/server/seed';
 import { demoJson, demoSession, notInDemo } from '@/demo/server/http';
 
@@ -20,5 +20,6 @@ export async function GET(req: NextRequest) {
     kpis: ws.kpis,
     view: session.email === info.repEmail ? 'Rep' : 'Manager',
     people: { manager: manager.name, rep: rep.name },
+    campaigns: demoLeadFinder().searches.map((x) => x.prompt.split(' ').slice(0, 5).join(' ')),
   });
 }

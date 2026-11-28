@@ -1190,13 +1190,15 @@ export default function LiveMonitoringCenter() {
               Stop listening
             </Button>
           </div>
-          <DemoScriptedCall
-            key={`${activeListeningSession.id}-${activeListeningSession.countryAccent}`}
-            kind="dialer"
-            mode="listen"
-            accent={activeListeningSession.countryAccent}
-            prospectName={activeListeningSession.personaName}
-          />
+          <React.Suspense fallback={null}>
+            <DemoScriptedCall
+              key={`${activeListeningSession.id}-${activeListeningSession.countryAccent}`}
+              kind="dialer"
+              mode="listen"
+              accent={activeListeningSession.countryAccent}
+              prospectName={activeListeningSession.personaName}
+            />
+          </React.Suspense>
         </div>
       )}
 

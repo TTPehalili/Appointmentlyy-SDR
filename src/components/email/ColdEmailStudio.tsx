@@ -54,6 +54,7 @@ import { useSession } from '@/lib/session';
 import { showBundledSamples } from '@/lib/demoMode';
 import { useDemoWorkspace } from '@/lib/useDemoWorkspace';
 import { useServerAuth } from '@/lib/authClient';
+import { DEMO_UI } from '@/lib/demoDeployment';
 
 // B2B spam trigger words list
 const COMMON_SPAM_WORDS = [
@@ -77,7 +78,7 @@ export default function ColdEmailStudio() {
   const senderEmailRaw = session?.email || (isDemo ? 'emil@appointmentlyy.com' : '');
   const verifiedSenderEmail = sendsAs
     ? sendsAs.address
-    : !isDemo
+    : !isDemo || DEMO_UI
     ? senderEmailRaw
     : senderEmailRaw.toLowerCase().endsWith('@appointmentlyy.com')
       ? senderEmailRaw

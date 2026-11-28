@@ -43,7 +43,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             Skip to main content
           </a>
-          {DEMO_UI && <DemoBar />}
+          {DEMO_UI && (
+            <React.Suspense fallback={<div className="min-h-12 shrink-0 border-b border-line bg-subtle" />}>
+              <DemoBar />
+            </React.Suspense>
+          )}
           <ImpersonationBanner />
           <div className="flex min-h-0 flex-1">
             {/* URL-reading shell parts sit in Suspense so dynamic routes can still prerender (Cache Components). */}

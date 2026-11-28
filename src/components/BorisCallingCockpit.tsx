@@ -1537,7 +1537,7 @@ export default function BorisCallingCockpit({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           to: directEmail,
-          from: `${repName} <emil@appointmentlyy.com>`,
+          from: `${repName} <${DEMO_UI ? session.email : 'emil@appointmentlyy.com'}>`,
           subject: quickEmailSubject,
           body: quickEmailBody,
           prospectName: customerName,
@@ -1546,7 +1546,7 @@ export default function BorisCallingCockpit({
       });
       const data = await res.json();
       if (res.ok && (data.success === true || data.status === 'success')) {
-        setQuickEmailSuccess('Email dispatched successfully via Resend!');
+        setQuickEmailSuccess(data.notSent ? 'Demo: not sent (nothing leaves the demo).' : 'Email dispatched successfully via Resend!');
 
         const targetId = activeLead.id || directEmail;
         const updated = recordContactTouch(targetId, {

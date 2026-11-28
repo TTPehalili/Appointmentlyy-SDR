@@ -214,7 +214,8 @@ export function filtersFromPrompt(prompt: string, content: LeadFinderContent): L
   if (industries.length) f.industries = industries;
   if (seniority.length) f.seniority = seniority;
   if (titles.length) f.titles = titles;
-  const range = t.match(/\b(\d{1,5})\s*(?:to|-|and)\s*(\d{1,5})\b/);
+  // Ranges are read from the raw text ("11-200 staff"): normalising turns the dash into a space.
+  const range = prompt.match(/\b(\d{1,5})\s*(?:to|-|–|and)\s*(\d{1,5})\b/i);
   if (range) {
     f.employeesMin = Number(range[1]);
     f.employeesMax = Number(range[2]);

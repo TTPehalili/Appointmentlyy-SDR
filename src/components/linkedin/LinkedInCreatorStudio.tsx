@@ -70,12 +70,13 @@ import {
   type CampaignMessage
 } from '@/lib/campaignMessage';
 import { DemoSampleTag } from '@/demo/ui/DemoSampleTag';
+import { DEMO_UI } from '@/lib/demoDeployment';
 
 export default function LinkedInCreatorStudio() {
   const [activeTab, setActiveTab] = useState<'series' | 'viral' | 'dossier'>('series');
 
   // The sample leads and the author profile are the platform owner's: demo workspace only.
-  const isDemo = useDemoWorkspace();
+  const isDemo = useDemoWorkspace() && !DEMO_UI;
   const { repName, tenantName, role } = useSession();
   // The post author is always the signed-in person. Only the founder (demo workspace) gets the
   // founder headline; everyone else shows "<role> at <workspace>".

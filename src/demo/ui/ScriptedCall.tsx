@@ -79,6 +79,7 @@ export function ScriptedCall({
   const turnsRef = React.useRef<ScriptedTurnOut[]>([]);
   const listRef = React.useRef<HTMLOListElement | null>(null);
   const startedAt = React.useRef<number>(0);
+  const floorRef = React.useRef<number>(0.01);
   const onTurnsRef = React.useRef(onTurnsChange);
   const onFinishedRef = React.useRef(onFinished);
   React.useEffect(() => {
@@ -247,7 +248,7 @@ export function ScriptedCall({
     if (!analyser || !ctx) return;
     ctx.resume().catch(() => {});
     const buf = new Float32Array(analyser.fftSize);
-    let vad: VadState = initialVad();
+    let vad: VadState = initialVad(floorRef.current);
     const tick = () => {
       if (g !== gen.current) return;
       analyser.getFloatTimeDomainData(buf);
@@ -255,6 +256,7 @@ export function ScriptedCall({
       vad = stepVad(vad, lvl, performance.now(), DEFAULT_VAD);
       if (levelRef.current) levelRef.current.style.setProperty('--lvl', String(Math.min(1, lvl * 8)));
       if (vad.phase === 'done') {
+        floorRef.current = vad.noiseFloor; // remember the room for the next line
         stopVad();
         advance();
         return;

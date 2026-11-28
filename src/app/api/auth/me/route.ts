@@ -5,6 +5,7 @@ import { getTenantStore } from '@/lib/server/tenantStore';
 import { tenantLogoMeta } from '@/lib/server/tenantLogos';
 import { logoSrc } from '@/lib/tenantLogo';
 import { sendsAsFor } from '@/lib/server/sendingPolicy';
+import { isDemoMode } from '@/lib/demoDeployment';
 
 /**
  * GET /api/auth/me
@@ -28,7 +29,8 @@ export async function GET(req: NextRequest) {
     status: t.status,
   }));
   // Everyone must create a password on first sign-in; the app sends them to /login/set-password until they do.
-  const hasPassword = Boolean(cred);
+  // Demo deployment: visitors sign in with the shared demo password; there is no personal password to create.
+  const hasPassword = Boolean(cred) || isDemoMode();
   // An owner's email delegate: whose name and address their email goes out under (null for everyone else).
   const sendsAs = await sendsAsFor(session).catch(() => null);
   return NextResponse.json(

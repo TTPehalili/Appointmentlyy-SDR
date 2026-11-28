@@ -759,3 +759,85 @@
     break-inside: avoid;
   }
 }
+
+/*
+ * Demo deployment only (html[data-demo], set by the root layout in demo builds): on phones every control is a
+ * comfortable 44 px touch target. min-height/min-width win over a smaller fixed height without touching layout
+ * elsewhere; inline text links are left alone (min-height does not apply to inline boxes). Production never has
+ * data-demo, so none of this applies there.
+ */
+@media (max-width: 640px), (pointer: coarse) {
+  html[data-demo] :where(button, select, textarea, [role='button'], [role='tab'], [role='radio'], [role='menuitem'], [role='switch'], [role='option'], [role='combobox']),
+  html[data-demo] :where(input:not([type='checkbox'], [type='radio'], [type='hidden'], [type='range'], [type='file'])) {
+    min-height: 44px;
+  }
+  html[data-demo] :where(button, [role='button'], [role='tab'], [role='radio'], [role='switch']) {
+    min-width: 44px;
+  }
+  html[data-demo] :where(a[href]) {
+    min-height: 44px;
+  }
+  html[data-demo] :where(input[type='checkbox'], input[type='radio']) {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  /* Row checkboxes in tables have no label to tap: a 44 px box around the same 20 px checkbox. */
+  html[data-demo] :where(td, th) > input[type='checkbox'] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 44px;
+    height: 44px;
+    margin: -12px;
+    vertical-align: middle;
+    cursor: pointer;
+    border-radius: 8px;
+    background: center / 20px 20px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='1' y='1' width='18' height='18' rx='4' fill='%23ffffff' stroke='%238a837d' stroke-width='1.5'/%3E%3C/svg%3E");
+  }
+  html[data-demo] :where(td, th) > input[type='checkbox']:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='1' y='1' width='18' height='18' rx='4' fill='%23161412' stroke='%23161412' stroke-width='1.5'/%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  html[data-demo][data-theme='dark'] :where(td, th) > input[type='checkbox'] {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='1' y='1' width='18' height='18' rx='4' fill='%231c1a18' stroke='%23938b85' stroke-width='1.5'/%3E%3C/svg%3E");
+  }
+  html[data-demo][data-theme='dark'] :where(td, th) > input[type='checkbox']:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='1' y='1' width='18' height='18' rx='4' fill='%23f5f3f1' stroke='%23f5f3f1' stroke-width='1.5'/%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='%23161412' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  /* Icon-only links (they carry an aria-label) get the same 44 px width as icon buttons. */
+  html[data-demo] :where(a[href][aria-label]) {
+    min-width: 44px;
+    justify-content: center;
+  }
+}
+
+/* Demo deployment: wide tables scroll inside their own box. Positioning the scroll box makes it the containing
+   block of the screen-reader-only labels inside the table, which otherwise escape it and scroll the whole page. */
+html[data-demo] .overflow-x-auto {
+  position: relative;
+}
+
+/* Demo deployment: the meetings grid's single column may not grow past a phone's width (long names truncate). */
+@media (max-width: 1023px) {
+  html[data-demo] [data-testid='meetings-list'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Demo deployment: on phones the inbox stacks the conversation list above the open conversation instead of
+   squeezing both side by side. */
+@media (max-width: 767px) {
+  html[data-demo] [data-inbox-panes] {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  html[data-demo] [data-inbox-panes] > [data-inbox-list] {
+    width: 100%;
+    max-height: 22rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+  html[data-demo] [data-inbox-panes] > [data-inbox-thread] {
+    width: 100%;
+    height: auto;
+    min-height: 32rem;
+    border-left-width: 0;
+  }
+}

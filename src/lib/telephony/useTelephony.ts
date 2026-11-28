@@ -11,6 +11,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getOutcomeCodes } from './settings';
+import { DEMO_UI } from '@/lib/demoDeployment';
 
 export type AgentState = 'logged_out' | 'ready' | 'paused' | 'in_call' | 'wrap_up' | 'unknown';
 
@@ -61,6 +62,11 @@ export function useTelephony() {
   }, [agentState]);
 
   useEffect(() => {
+    // Demo deployment: there is no phone system to ask about (calls never dial).
+    if (DEMO_UI) {
+      setConfigured(false);
+      return;
+    }
     let alive = true;
     api('config').then((r) => {
       if (!alive) return;

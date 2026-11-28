@@ -464,8 +464,10 @@ export function parseWorkspace(raw: unknown, file = 'workspace.json'): Workspace
     return { name, role: str(file, `team[${i}].role`, m.role, { optional: true }) || 'Rep', initials, ...(email ? { email } : {}), ...(typeof m.title === 'string' ? { title: m.title } : {}) };
   });
   if (team.length < 2) fail(file, 'team', 'needs at least two people');
-  const k = pick(raw, 'kpis', 'kpis30d', 'last30Days', 'metrics');
-  if (!isObj(k)) fail(file, 'kpis', 'is required');
+  const k0 = pick(raw, 'kpis', 'kpis30d', 'last30Days', 'metrics');
+  if (!isObj(k0)) fail(file, 'kpis', 'is required');
+  // Totals may sit under kpis.totals (with per-person and weekly breakdowns beside them).
+  const k = isObj(k0.totals) ? k0.totals : k0;
   const show = num(file, 'kpis.showRate', pick(k, 'showRate', 'show_rate', 'showRatePct'), { min: 0, max: 100 });
   const kpis: WorkspaceKpis = {
     calls: num(file, 'kpis.calls', pick(k, 'calls', 'dials'), { min: 0 }),

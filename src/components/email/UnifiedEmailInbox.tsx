@@ -82,7 +82,7 @@ export default function UnifiedEmailInbox() {
   const senderEmailRaw = session?.email || 'emil@appointmentlyy.com';
   const verifiedSenderEmail = sendsAs
     ? sendsAs.address
-    : senderEmailRaw.toLowerCase().endsWith('@appointmentlyy.com')
+    : DEMO_UI || senderEmailRaw.toLowerCase().endsWith('@appointmentlyy.com')
     ? senderEmailRaw
     : 'emil@appointmentlyy.com';
   const senderFrom = `${senderDisplayName} <${verifiedSenderEmail}>`;
@@ -516,12 +516,12 @@ export default function UnifiedEmailInbox() {
       {/* ========================================================================= */}
       {/* 2. THREE PANES: threads, conversation, contact                            */}
       {/* ========================================================================= */}
-      <div className="flex min-h-0 flex-1 divide-x divide-line overflow-hidden rounded-lg border border-line bg-surface shadow-xs">
+      <div data-inbox-panes className="flex min-h-0 flex-1 divide-x divide-line overflow-hidden rounded-lg border border-line bg-surface shadow-xs">
 
         {/* ======================================================================= */}
         {/* LEFT PANE: THREAD LIST                                                  */}
         {/* ======================================================================= */}
-        <div className="flex w-72 shrink-0 flex-col sm:w-[360px]">
+        <div data-inbox-list className="flex w-72 shrink-0 flex-col sm:w-[360px]">
           <div className="shrink-0 space-y-2 border-b border-line p-3">
             <SearchInput
               value={searchQuery}
@@ -626,7 +626,7 @@ export default function UnifiedEmailInbox() {
         {/* ======================================================================= */}
         {/* CENTER PANE: CONVERSATION & REPLY                                       */}
         {/* ======================================================================= */}
-        <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
+        <div data-inbox-thread className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
 
           {activeThreadLead ? (
             <>

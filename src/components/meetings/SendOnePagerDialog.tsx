@@ -13,6 +13,7 @@ import { useDemoWorkspace } from '@/lib/useDemoWorkspace';
 import type { MeetingPlan } from '@/lib/meetingPlan';
 import { onePagerFileName } from '@/lib/onePagerRender';
 import { formatMeetingAt, meetingPlansApi } from './meetingPlanClient';
+import { DEMO_UI } from '@/lib/demoDeployment';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -57,7 +58,7 @@ export default function SendOnePagerDialog({
   const isDemo = useDemoWorkspace();
   // Demo workspace mail goes out through the platform's verified domain; anything else is rejected.
   const ownEmail = session?.email || '';
-  const senderEmail = !isDemo
+  const senderEmail = !isDemo || DEMO_UI
     ? ownEmail || 'emil@appointmentlyy.com'
     : ownEmail.toLowerCase().endsWith('@appointmentlyy.com')
       ? ownEmail

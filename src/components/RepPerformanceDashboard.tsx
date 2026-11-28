@@ -40,6 +40,8 @@ import { useDemoWorkspace } from '@/lib/useDemoWorkspace';
 import { getStoredActivities, subscribeToActivities, type CadenceActivityRecord } from '@/lib/activityStore';
 import { csvCell } from '@/lib/csv';
 import LeadActivitySection from '@/components/reports/LeadActivitySection';
+import { DEMO_UI } from '@/lib/demoDeployment';
+import { personalizeReps, useDemoProfile } from '@/demo/ui/useDemoProfile';
 
 export type TimePeriod = 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'yearly';
 
@@ -1309,12 +1311,13 @@ export default function RepPerformanceDashboard() {
     () => (isDemo ? [] : activitiesInPeriod(loggedActivities, timePeriod)),
     [isDemo, loggedActivities, timePeriod]
   );
-  const rawPeriodReps = useMemo(
-    () => (isDemo
-      ? MASTER_PERFORMANCE_DATA[timePeriod] || MASTER_PERFORMANCE_DATA.weekly
-      : repMetricsFromActivities(periodActivities, tenantName)),
-    [isDemo, timePeriod, periodActivities, tenantName]
-  );
+  // Demo deployment: the sample rows carry the demo's own team and campaigns.
+  const demoProfile = useDemoProfile();
+  const rawPeriodReps = useMemo(() => {
+    if (!isDemo) return repMetricsFromActivities(periodActivities, tenantName);
+    const sample = MASTER_PERFORMANCE_DATA[timePeriod] || MASTER_PERFORMANCE_DATA.weekly;
+    return DEMO_UI && demoProfile ? personalizeReps(sample, demoProfile) : sample;
+  }, [isDemo, timePeriod, periodActivities, tenantName, demoProfile]);
   const noLoggedActivity = !isDemo && loggedActivities.length === 0;
 
   // 2. Strict Tenant Scoping:

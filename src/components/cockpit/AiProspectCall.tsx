@@ -69,6 +69,7 @@ export function AiProspectCall(props: React.ComponentProps<typeof LiveAiProspect
   if (DEMO_UI) {
     const sparring = SPARRING_PERSONAS.some((p) => p.id === props.personaId);
     return (
+      <React.Suspense fallback={null}>
       <ScriptedCall
         kind={sparring ? 'sparring' : 'dialer'}
         personaId={sparring ? props.personaId : undefined}
@@ -76,6 +77,7 @@ export function AiProspectCall(props: React.ComponentProps<typeof LiveAiProspect
         autoStart
         onTurnsChange={(turns) => props.onTurnsChange?.(turns.map((t) => ({ role: t.role, content: t.content })))}
       />
+      </React.Suspense>
     );
   }
   return <LiveAiProspectCall {...props} />;

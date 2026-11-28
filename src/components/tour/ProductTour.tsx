@@ -9,6 +9,7 @@ import { normalizeUserRole, useSession } from '@/lib/session';
 import { useVisibleNav } from '@/components/shell/useVisibleNav';
 import { buildTourSteps } from './tourSteps';
 import { TOUR_START_EVENT, isTourDone, markTourDone } from './tourStorage';
+import { DEMO_UI } from '@/lib/demoDeployment';
 
 // The tour UI is only downloaded when it actually opens, so it costs nothing on normal page loads.
 const TourOverlay = dynamic(() => import('./TourOverlay'), { ssr: false });
@@ -64,7 +65,8 @@ export function ProductTour() {
       queueMicrotask(() => setOpen(true));
       return;
     }
-    if (isTourDone(email)) return;
+    // Demo deployment: a sales demo is led by the rep, so the tour never opens by itself (Settings can replay it).
+    if (isTourDone(email) || DEMO_UI) return;
     const t = window.setTimeout(() => {
       if (!isTourDone(email)) setOpen(true);
     }, AUTO_START_DELAY_MS);
