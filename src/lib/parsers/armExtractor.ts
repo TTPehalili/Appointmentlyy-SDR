@@ -1,3 +1,4 @@
+import { liveKey } from '@/lib/demoDeployment';
 /**
  * ARM Framework Extractor & Embedding Generator
  * Transforms raw sales documents and playbooks into structured [A], [R], [M] entries
@@ -45,7 +46,7 @@ export class ArmExtractor {
    * Uses Gemini text embedding when available, or a deterministic pseudo-random projection vector.
    */
   public static async generateEmbedding(text: string): Promise<number[]> {
-    const googleApiKey = process.env.GOOGLE_API_KEY;
+    const googleApiKey = liveKey(process.env.GOOGLE_API_KEY);
 
     if (googleApiKey) {
       try {
@@ -110,7 +111,7 @@ export class ArmExtractor {
    * Extracts ARM rebuttal entries from raw document text using LLM or structured parsing.
    */
   public static async extractArmFromText(rawText: string): Promise<ExtractedArmEntry[]> {
-    const googleApiKey = process.env.GOOGLE_API_KEY;
+    const googleApiKey = liveKey(process.env.GOOGLE_API_KEY);
 
     if (googleApiKey && rawText.length > 50) {
       try {
@@ -211,7 +212,7 @@ Return only valid JSON, no markdown code fence wrapping.`;
    * 4. Outbound Copywriting Framework (Outbound Writer)
    */
   public static async synthesizeGlobalPlaybookFromText(rawText: string): Promise<SynthesizedPlaybookResult> {
-    const googleApiKey = process.env.GOOGLE_API_KEY;
+    const googleApiKey = liveKey(process.env.GOOGLE_API_KEY);
 
     if (googleApiKey && rawText.length > 50) {
       try {

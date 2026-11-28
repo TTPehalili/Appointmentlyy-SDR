@@ -7,6 +7,7 @@ import {
   AntiSalesCta,
   OutboundChannel
 } from '@/lib/outboundFrameworks';
+import { liveKey } from '@/lib/demoDeployment';
 
 interface OutboundWriterPayload {
   channel: OutboundChannel;
@@ -59,7 +60,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const googleApiKey = process.env.GOOGLE_API_KEY;
+    const googleApiKey = liveKey(process.env.GOOGLE_API_KEY);
 
     // Resolve framework from registered or active frameworks
     const framework: OutboundFramework = 

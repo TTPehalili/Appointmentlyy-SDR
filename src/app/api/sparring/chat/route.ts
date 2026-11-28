@@ -5,6 +5,7 @@ import { BPO_HITL_PERSONA, BPO_HITL_REBUTTALS, bpoHitlScriptedReply } from '@/li
 import { applyRateLimit, validateTextPayload } from '@/lib/security';
 import { ELEVENLABS_MODELS } from '@/lib/elevenlabs/voiceEngine';
 import { synthesizeWithElevenLabs } from '@/lib/server/elevenlabsTts';
+import { liveKey } from '@/lib/demoDeployment';
 
 /** Live calls are voiced by a model that performs audio tags, so the prospect can laugh or sigh. */
 const AUDIO_TAG_RULE =
@@ -581,7 +582,7 @@ ${stepText ? `- The rep's call script for this step. Goal: ${stepGoal}. The line
     }
 
     const voiceConfig = getPersonaVoiceByCountry(persona, (country as SparringCountry) || 'USA');
-    const googleApiKey = process.env.GOOGLE_API_KEY;
+    const googleApiKey = liveKey(process.env.GOOGLE_API_KEY);
 
     // Format transcript turns for the prompt
     const formattedHistory = transcript

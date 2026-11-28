@@ -8,6 +8,8 @@
  * per search query; free-tier keys get an error), so it runs models one at a time, never in parallel.
  */
 import type { ResearchSource } from '@/lib/meetingPlan';
+import { isDemoMode } from '@/lib/demoDeployment';
+import { demoChokepoint } from '@/lib/server/demoGuard';
 
 export interface GeminiOptions {
   /** Ask for a JSON response (responseMimeType application/json). Ignored when googleSearch is on. */
@@ -47,6 +49,10 @@ type GeminiResult = { ok: true; data: GeminiResponse } | { ok: false; status: nu
  * through a lower-level client (https.request bypassed the bridge and hit Gemini directly).
  */
 async function requestGemini(model: string, apiKey: string, prompt: string, opts: GeminiOptions = {}): Promise<GeminiResult> {
+  if (isDemoMode()) {
+    demoChokepoint('gemini.requestGemini');
+    return { ok: false, status: 0, body: 'demo' };
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 18000);
   try {

@@ -1,3 +1,4 @@
+import { liveKey } from '@/lib/demoDeployment';
 /**
  * Automated Post-Call QA Grading and ARM Scoring Engine
  * Analyzes call transcripts against BPO outbound frameworks, measuring script adherence,
@@ -38,7 +39,7 @@ export class QaEvaluator {
     transcript: DialogueTurn[],
     scenarioContext?: string
   ): Promise<QaEvaluationResult> {
-    const googleApiKey = process.env.GOOGLE_API_KEY;
+    const googleApiKey = liveKey(process.env.GOOGLE_API_KEY);
 
     // 1. Calculate talk-to-listen ratio from dialogue turns
     let repWords = 0;

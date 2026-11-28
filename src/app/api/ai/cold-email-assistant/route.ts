@@ -31,6 +31,7 @@ import {
   type AssistantStage,
 } from '@/lib/coldEmailAssistant';
 import { parseTemplateKind, templateDraftStage, templatePlanStage, templateQuestionsStage } from '@/lib/server/templateAssistant';
+import { liveKey } from '@/lib/demoDeployment';
 
 /**
  * Cold email writing assistant. Plans before it writes:
@@ -767,7 +768,7 @@ export async function POST(req: NextRequest) {
     company: r.sender?.company || session.identity.tenant.name,
   };
 
-  const apiKey = process.env.GOOGLE_API_KEY;
+  const apiKey = liveKey(process.env.GOOGLE_API_KEY);
   try {
     if (r.purpose === 'template') {
       // Library templates: reusable copy with merge fields (no LinkedIn stage).

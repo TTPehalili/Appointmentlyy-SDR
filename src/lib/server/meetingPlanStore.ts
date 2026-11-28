@@ -24,6 +24,7 @@ import type {
   OnePagerCopy,
   ResearchSummary,
 } from '@/lib/meetingPlan';
+import { demoRefusesSupabase } from '@/lib/server/demoGuard';
 
 /** A plan as stored: the public shape plus server-only bookkeeping (never sent to the browser). */
 export interface StoredMeetingPlan extends MeetingPlan {
@@ -464,7 +465,7 @@ class SupabaseCompanyProfileStore implements CompanyProfileStore {
 
 function backend(): { db: SupabaseClient } | { dir: string } {
   const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
-  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const key = (demoRefusesSupabase() ? '' : (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim());
   if (url && key) return { db: createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) };
   if (process.env.NODE_ENV === 'production' && !process.env.TENANCY_DATA_DIR) {
     throw new Error('[meetingPlanStore] No database configured. Set SUPABASE_SERVICE_ROLE_KEY or TENANCY_DATA_DIR.');

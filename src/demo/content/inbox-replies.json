@@ -1,0 +1,42 @@
+[
+  {
+    "id": "ir-1",
+    "match": {
+      "intent": "interested"
+    },
+    "incoming": "Hi Leo, thanks for reaching out. We are growing fast and could use help with scheduling. What would a small team cost?",
+    "reply": "Hi Mia,\n\nThanks for the quick reply. Pricing depends on hours and tasks, so the fastest way is a fifteen minute call where I learn how your scheduling works today.\n\nWould Tuesday at 10am or Wednesday at 2pm suit you?\n\nBest,\nLeo"
+  },
+  {
+    "id": "ir-2",
+    "match": {
+      "intent": "objection"
+    },
+    "incoming": "We tried offshore support before and the quality was poor.",
+    "reply": "Hi Oliver,\n\nThank you for being honest. That is the most common worry I hear, and it is why every new team starts with a two week pilot and weekly call reviews.\n\nWould it help to see how the pilot works before deciding anything?\n\nBest,\nLeo"
+  },
+  {
+    "id": "ir-3",
+    "match": {
+      "intent": "not_now"
+    },
+    "incoming": "Not a priority this quarter. Maybe in the new year.",
+    "reply": "Hi Ethan,\n\nUnderstood, thanks for letting me know. I will check back in January. If anything changes before then, just reply here.\n\nBest,\nLeo"
+  },
+  {
+    "id": "ir-4",
+    "match": {
+      "intent": "referral"
+    },
+    "incoming": "I am not the right person. Try Grace, she runs our revenue team.",
+    "reply": "Hi Ethan,\n\nThank you, that is really helpful. I will reach out to Grace and mention you pointed me her way.\n\nBest,\nLeo"
+  },
+  {
+    "id": "ir-5",
+    "match": {
+      "intent": "opt_out"
+    },
+    "incoming": "Please remove me from your list.",
+    "reply": "Hi Noah,\n\nDone. You will not hear from us again. Sorry for the interruption.\n\nBest,\nLeo"
+  }
+]

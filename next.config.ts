@@ -37,13 +37,40 @@ function buildVersion(): string {
   return `${/^[0-9a-f]{7}$/i.test(sha) ? sha : "unknown"}-${at}`;
 }
 
+/**
+ * Demo deployment (demo.appointmentlyy.com): the service builds with DEMO_MODE=1, which the browser bundle sees as
+ * NEXT_PUBLIC_DEMO_MODE (see src/lib/demoDeployment.ts for why the browser flag is a build-time value). Demo builds
+ * also blank every NEXT_PUBLIC_ provider value, so no key or external endpoint can be inlined into the demo bundle.
+ * Without DEMO_MODE nothing here changes the production build.
+ */
+const DEMO_BUILD = process.env.DEMO_MODE === "1";
+const DEMO_ENV: Record<string, string> = DEMO_BUILD
+  ? {
+      NEXT_PUBLIC_DEMO_MODE: "1",
+      NEXT_PUBLIC_SUPABASE_URL: "",
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: "",
+      NEXT_PUBLIC_ELEVENLABS_API_KEY: "",
+      NEXT_PUBLIC_CALENDLY_URL: "",
+      NEXT_PUBLIC_DEMO_LOGIN: "",
+      NEXT_PUBLIC_ALLOW_DEMO_LOGIN_IN_PROD: "",
+    }
+  : {};
+const DEMO_HEADERS = DEMO_BUILD
+  ? [
+      { source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" }] },
+      // Pre-recorded buyer lines: fetched once per call, then cached (file names never change meaning).
+      { source: "/demo/audio/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+    ]
+  : [];
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   poweredByHeader: false,
-  env: { NEXT_PUBLIC_APP_VERSION: buildVersion() },
+  env: { NEXT_PUBLIC_APP_VERSION: buildVersion(), ...DEMO_ENV },
   async headers() {
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },
+      ...DEMO_HEADERS,
       // A config header replaces the route's own, so the uploaded-photo and workspace-logo routes and the Client Projects file
       // downloads (which set a stricter sandboxing CSP that already includes frame-ancestors) are left out here.
       {

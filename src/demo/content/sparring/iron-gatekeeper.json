@@ -1,0 +1,68 @@
+{
+  "personaId": "iron-gatekeeper",
+  "title": "Cold call: executive assistant guarding the CEO",
+  "scenario": "You are calling Brenda Miller cold. Expect the objection: \"He is not available. Send an email to the general inbox.\" Acknowledge it, ask one good question and ask for a short meeting.",
+  "turns": [
+    {
+      "speaker": "buyer",
+      "text": "Brenda Miller.",
+      "textByAccent": {
+        "UK": "Brenda Miller speaking.",
+        "Australia": "Yeah, Brenda here."
+      }
+    },
+    {
+      "speaker": "rep",
+      "text": "Hi Brenda, this is Leo from Northwind BPO. I know I am calling out of the blue. Can I take thirty seconds to tell you why, and you can tell me if it is worth a conversation?",
+      "copilot": "Permission opener: name, company, ask for thirty seconds."
+    },
+    {
+      "speaker": "buyer",
+      "text": "[sighs] He is not available. Send an email to the general inbox."
+    },
+    {
+      "speaker": "rep",
+      "text": "That makes sense, and I would not want to waste your time. Most leaders I speak with say the same thing until they see how much floor time goes to admin and bad data. Can I ask how your team handles that today?",
+      "copilot": "Acknowledge the objection, then ask one question. Do not pitch yet."
+    },
+    {
+      "speaker": "buyer",
+      "text": "Honestly, we manage. It is not perfect, but it works."
+    },
+    {
+      "speaker": "rep",
+      "text": "Fair enough. When you say it is not perfect, where does it hurt the most, the hours lost or the meetings that never get booked?",
+      "copilot": "Dig into the pain with a choice question."
+    },
+    {
+      "speaker": "buyer",
+      "text": "The hours, mostly. My best people spend half the afternoon on follow ups."
+    },
+    {
+      "speaker": "rep",
+      "text": "That is exactly the gap our offshore team fills. Would a fifteen minute call next Tuesday or Wednesday be a bad idea, just to see if the numbers work for you?",
+      "copilot": "Move: a no-oriented question with two time options."
+    },
+    {
+      "speaker": "buyer",
+      "text": "[chuckles] Not a bad idea. Wednesday morning could work."
+    },
+    {
+      "speaker": "rep",
+      "text": "Great. I will send a calendar invite for Wednesday at ten with a short agenda. Thanks for your time, Brenda.",
+      "copilot": "Confirm the time, the next step and thank them."
+    },
+    {
+      "speaker": "buyer",
+      "text": "Sounds good. Talk then."
+    }
+  ],
+  "outcome": "booked",
+  "score": {
+    "overall": 76,
+    "acknowledge": 80,
+    "respond": 74,
+    "move": 72,
+    "summary": "You handled the opening objection calmly and moved Brenda to a meeting. Next time, put a number on the pain before you ask for the time."
+  }
+}

@@ -10,6 +10,7 @@ import {
   plainAiText,
   type InvoiceAiField,
 } from '@/lib/invoiceText';
+import { liveKey } from '@/lib/demoDeployment';
 
 /**
  * POST /api/ai/invoice-text  (Admin > Billing, platform staff only)
@@ -83,7 +84,7 @@ export async function POST(req: NextRequest) {
   const instruction = cleanInvoiceBlock(body.instruction ?? '', INVOICE_TEXT_LIMITS.aiInstruction).replace(/\s+/g, ' ');
   if (!text) return NextResponse.json({ error: 'Write some text first, then ask AI to rewrite it.' }, { status: 400 });
 
-  const apiKey = (process.env.GOOGLE_API_KEY || '').trim();
+  const apiKey = (liveKey(process.env.GOOGLE_API_KEY) || '').trim();
   if (!apiKey) return NextResponse.json({ error: AI_UNAVAILABLE, unavailable: true }, { status: 503 });
 
   const count = mode === 'brainstorm' ? 3 : 1;

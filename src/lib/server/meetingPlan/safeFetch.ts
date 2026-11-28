@@ -13,6 +13,8 @@
  */
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
+import { isDemoMode } from '@/lib/demoDeployment';
+import { demoChokepoint } from '@/lib/server/demoGuard';
 
 const MAX_REDIRECTS = 3;
 const TOTAL_TIMEOUT_MS = 8000;
@@ -353,6 +355,10 @@ async function readCapped(res: Response, signal: AbortSignal): Promise<Uint8Arra
  * 8s total budget across all redirect hops; at most 3 redirects, each re-validated (scheme, port, host, DNS).
  */
 export async function fetchPageText(url: string): Promise<PageText | null> {
+  if (isDemoMode()) {
+    demoChokepoint('meetingPlan.fetchPageText');
+    return null;
+  }
   const signal = AbortSignal.timeout(TOTAL_TIMEOUT_MS);
   try {
     let current = await checkFetchable(url);

@@ -22,6 +22,7 @@ import {
   type EngineContext,
 } from '@/lib/server/workflowAssistantEngine';
 import { STEP_OPTIONS, checkWorkflow, fixFor, simulateRun, stepFromChoice } from '@/lib/server/workflowAssistantCheck';
+import { liveKey } from '@/lib/demoDeployment';
 
 /**
  * Workflow assistant for workspace admins.
@@ -104,7 +105,7 @@ function keepOnlyGivenContacts(spec: WorkflowSpec, userText: string): WorkflowSp
 }
 
 async function askModel(prompt: string): Promise<Json | null> {
-  const res = await raceGemini(process.env.GOOGLE_API_KEY, prompt, {
+  const res = await raceGemini(liveKey(process.env.GOOGLE_API_KEY), prompt, {
     json: true,
     timeoutMs: AI_TIMEOUT_MS,
     maxTokens: 4096,

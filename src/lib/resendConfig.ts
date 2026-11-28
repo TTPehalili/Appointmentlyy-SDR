@@ -1,3 +1,4 @@
+import { isDemoMode, liveKey } from '@/lib/demoDeployment';
 /**
  * Resend Configuration & Credential Resolver
  * 
@@ -7,21 +8,25 @@
  */
 
 export function getResendApiKey(customApiKey?: string): string {
+  // Demo deployment: no email is ever sent, with any key.
+  if (isDemoMode()) return '';
   // 1. If customer brings a custom Resend API Key, use it
   if (customApiKey && customApiKey.trim().startsWith('re_')) {
     return customApiKey.trim();
   }
   // 2. Platform environment variable (Railway / Local .env)
-  if (process.env.RESEND_API_KEY && process.env.RESEND_API_KEY.trim()) {
-    return process.env.RESEND_API_KEY.trim();
+  const platformKey = (liveKey(process.env.RESEND_API_KEY) || '').trim();
+  if (platformKey) {
+    return platformKey;
   }
   // No key configured: callers report "email provider is not configured".
   return '';
 }
 
 export function getPlatformFallbackKey(): string {
-  if (process.env.RESEND_API_KEY && process.env.RESEND_API_KEY.trim()) {
-    return process.env.RESEND_API_KEY.trim();
+  const platformKey = (liveKey(process.env.RESEND_API_KEY) || '').trim();
+  if (platformKey) {
+    return platformKey;
   }
   return '';
 }

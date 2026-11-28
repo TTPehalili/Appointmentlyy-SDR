@@ -1,0 +1,67 @@
+{
+  "channels": [
+    {
+      "name": "general",
+      "messages": [
+        {
+          "author": "Maya Santos",
+          "role": "Manager",
+          "text": "Morning team. Focus today is the Australian construction list. Let us aim for four meetings.",
+          "minutesAgo": 180
+        },
+        {
+          "author": "Leo Reyes",
+          "role": "Rep",
+          "text": "On it. Starting with the Brisbane accounts.",
+          "minutesAgo": 170
+        },
+        {
+          "author": "Ana Cruz",
+          "role": "Rep",
+          "text": "Anyone have a good opener for recruitment owners?",
+          "minutesAgo": 95
+        },
+        {
+          "author": "Maya Santos",
+          "role": "Manager",
+          "text": "Lead with the hiring post on their LinkedIn, then ask about time to fill.",
+          "minutesAgo": 90
+        }
+      ]
+    },
+    {
+      "name": "wins",
+      "messages": [
+        {
+          "author": "Leo Reyes",
+          "role": "Rep",
+          "text": "Booked Ridgeway Builders for Wednesday at 10am!",
+          "minutesAgo": 60
+        },
+        {
+          "author": "Maya Santos",
+          "role": "Manager",
+          "text": "Great work Leo. That is three this week.",
+          "minutesAgo": 55
+        }
+      ]
+    },
+    {
+      "name": "coaching",
+      "messages": [
+        {
+          "author": "Maya Santos",
+          "role": "Manager",
+          "text": "Reminder: practise the budget objection in the Sparring Arena before lunch.",
+          "minutesAgo": 240
+        },
+        {
+          "author": "Bea Lim",
+          "role": "Rep",
+          "text": "Done. Scored 84 on the CFO call.",
+          "minutesAgo": 200
+        }
+      ]
+    }
+  ]
+}

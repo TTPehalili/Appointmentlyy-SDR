@@ -23,6 +23,7 @@ import {
   parseAvatarDataUrl,
   type AvatarMime,
 } from '@/lib/avatar';
+import { demoRefusesSupabase } from '@/lib/server/demoGuard';
 
 /** One saved avatar. `avatar` is a preset / site path / `none`, or `upload` (bytes in `image`). */
 export interface AvatarRow {
@@ -150,7 +151,7 @@ let store: AvatarStore | null = null;
 function getAvatarStore(): AvatarStore {
   if (store) return store;
   const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
-  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const key = (demoRefusesSupabase() ? '' : (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim());
   if (url && key) {
     store = new SupabaseAvatarStore(createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }));
   } else {

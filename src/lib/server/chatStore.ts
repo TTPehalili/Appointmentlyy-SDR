@@ -20,6 +20,7 @@ import {
   type ChatMessageMeta,
   type ChatPresenceStatus,
 } from '@/lib/chat';
+import { demoRefusesSupabase } from '@/lib/server/demoGuard';
 
 export type NewChatMessage = Pick<ChatMessage, 'channelId' | 'senderEmail' | 'senderName' | 'senderRole' | 'kind' | 'body' | 'meta'>;
 
@@ -525,7 +526,7 @@ export function getChatStore(): ChatStore {
   if (g.__appyChatStore) return g.__appyChatStore;
   let store: ChatStore;
   const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
-  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const key = (demoRefusesSupabase() ? '' : (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim());
   if (url && key) {
     store = new SupabaseChatStore(createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }));
   } else {

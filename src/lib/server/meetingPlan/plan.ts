@@ -26,6 +26,7 @@ import {
 } from '@/lib/meetingPlan';
 import { parseJsonObject, raceGemini } from '@/lib/server/gemini';
 import { ONE_PAGER_COPY_RULES } from './onePagerCopy';
+import { liveKey } from '@/lib/demoDeployment';
 
 const L = MEETING_PLAN_LIMITS;
 
@@ -555,7 +556,7 @@ function parseAnswer(text: string): Answer | null {
  * when no attempt produced a usable plan.
  */
 export async function generateActionPlan(input: GenerateActionPlanInput): Promise<Answer> {
-  const apiKey = process.env.GOOGLE_API_KEY;
+  const apiKey = liveKey(process.env.GOOGLE_API_KEY);
   if (!apiKey) throw new Error('AI is not configured (GOOGLE_API_KEY missing).');
 
   const prompt = buildActionPlanPrompt(input);

@@ -9,6 +9,7 @@ import type { CompanyProfileInput } from '@/lib/meetingPlan';
 import { MEETING_PLAN_LIMITS } from '@/lib/meetingPlan';
 import { parseJsonObject, raceGemini } from '@/lib/server/gemini';
 import { normalizeWebsite, readCompanySite } from './safeFetch';
+import { liveKey } from '@/lib/demoDeployment';
 
 const L = MEETING_PLAN_LIMITS;
 
@@ -87,7 +88,7 @@ export async function draftCompanyProfile(input: { website: string; tenantName: 
 }`,
   ].join('\n');
 
-  const result = await raceGemini(process.env.GOOGLE_API_KEY, prompt, {
+  const result = await raceGemini(liveKey(process.env.GOOGLE_API_KEY), prompt, {
     systemInstruction: PROFILE_RULES,
     json: true,
     temperature: 0.3,

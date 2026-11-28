@@ -1,0 +1,136 @@
+[
+  {
+    "objection": "We already have a vendor",
+    "keywords": [
+      "vendor",
+      "provider",
+      "agency",
+      "already",
+      "partner",
+      "incumbent"
+    ],
+    "rebuttal": "That is great, it means outsourcing already works for you. Many teams keep their first partner and add a second for overflow. Would a side by side on cost per booked meeting be worth fifteen minutes?",
+    "framework": "ARM"
+  },
+  {
+    "objection": "No budget right now",
+    "keywords": [
+      "budget",
+      "cost",
+      "expensive",
+      "price",
+      "money",
+      "freeze",
+      "froze",
+      "spend"
+    ],
+    "rebuttal": "Understood, and I would not ask you to find new budget. The question is whether the hours your team loses today already cost more than a small offshore team. Could we check that in a short call?",
+    "framework": "ARM"
+  },
+  {
+    "objection": "Send me an email",
+    "keywords": [
+      "email",
+      "send",
+      "info",
+      "information",
+      "brochure"
+    ],
+    "rebuttal": "Happy to. So I send something useful, what would you need to see in it to make a fifteen minute call worth your time?",
+    "framework": "ARM"
+  },
+  {
+    "objection": "Not interested",
+    "keywords": [
+      "not interested",
+      "no thanks",
+      "interested",
+      "pass"
+    ],
+    "rebuttal": "Fair enough. Before I go, is that because you have this covered already, or because the timing is wrong?",
+    "framework": "ARM"
+  },
+  {
+    "objection": "Call me later",
+    "keywords": [
+      "later",
+      "busy",
+      "swamped",
+      "time",
+      "minute",
+      "meeting",
+      "call back"
+    ],
+    "rebuttal": "Of course. Would Thursday morning or Friday afternoon be the better time for a two minute call?",
+    "framework": "ARM"
+  },
+  {
+    "objection": "Offshore quality is risky",
+    "keywords": [
+      "offshore",
+      "quality",
+      "risk",
+      "risky",
+      "accent",
+      "philippines",
+      "manila"
+    ],
+    "rebuttal": "That is a fair worry. That is why every new team starts with a two week pilot and weekly call reviews, so you see the quality before you commit. Would a pilot like that be useful?",
+    "framework": "ARM"
+  },
+  {
+    "objection": "We tried this before and it failed",
+    "keywords": [
+      "tried",
+      "before",
+      "failed",
+      "burned",
+      "disaster",
+      "bad experience"
+    ],
+    "rebuttal": "I am sorry that happened. What went wrong last time? If we cannot fix that exact thing, I will tell you so.",
+    "framework": "ARM"
+  },
+  {
+    "objection": "I need to check with my team",
+    "keywords": [
+      "check",
+      "team",
+      "boss",
+      "approval",
+      "vp",
+      "decision",
+      "committee"
+    ],
+    "rebuttal": "That makes sense. Who else would want to be in the first call, and would it help if I sent a one page summary you can share with them?",
+    "framework": "ARM"
+  },
+  {
+    "objection": "How did you get my number",
+    "keywords": [
+      "number",
+      "how did you get",
+      "database",
+      "remove",
+      "list",
+      "direct line"
+    ],
+    "rebuttal": "Fair question. Your details came from a business directory. I can take you off our list right now, or take thirty seconds to explain why I called. Which would you prefer?",
+    "framework": "ARM"
+  },
+  {
+    "objection": "Do you integrate with our systems",
+    "keywords": [
+      "integrate",
+      "integration",
+      "webhook",
+      "crm",
+      "soc",
+      "security",
+      "api",
+      "dialer"
+    ],
+    "rebuttal": "We work inside the dialer and CRM you already use, so nothing changes for your IT team. Would a short call with our technical lead help answer the rest?",
+    "framework": "ARM"
+  }
+]

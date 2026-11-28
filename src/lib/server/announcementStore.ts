@@ -8,6 +8,7 @@ import path from 'node:path';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { newId, nowIso } from '@/lib/server/tenantStore';
 import type { Announcement, AnnouncementInput } from '@/lib/announcements';
+import { demoRefusesSupabase } from '@/lib/server/demoGuard';
 
 export interface AnnouncementStore {
   readonly backend: 'supabase' | 'file';
@@ -174,7 +175,7 @@ let store: AnnouncementStore | null = null;
 export function getAnnouncementStore(): AnnouncementStore {
   if (store) return store;
   const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
-  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const key = (demoRefusesSupabase() ? '' : (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim());
   if (url && key) {
     store = new SupabaseAnnouncementStore(createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }));
   } else {

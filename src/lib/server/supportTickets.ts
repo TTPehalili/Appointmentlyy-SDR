@@ -25,6 +25,7 @@ import type {
 } from '@/lib/ticketTypes';
 import type { SupportContext } from '@/lib/supportReport';
 import type { FixState, Severity, TicketAutomation, TicketTriage, TriageState } from '@/lib/supportAutomation';
+import { demoRefusesSupabase } from '@/lib/server/demoGuard';
 
 // ------------------------------------------------------------------ support step 2: automation fields
 
@@ -1050,7 +1051,7 @@ let store: SupportTicketStore | null = null;
 export function getSupportTicketStore(): SupportTicketStore {
   if (store) return store;
   const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
-  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const key = (demoRefusesSupabase() ? '' : (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim());
   if (url && key) {
     store = new SupabaseSupportTicketStore(createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }));
   } else {

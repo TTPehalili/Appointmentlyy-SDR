@@ -21,6 +21,7 @@ import {
   type Envelope,
   type EnvelopeStatus,
 } from '@/lib/agreements/envelope';
+import { demoRefusesSupabase } from '@/lib/server/demoGuard';
 
 export type AgreementFileKind = 'original' | 'final' | 'certificate' | 'signer-signature' | 'owner-signature';
 export type OtpPurpose = 'view' | 'sign';
@@ -618,7 +619,7 @@ let store: AgreementStore | null = null;
 export function getAgreementStore(): AgreementStore {
   if (store) return store;
   const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
-  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const key = (demoRefusesSupabase() ? '' : (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim());
   if (url && key) {
     store = new SupabaseAgreementStore(createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }));
   } else {

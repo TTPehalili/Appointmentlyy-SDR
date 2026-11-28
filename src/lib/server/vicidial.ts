@@ -1,3 +1,5 @@
+import { isDemoMode } from '@/lib/demoDeployment';
+import { demoChokepoint } from '@/lib/server/demoGuard';
 /**
  * VICIdial API client (server only). Never import from client components: it reads the API
  * credentials from the server environment.
@@ -149,6 +151,10 @@ export function parseAgentStatus(reply: VicidialReply): { state: AgentState; lea
 export class VicidialUnreachableError extends Error {}
 
 export async function callVicidial(url: URL, timeoutMs = 10000): Promise<VicidialReply> {
+  if (isDemoMode()) {
+    demoChokepoint('vicidial.callVicidial');
+    throw new VicidialUnreachableError('Calls never dial in the demo.');
+  }
   let res: Response;
   try {
     res = await fetch(url, { method: 'GET', cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) });

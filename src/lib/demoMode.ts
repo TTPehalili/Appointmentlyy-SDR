@@ -8,6 +8,8 @@
  * also set (server; the browser bundle reads NEXT_PUBLIC_ALLOW_DEMO_LOGIN_IN_PROD at build time).
  * Never set either on a real deployment. instrumentation.ts logs a warning at start-up.
  */
+import { DEMO_UI, isDemoMode } from '@/lib/demoDeployment';
+
 const DEMO_LOGIN_REQUESTED = process.env.NEXT_PUBLIC_DEMO_LOGIN === '1';
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 const DEMO_ALLOWED_IN_PRODUCTION =
@@ -43,7 +45,7 @@ const DEMO_WORKSPACE_CODE = 'APPOINTMENTLYY';
  * - Server: only demo builds. Server routes with a session use isDemoSession().
  */
 export function isDemoWorkspace(): boolean {
-  if (DEMO_LOGIN) return true;
+  if (DEMO_LOGIN || DEMO_UI) return true;
   if (typeof window === 'undefined') return false;
   try {
     return localStorage.getItem('sdr_tenant_code') === DEMO_WORKSPACE_CODE;
@@ -57,5 +59,7 @@ export function isDemoSession(
   session: { isPlatformAdmin?: boolean; tenantCode?: string } | null | undefined,
 ): boolean {
   if (DEMO_LOGIN) return true;
+  // The demo deployment (DEMO_MODE=1): its one seeded workspace shows sample data everywhere.
+  if (isDemoMode()) return true;
   return session?.tenantCode === DEMO_WORKSPACE_CODE;
 }

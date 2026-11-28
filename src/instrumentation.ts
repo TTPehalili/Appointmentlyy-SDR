@@ -1,6 +1,22 @@
 /** Runs once when the server starts. */
 export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
+    // Demo deployment (DEMO_MODE=1): before anything else, remove provider keys and refuse every outbound
+    // connection; then seed the demo workspace. Nothing below that could call out (AI bridge, workers) runs.
+    const { isDemoMode, demoBuildMismatch } = await import('./lib/demoDeployment');
+    const mismatch = demoBuildMismatch();
+    if (mismatch) console.error(`[demo] ${mismatch} Every request is refused (503) until this is fixed.`);
+    if (isDemoMode()) {
+      const { installDemoGuard } = await import('./lib/server/demoGuard');
+      await installDemoGuard();
+      try {
+        const { ensureDemoSeed } = await import('./demo/server/seed');
+        await ensureDemoSeed();
+      } catch (err) {
+        console.error('[demo] seeding failed', err);
+      }
+      return;
+    }
     // Boot guard: say loudly when the demo-login flag is set (ignored in production unless allowed).
     const { demoLoginWarning } = await import('./lib/demoMode');
     const demoWarning = demoLoginWarning();

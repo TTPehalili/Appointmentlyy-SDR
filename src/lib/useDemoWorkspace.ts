@@ -1,6 +1,7 @@
 'use client';
 
 import { DEMO_LOGIN } from '@/lib/demoMode';
+import { DEMO_UI } from '@/lib/demoDeployment';
 import { PLATFORM_TENANT_CODE } from '@/lib/roles';
 import { useSession } from '@/lib/session';
 
@@ -11,5 +12,5 @@ import { useSession } from '@/lib/session';
  */
 export function useDemoWorkspace(): boolean {
   const { tenantCode } = useSession();
-  return DEMO_LOGIN || tenantCode === PLATFORM_TENANT_CODE;
+  return DEMO_LOGIN || DEMO_UI || tenantCode === PLATFORM_TENANT_CODE;
 }

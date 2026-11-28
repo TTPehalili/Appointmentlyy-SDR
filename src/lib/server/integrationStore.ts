@@ -20,6 +20,7 @@ import { newId, nowIso } from '@/lib/server/tenantStore';
 import { open, seal } from '@/lib/server/secretBox';
 import { backoffAfter, BACKOFF_SECONDS, AUTO_DISABLE_REASON } from '@/lib/server/integrations/policy';
 import { INTEGRATION_LIMITS, LEAD_ACTIVITY_EVENT_TYPE } from '@/lib/integrations';
+import { demoRefusesSupabase } from '@/lib/server/demoGuard';
 
 export type ConnectionStatus = 'connected' | 'needs_attention' | 'disconnected' | 'pending';
 
@@ -1043,7 +1044,7 @@ export function getIntegrationStore(): IntegrationStore {
   if (g.__appyIntegrationStore) return g.__appyIntegrationStore;
   let store: IntegrationStore;
   const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
-  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const key = (demoRefusesSupabase() ? '' : (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim());
   if (url && key) {
     store = new SupabaseIntegrationStore(createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }));
   } else {

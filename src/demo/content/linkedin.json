@@ -1,0 +1,68 @@
+{
+  "posts": [
+    {
+      "id": "post-1",
+      "match": {
+        "topic": "offshore teams",
+        "tone": "story"
+      },
+      "text": "Last month a founder told me he answers quote requests at 11pm.\n\nHe was not short of leads. He was short of hours.\n\nWe set up two people in Manila to handle quoting and follow ups. He now goes to bed on time.\n\nWhat is the one task you would hand over first?"
+    },
+    {
+      "id": "post-2",
+      "match": {
+        "topic": "cold calling",
+        "tone": "insight"
+      },
+      "text": "The best reps I know do not talk more on a cold call.\n\nThey ask one good question and then they wait.\n\nSilence feels long to the rep and short to the buyer.\n\nWhat is the best question you have ever been asked on a cold call?"
+    }
+  ],
+  "connectionNotes": [
+    {
+      "id": "conn-1",
+      "match": {
+        "reason": "same industry"
+      },
+      "text": "Hi {{firstName}}, I work with operations leaders in your industry and enjoy your posts on scaling teams. Happy to connect."
+    },
+    {
+      "id": "conn-2",
+      "match": {
+        "reason": "event"
+      },
+      "text": "Hi {{firstName}}, we were both at the same industry event this month. Would be good to connect."
+    }
+  ],
+  "dms": [
+    {
+      "id": "dm-1",
+      "match": {
+        "stage": "first"
+      },
+      "text": "Thanks for connecting, {{firstName}}. Quick question: how is {{company}} handling the admin load as you grow? No pitch, just curious."
+    },
+    {
+      "id": "dm-2",
+      "match": {
+        "stage": "follow-up"
+      },
+      "text": "Hi {{firstName}}, circling back on my question. If it is useful, I can share how two similar teams handle it."
+    }
+  ],
+  "commentReplies": [
+    {
+      "id": "cr-1",
+      "match": {
+        "sentiment": "agree"
+      },
+      "text": "Glad this resonated. Which part matches what you see on your team?"
+    },
+    {
+      "id": "cr-2",
+      "match": {
+        "sentiment": "disagree"
+      },
+      "text": "Fair challenge, and I appreciate it. What has worked better for you?"
+    }
+  ]
+}

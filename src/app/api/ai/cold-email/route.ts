@@ -8,6 +8,7 @@ import {
   suggestSubjectLinesFromIdea,
   ColdEmailGeneratedDraft
 } from '@/lib/coldEmailStudio';
+import { liveKey } from '@/lib/demoDeployment';
 
 interface ColdEmailApiPayload {
   action?: 'generate-email' | 'suggest-subject-lines';
@@ -41,7 +42,7 @@ export async function POST(req: NextRequest) {
       tone = 'Crisp & Direct'
     } = payload;
 
-    const googleApiKey = process.env.GOOGLE_API_KEY;
+    const googleApiKey = liveKey(process.env.GOOGLE_API_KEY);
     const selectedFramework = COLD_EMAIL_FRAMEWORKS.find(f => f.id === frameworkId) || COLD_EMAIL_FRAMEWORKS[0];
 
     const targetName = prospect.name || 'Julian';

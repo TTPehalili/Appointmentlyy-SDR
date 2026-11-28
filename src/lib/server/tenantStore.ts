@@ -13,6 +13,7 @@ import crypto from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Role } from '@/lib/roles';
 import { clearSessionMemo } from '@/lib/server/sessionMemo';
+import { demoRefusesSupabase } from '@/lib/server/demoGuard';
 
 export type TenantStatus = 'active' | 'suspended';
 export type MemberStatus = 'invited' | 'active' | 'removed';
@@ -435,7 +436,7 @@ function instrument(s: TenantStore): TenantStore {
 export function getTenantStore(): TenantStore {
   if (store) return store;
   const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
-  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const key = (demoRefusesSupabase() ? '' : (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim());
   if (url && key) {
     store = instrument(new SupabaseTenantStore(createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })));
   } else {

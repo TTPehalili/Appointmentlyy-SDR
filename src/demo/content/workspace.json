@@ -1,0 +1,59 @@
+{
+  "company": {
+    "name": "Northwind BPO",
+    "tagline": "Offshore sales and admin teams for growing businesses",
+    "city": "Manila",
+    "country": "Philippines",
+    "domain": "northwind-bpo.example",
+    "about": "Northwind BPO builds trained offshore teams for business owners in the US, Australia and the UK: appointment setting, customer support and back office admin.",
+    "services": [
+      "Appointment setting",
+      "Customer support",
+      "Back office admin"
+    ]
+  },
+  "team": [
+    {
+      "name": "Maya Santos",
+      "role": "Manager",
+      "initials": "MS"
+    },
+    {
+      "name": "Leo Reyes",
+      "role": "Rep",
+      "initials": "LR"
+    },
+    {
+      "name": "Ana Cruz",
+      "role": "Rep",
+      "initials": "AC"
+    },
+    {
+      "name": "Bea Lim",
+      "role": "Rep",
+      "initials": "BL"
+    },
+    {
+      "name": "Carlo Mendoza",
+      "role": "Rep",
+      "initials": "CM"
+    },
+    {
+      "name": "Paolo Garcia",
+      "role": "Supervisor",
+      "initials": "PG"
+    },
+    {
+      "name": "Nina Torres",
+      "role": "Account Executive",
+      "initials": "NT"
+    }
+  ],
+  "kpis": {
+    "calls": 4820,
+    "conversations": 612,
+    "meetingsBooked": 74,
+    "showRate": 0.78,
+    "pipelineValue": 186000
+  }
+}

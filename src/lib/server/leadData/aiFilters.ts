@@ -21,6 +21,9 @@ import {
 import { COMPANY_SIZE_BANDS, companySizeBandKeys, companySizeLabel } from '@/lib/leadData/companySize';
 import { cleanCommittee, committeeTitles } from '@/lib/leadData/committee';
 import { GETLEADS_COUNTRIES, GETLEADS_INDUSTRIES } from './getleadsValues';
+import { liveKey } from '@/lib/demoDeployment';
+import { isDemoMode } from '@/lib/demoDeployment';
+import { demoChokepoint } from '@/lib/server/demoGuard';
 
 export const SENIORITY_VALUES = ['C-Suite', 'VP', 'Director', 'Owner', 'Partner', 'Manager'] as const;
 /** Lead Finder's default markets when a request names no location (same as the provider default). */
@@ -680,7 +683,11 @@ export interface GenerateJsonInput {
 
 /** The parsed JSON reply, or null when no model could answer (the caller falls back). */
 export async function generateJson(input: GenerateJsonInput): Promise<Record<string, unknown> | null> {
-  const apiKey = process.env.GOOGLE_API_KEY;
+  if (isDemoMode()) {
+    demoChokepoint('leadData.generateJson');
+    return null;
+  }
+  const apiKey = liveKey(process.env.GOOGLE_API_KEY);
   if (!apiKey) return null;
   const models = process.env.GEMINI_MODEL
     ? [process.env.GEMINI_MODEL]

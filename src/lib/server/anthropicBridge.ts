@@ -9,6 +9,9 @@
  * Installed once at server start from src/instrumentation.ts.
  */
 import Anthropic from '@anthropic-ai/sdk';
+import { liveKey } from '@/lib/demoDeployment';
+import { isDemoMode } from '@/lib/demoDeployment';
+import { demoChokepoint } from '@/lib/server/demoGuard';
 
 const GEMINI_GENERATE = /^https:\/\/generativelanguage\.googleapis\.com\/v1(beta)?\/models\/[^/:?]+:generateContent/;
 const DEFAULT_MODEL = 'claude-opus-5-5';
@@ -145,8 +148,9 @@ async function askClaude(client: Anthropic, bodyText: string): Promise<Reply | n
 }
 
 export function installAnthropicBridge(): void {
+  if (isDemoMode()) return; // the demo never calls Claude
   if (process.env.AI_PROVIDER !== 'anthropic') return;
-  if (!process.env.ANTHROPIC_API_KEY) {
+  if (!liveKey(process.env.ANTHROPIC_API_KEY)) {
     console.warn('[ai-bridge] AI_PROVIDER=anthropic but ANTHROPIC_API_KEY is not set; staying on Gemini.');
     return;
   }
@@ -155,7 +159,7 @@ export function installAnthropicBridge(): void {
   g.__anthropicBridge = true;
 
   const previous = globalThis.fetch;
-  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 60_000, fetch: previous });
+  const client = new Anthropic({ apiKey: liveKey(process.env.ANTHROPIC_API_KEY), maxRetries: 1, timeout: 60_000, fetch: previous });
   // Several features race 2-3 Gemini models with the same request; share one Claude call between them.
   const inflight = new Map<string, Promise<Reply | null>>();
 
@@ -208,7 +212,11 @@ export async function askClaudeDirect(input: {
   /** Optional files sent before the text (base64): a PDF becomes a Claude document block, an image an image block. */
   attachments?: { mimeType: 'application/pdf' | 'image/png' | 'image/jpeg'; data: string }[];
 }): Promise<{ text: string; model: string; stopReason: string | null } | null> {
-  const apiKey = (process.env.ANTHROPIC_API_KEY || '').trim();
+  if (isDemoMode()) {
+    demoChokepoint('askClaudeDirect');
+    return null;
+  }
+  const apiKey = (liveKey(process.env.ANTHROPIC_API_KEY) || '').trim();
   if (!apiKey) return null;
   const client = new Anthropic({ apiKey, maxRetries: 0, timeout: input.timeoutMs });
   const request: GeminiRequest = {

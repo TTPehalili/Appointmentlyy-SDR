@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { demoRefusesSupabase } from '@/lib/server/demoGuard';
 
 export const KEY_CHECK_PROVIDERS = ['claude', 'openai', 'gemini', 'elevenlabs', 'resend'] as const;
 export type KeyCheckProvider = (typeof KEY_CHECK_PROVIDERS)[number];
@@ -76,7 +77,7 @@ let store: KeyCheckStore | null = null;
 function keyChecks(): KeyCheckStore {
   if (store) return store;
   const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
-  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const key = (demoRefusesSupabase() ? '' : (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim());
   store = url && key ? new SupabaseKeyChecks(createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })) : new FileKeyChecks(process.env.TENANCY_DATA_DIR || path.join(process.cwd(), '.data'));
   return store;
 }

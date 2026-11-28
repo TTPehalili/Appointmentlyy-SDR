@@ -21,6 +21,8 @@ import {
 } from '@/lib/integrations';
 import { signatureHeader } from '@/lib/server/integrations/signature';
 import { checkWebhookUrlShape, resolvePublicHost, systemResolver, type ResolvedAddress, type Resolver } from '@/lib/server/integrations/webhookUrl';
+import { isDemoMode } from '@/lib/demoDeployment';
+import { demoChokepoint } from '@/lib/server/demoGuard';
 
 export const USER_AGENT = 'Appointmentlyy-Webhooks/1';
 export const MAX_RESPONSE_BYTES = 4096;
@@ -75,6 +77,10 @@ const cleanExcerpt = (buf: Buffer) =>
 
 export async function sendWebhook(input: WebhookSendInput): Promise<WebhookSendResult> {
   const started = Date.now();
+  if (isDemoMode()) {
+    demoChokepoint('webhook.send');
+    return fail(started, 'Webhooks are not sent in the demo.');
+  }
   const timeoutMs = input.timeoutMs ?? INTEGRATION_LIMITS.receiverTimeoutMs;
   const shape = checkWebhookUrlShape(input.url);
   if (!shape.ok) return fail(started, shape.error);

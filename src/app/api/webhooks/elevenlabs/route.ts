@@ -8,6 +8,7 @@ import {
   verifyElevenLabsSignature,
   webhookSecret,
 } from '@/lib/server/webhookSignatures';
+import { demoRefusesSupabase } from '@/lib/server/demoGuard';
 
 /**
  * Scores a practice (sparring) call with the QA engine.
@@ -101,7 +102,7 @@ export async function POST(req: NextRequest) {
 
     // 2. Persist session to Supabase (only with the server's service key; never the public key)
     let savedSessionId: string = conversationId;
-    if ((process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim()) {
+    if ((demoRefusesSupabase() ? '' : (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim())) {
       try {
         const supabase = getServiceSupabase();
         const { data, error } = await supabase

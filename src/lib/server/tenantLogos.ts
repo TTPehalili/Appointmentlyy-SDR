@@ -17,6 +17,7 @@ import { nowIso } from '@/lib/server/tenantStore';
 import { detectAttachment } from '@/lib/server/clientProjects/core';
 import { decodesPng, looksLikeSvg, sanitizeSvg } from '@/lib/server/clientProjects/uploads';
 import { LOGO_MAX_BYTES, type LogoMime } from '@/lib/tenantLogo';
+import { demoRefusesSupabase } from '@/lib/server/demoGuard';
 
 export interface LogoMeta {
   tenantCode: string;
@@ -145,7 +146,7 @@ let store: LogoStore | null = null;
 function getLogoStore(): LogoStore {
   if (store) return store;
   const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
-  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const key = (demoRefusesSupabase() ? '' : (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim());
   if (url && key) {
     store = new SupabaseLogoStore(createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }));
   } else {

@@ -1,0 +1,266 @@
+[
+  {
+    "id": "cons-d1",
+    "match": {
+      "industry": "Construction",
+      "persona": "owner",
+      "tone": "direct",
+      "step": 1
+    },
+    "subject": "construction admin hours",
+    "body": "Hi {{firstName}},\n\nMost construction teams I speak with lose hours every week to quoting, scheduling and follow ups that never quite get done.\n\nNorthwind BPO builds small offshore teams that take that work off your plate, trained on your process.\n\nWould it be a bad idea to compare notes for fifteen minutes next week?\n\nBest,\nLeo"
+  },
+  {
+    "id": "cons-d2",
+    "match": {
+      "industry": "Construction",
+      "persona": "owner",
+      "tone": "direct",
+      "step": 2
+    },
+    "subject": "following my note",
+    "body": "Hi {{firstName}},\n\nFollowing up on my note about admin hours at {{company}}.\n\nOne question: if your team got ten hours back each week, where would you put them?\n\nBest,\nLeo"
+  },
+  {
+    "id": "cons-d3",
+    "match": {
+      "industry": "Construction",
+      "persona": "owner",
+      "tone": "direct",
+      "step": 3
+    },
+    "subject": "close the loop",
+    "body": "Hi {{firstName}},\n\nI have not heard back, so I will assume the timing is not right.\n\nIf offshore support for {{company}} ever moves up the list, just reply to this email.\n\nBest,\nLeo"
+  },
+  {
+    "id": "cons-f1",
+    "match": {
+      "industry": "Construction",
+      "persona": "ops",
+      "tone": "friendly",
+      "step": 1
+    },
+    "subject": "quick question",
+    "body": "Hi {{firstName}},\n\nMost construction teams I speak with lose hours every week to quoting, scheduling and follow ups that never quite get done.\n\nNorthwind BPO builds small offshore teams that take that work off your plate, trained on your process.\n\nWould it be a bad idea to compare notes for fifteen minutes next week?\n\nBest,\nLeo"
+  },
+  {
+    "id": "cons-f2",
+    "match": {
+      "industry": "Construction",
+      "persona": "ops",
+      "tone": "friendly",
+      "step": 2
+    },
+    "subject": "following my note",
+    "body": "Hi {{firstName}},\n\nFollowing up on my note about admin hours at {{company}}.\n\nOne question: if your team got ten hours back each week, where would you put them?\n\nBest,\nLeo"
+  },
+  {
+    "id": "cons-f3",
+    "match": {
+      "industry": "Construction",
+      "persona": "ops",
+      "tone": "friendly",
+      "step": 3
+    },
+    "subject": "close the loop",
+    "body": "Hi {{firstName}},\n\nI have not heard back, so I will assume the timing is not right.\n\nIf offshore support for {{company}} ever moves up the list, just reply to this email.\n\nBest,\nLeo"
+  },
+  {
+    "id": "recr-d1",
+    "match": {
+      "industry": "Recruitment",
+      "persona": "owner",
+      "tone": "direct",
+      "step": 1
+    },
+    "subject": "recruitment admin hours",
+    "body": "Hi {{firstName}},\n\nMost recruitment teams I speak with lose hours every week to quoting, scheduling and follow ups that never quite get done.\n\nNorthwind BPO builds small offshore teams that take that work off your plate, trained on your process.\n\nWould it be a bad idea to compare notes for fifteen minutes next week?\n\nBest,\nLeo"
+  },
+  {
+    "id": "recr-d2",
+    "match": {
+      "industry": "Recruitment",
+      "persona": "owner",
+      "tone": "direct",
+      "step": 2
+    },
+    "subject": "following my note",
+    "body": "Hi {{firstName}},\n\nFollowing up on my note about admin hours at {{company}}.\n\nOne question: if your team got ten hours back each week, where would you put them?\n\nBest,\nLeo"
+  },
+  {
+    "id": "recr-d3",
+    "match": {
+      "industry": "Recruitment",
+      "persona": "owner",
+      "tone": "direct",
+      "step": 3
+    },
+    "subject": "close the loop",
+    "body": "Hi {{firstName}},\n\nI have not heard back, so I will assume the timing is not right.\n\nIf offshore support for {{company}} ever moves up the list, just reply to this email.\n\nBest,\nLeo"
+  },
+  {
+    "id": "recr-f1",
+    "match": {
+      "industry": "Recruitment",
+      "persona": "ops",
+      "tone": "friendly",
+      "step": 1
+    },
+    "subject": "quick question",
+    "body": "Hi {{firstName}},\n\nMost recruitment teams I speak with lose hours every week to quoting, scheduling and follow ups that never quite get done.\n\nNorthwind BPO builds small offshore teams that take that work off your plate, trained on your process.\n\nWould it be a bad idea to compare notes for fifteen minutes next week?\n\nBest,\nLeo"
+  },
+  {
+    "id": "recr-f2",
+    "match": {
+      "industry": "Recruitment",
+      "persona": "ops",
+      "tone": "friendly",
+      "step": 2
+    },
+    "subject": "following my note",
+    "body": "Hi {{firstName}},\n\nFollowing up on my note about admin hours at {{company}}.\n\nOne question: if your team got ten hours back each week, where would you put them?\n\nBest,\nLeo"
+  },
+  {
+    "id": "recr-f3",
+    "match": {
+      "industry": "Recruitment",
+      "persona": "ops",
+      "tone": "friendly",
+      "step": 3
+    },
+    "subject": "close the loop",
+    "body": "Hi {{firstName}},\n\nI have not heard back, so I will assume the timing is not right.\n\nIf offshore support for {{company}} ever moves up the list, just reply to this email.\n\nBest,\nLeo"
+  },
+  {
+    "id": "e-co-d1",
+    "match": {
+      "industry": "E-commerce",
+      "persona": "owner",
+      "tone": "direct",
+      "step": 1
+    },
+    "subject": "e-commerce admin hours",
+    "body": "Hi {{firstName}},\n\nMost e-commerce teams I speak with lose hours every week to quoting, scheduling and follow ups that never quite get done.\n\nNorthwind BPO builds small offshore teams that take that work off your plate, trained on your process.\n\nWould it be a bad idea to compare notes for fifteen minutes next week?\n\nBest,\nLeo"
+  },
+  {
+    "id": "e-co-d2",
+    "match": {
+      "industry": "E-commerce",
+      "persona": "owner",
+      "tone": "direct",
+      "step": 2
+    },
+    "subject": "following my note",
+    "body": "Hi {{firstName}},\n\nFollowing up on my note about admin hours at {{company}}.\n\nOne question: if your team got ten hours back each week, where would you put them?\n\nBest,\nLeo"
+  },
+  {
+    "id": "e-co-d3",
+    "match": {
+      "industry": "E-commerce",
+      "persona": "owner",
+      "tone": "direct",
+      "step": 3
+    },
+    "subject": "close the loop",
+    "body": "Hi {{firstName}},\n\nI have not heard back, so I will assume the timing is not right.\n\nIf offshore support for {{company}} ever moves up the list, just reply to this email.\n\nBest,\nLeo"
+  },
+  {
+    "id": "e-co-f1",
+    "match": {
+      "industry": "E-commerce",
+      "persona": "ops",
+      "tone": "friendly",
+      "step": 1
+    },
+    "subject": "quick question",
+    "body": "Hi {{firstName}},\n\nMost e-commerce teams I speak with lose hours every week to quoting, scheduling and follow ups that never quite get done.\n\nNorthwind BPO builds small offshore teams that take that work off your plate, trained on your process.\n\nWould it be a bad idea to compare notes for fifteen minutes next week?\n\nBest,\nLeo"
+  },
+  {
+    "id": "e-co-f2",
+    "match": {
+      "industry": "E-commerce",
+      "persona": "ops",
+      "tone": "friendly",
+      "step": 2
+    },
+    "subject": "following my note",
+    "body": "Hi {{firstName}},\n\nFollowing up on my note about admin hours at {{company}}.\n\nOne question: if your team got ten hours back each week, where would you put them?\n\nBest,\nLeo"
+  },
+  {
+    "id": "e-co-f3",
+    "match": {
+      "industry": "E-commerce",
+      "persona": "ops",
+      "tone": "friendly",
+      "step": 3
+    },
+    "subject": "close the loop",
+    "body": "Hi {{firstName}},\n\nI have not heard back, so I will assume the timing is not right.\n\nIf offshore support for {{company}} ever moves up the list, just reply to this email.\n\nBest,\nLeo"
+  },
+  {
+    "id": "logi-d1",
+    "match": {
+      "industry": "Logistics",
+      "persona": "owner",
+      "tone": "direct",
+      "step": 1
+    },
+    "subject": "logistics admin hours",
+    "body": "Hi {{firstName}},\n\nMost logistics teams I speak with lose hours every week to quoting, scheduling and follow ups that never quite get done.\n\nNorthwind BPO builds small offshore teams that take that work off your plate, trained on your process.\n\nWould it be a bad idea to compare notes for fifteen minutes next week?\n\nBest,\nLeo"
+  },
+  {
+    "id": "logi-d2",
+    "match": {
+      "industry": "Logistics",
+      "persona": "owner",
+      "tone": "direct",
+      "step": 2
+    },
+    "subject": "following my note",
+    "body": "Hi {{firstName}},\n\nFollowing up on my note about admin hours at {{company}}.\n\nOne question: if your team got ten hours back each week, where would you put them?\n\nBest,\nLeo"
+  },
+  {
+    "id": "logi-d3",
+    "match": {
+      "industry": "Logistics",
+      "persona": "owner",
+      "tone": "direct",
+      "step": 3
+    },
+    "subject": "close the loop",
+    "body": "Hi {{firstName}},\n\nI have not heard back, so I will assume the timing is not right.\n\nIf offshore support for {{company}} ever moves up the list, just reply to this email.\n\nBest,\nLeo"
+  },
+  {
+    "id": "logi-f1",
+    "match": {
+      "industry": "Logistics",
+      "persona": "ops",
+      "tone": "friendly",
+      "step": 1
+    },
+    "subject": "quick question",
+    "body": "Hi {{firstName}},\n\nMost logistics teams I speak with lose hours every week to quoting, scheduling and follow ups that never quite get done.\n\nNorthwind BPO builds small offshore teams that take that work off your plate, trained on your process.\n\nWould it be a bad idea to compare notes for fifteen minutes next week?\n\nBest,\nLeo"
+  },
+  {
+    "id": "logi-f2",
+    "match": {
+      "industry": "Logistics",
+      "persona": "ops",
+      "tone": "friendly",
+      "step": 2
+    },
+    "subject": "following my note",
+    "body": "Hi {{firstName}},\n\nFollowing up on my note about admin hours at {{company}}.\n\nOne question: if your team got ten hours back each week, where would you put them?\n\nBest,\nLeo"
+  },
+  {
+    "id": "logi-f3",
+    "match": {
+      "industry": "Logistics",
+      "persona": "ops",
+      "tone": "friendly",
+      "step": 3
+    },
+    "subject": "close the loop",
+    "body": "Hi {{firstName}},\n\nI have not heard back, so I will assume the timing is not right.\n\nIf offshore support for {{company}} ever moves up the list, just reply to this email.\n\nBest,\nLeo"
+  }
+]

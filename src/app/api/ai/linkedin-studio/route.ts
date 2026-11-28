@@ -29,6 +29,7 @@ import {
   splitCommentHashtags,
 } from '@/lib/linkedinContentSystem';
 import { isLocalTestServer } from '@/lib/server/agreements/mail';
+import { liveKey } from '@/lib/demoDeployment';
 
 interface LinkedInStudioPayload {
   action: 'generate_series' | 'generate_viral_comment' | 'generate_thread_reply';
@@ -271,7 +272,7 @@ export async function POST(req: NextRequest) {
   try {
     const payload: LinkedInStudioPayload = await req.json();
     const { action = 'generate_series' } = payload;
-    const googleApiKey = process.env.GOOGLE_API_KEY;
+    const googleApiKey = liveKey(process.env.GOOGLE_API_KEY);
     // The demo workspace keeps the platform owner's BPO point of view and sample fallbacks.
     const demo = isDemoSession(session);
     const campaign = readCampaign(payload.campaign);

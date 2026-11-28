@@ -39,6 +39,7 @@ import {
 } from '@/lib/agreements/customProposal';
 import { openChecksV2, upgradeV1, type ProposalDocV2, type ProposalProfile } from '@/lib/agreements/customProposalV2';
 import { IMPORT_SCHEMA_V2, IMPORT_SYSTEM_PROMPT_V2, checkChunkV2, mergeV2, sourceOfText, validateChunkV2, type ChunkDocV2 } from '@/lib/server/agreements/proposalImportV2';
+import { liveKey } from '@/lib/demoDeployment';
 
 export const IMPORT_TIMEOUT_MS = 150_000;
 /** Pages and characters per model call (long proposals are read in parts, two at a time). */
@@ -210,7 +211,7 @@ export async function askImportModel(input: Ask): Promise<Record<string, unknown
     });
     if (reply) return parseJsonReply(reply.text).value ?? 'invalid';
   }
-  if (!(process.env.GOOGLE_API_KEY || '').trim()) return null;
+  if (!(liveKey(process.env.GOOGLE_API_KEY) || '').trim()) return null;
   return generateJson({
     system: input.system,
     contents: [{ role: 'user', parts: [...(data ? [{ inlineData: { mimeType: 'application/pdf', data } }] : []), { text: input.user }] }],

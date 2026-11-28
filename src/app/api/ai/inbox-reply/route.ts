@@ -13,6 +13,7 @@ import {
   type InboxReplyMove,
   type InboxReplyResult,
 } from '@/lib/inboxReply';
+import { liveKey } from '@/lib/demoDeployment';
 
 /** Fast flash models, tried in order. */
 const CANDIDATE_MODELS = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash'];
@@ -61,7 +62,7 @@ export async function POST(req: NextRequest) {
   };
 
   const subject = replySubject(request.thread);
-  const apiKey = process.env.GOOGLE_API_KEY;
+  const apiKey = liveKey(process.env.GOOGLE_API_KEY);
 
   if (apiKey) {
     const prompt = buildInboxReplyPrompt(request);

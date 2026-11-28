@@ -4,13 +4,14 @@
  */
 
 import { Lead, CadencePackage } from '@/types';
+import { liveKey } from '@/lib/demoDeployment';
 
 export class CadenceGenerator {
   public static async generateCadenceForLead(
     lead: Lead,
     campaignContext = 'BPO Outbound Demand Generation'
   ): Promise<CadencePackage> {
-    const googleApiKey = process.env.GOOGLE_API_KEY;
+    const googleApiKey = liveKey(process.env.GOOGLE_API_KEY);
     const name = `${lead.first_name || ''} ${lead.last_name || ''}`.trim() || 'Prospect';
     const company = lead.company || 'your team';
     const title = lead.title || 'Executive';

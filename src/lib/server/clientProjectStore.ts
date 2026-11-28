@@ -14,6 +14,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { newId, nowIso } from '@/lib/server/tenantStore';
 import type { AiRun, AiRunStatus, CpComment, CpEvent, CpEventType, CpFileMeta, Project, Task } from '@/lib/clientProjects/types';
 import type { CpRequest, CpSubmission, SubmissionStatus } from '@/lib/clientProjects/intake';
+import { demoRefusesSupabase } from '@/lib/server/demoGuard';
 
 /** The database tables aren't there yet (migration not run). */
 export class ClientProjectStorageError extends Error {}
@@ -1291,7 +1292,7 @@ let store: ClientProjectStore | null = null;
 export function getClientProjectStore(): ClientProjectStore {
   if (store) return store;
   const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
-  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const key = (demoRefusesSupabase() ? '' : (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim());
   if (url && key) {
     store = new SupabaseClientProjectStore(createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }));
   } else {

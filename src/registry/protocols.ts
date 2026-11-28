@@ -1,3 +1,4 @@
+import { isDemoMode } from '@/lib/demoDeployment';
 import { INodeDefinition, NodeExecutionContext } from './types';
 import { WorkflowItem } from '../engine/item-pipeline';
 
@@ -109,6 +110,8 @@ export const httpRequestNode: INodeDefinition = {
       let success = false;
       let lastError = '';
 
+      // Demo deployment: workflow HTTP requests never leave the server.
+      if (isDemoMode()) throw new Error('HTTP requests are not sent in the demo.');
       for (let attempt = 0; attempt <= maxRetries; attempt++) {
         try {
           const controller = new AbortController();

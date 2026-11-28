@@ -3,6 +3,7 @@ import { requireApiSession } from '@/lib/server/apiSession';
 import { getServiceSupabase } from '@/lib/supabase';
 import { ArmRebuttalResponse } from '@/types';
 import { applyRateLimit, validateTextPayload } from '@/lib/security';
+import { liveKey } from '@/lib/demoDeployment';
 
 interface LeadPersonaContext {
   name?: string;
@@ -51,7 +52,7 @@ export async function POST(req: NextRequest) {
     }
 
     const lowerText = text.toLowerCase();
-    const googleApiKey = process.env.GOOGLE_API_KEY;
+    const googleApiKey = liveKey(process.env.GOOGLE_API_KEY);
 
     // --- TIER 1: LIVE PERSONA-AWARE GEMINI SYNTHESIS ---
     // Rule: Never use a one-size-fits-all script. Each prospect has a unique persona.

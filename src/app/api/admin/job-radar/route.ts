@@ -5,6 +5,7 @@ import {
   JobSignalCountry,
 } from '@/lib/jobRadarStore';
 import { INITIAL_CURATED_JOB_SIGNALS } from '@/lib/curatedJobSignals';
+import { liveKey } from '@/lib/demoDeployment';
 
 export interface JobRadarSearchRequest {
   country?: JobSignalCountry;
@@ -23,7 +24,7 @@ export async function POST(req: NextRequest) {
       forceFreshGemini = false,
     } = body;
 
-    const googleApiKey = process.env.GOOGLE_API_KEY;
+    const googleApiKey = liveKey(process.env.GOOGLE_API_KEY);
 
     let geminiSignals: JobSignalRecord[] = [];
 

@@ -14,6 +14,7 @@ import type { CallContext, LeadSnapshot, ResearchSource, ResearchSummary } from 
 import { MEETING_PLAN_LIMITS } from '@/lib/meetingPlan';
 import { groundedGemini, parseJsonObject, raceGemini } from '@/lib/server/gemini';
 import { normalizeWebsite, readCompanySite, isLinkedinHost, type CompanySite } from './safeFetch';
+import { liveKey } from '@/lib/demoDeployment';
 
 const LIST_MAX = 6;
 
@@ -191,7 +192,7 @@ export async function researchCompany(input: { lead: LeadSnapshot; call: CallCon
 
   try {
     if (website) site = await readCompanySite(website).catch(() => null);
-    const apiKey = process.env.GOOGLE_API_KEY;
+    const apiKey = liveKey(process.env.GOOGLE_API_KEY);
 
     const notes: string[] = [];
     if (!lead.website?.trim()) notes.push('No company website was on the lead.');

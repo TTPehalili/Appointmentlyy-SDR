@@ -44,6 +44,9 @@ import {
   type StatusDraft,
   type Task,
 } from '@/lib/clientProjects/types';
+import { liveKey } from '@/lib/demoDeployment';
+import { isDemoMode } from '@/lib/demoDeployment';
+import { demoChokepoint } from '@/lib/server/demoGuard';
 
 export type AiMode = 'live' | 'stub' | 'off';
 
@@ -87,6 +90,10 @@ const TRUNCATION_RETRY_TOKENS = 6144;
  * describe an unusable reply by its shape only (stop reason, length, first character), never by its text.
  */
 export async function askModel(input: AskInput): Promise<Record<string, unknown> | null> {
+  if (isDemoMode()) {
+    demoChokepoint('clientProjects.askModel');
+    return null;
+  }
   if (aiProvider() === 'claude') {
     const ask = (maxOutputTokens: number) => askClaudeDirect({ system: input.system, user: input.user, json: true, schema: input.schema, maxOutputTokens, timeoutMs: input.timeoutMs });
     let reply = await ask(input.maxOutputTokens);
@@ -108,9 +115,9 @@ export async function askModel(input: AskInput): Promise<Record<string, unknown>
       // Unusable JSON goes back to the caller as a reply to validate (and retry), not to the other provider.
       return { __invalid: true };
     }
-    console.warn(`[${input.tag}] Claude did not answer${(process.env.GOOGLE_API_KEY || '').trim() ? '; trying Gemini.' : '.'}`);
+    console.warn(`[${input.tag}] Claude did not answer${(liveKey(process.env.GOOGLE_API_KEY) || '').trim() ? '; trying Gemini.' : '.'}`);
   }
-  if (!(process.env.GOOGLE_API_KEY || '').trim()) return null;
+  if (!(liveKey(process.env.GOOGLE_API_KEY) || '').trim()) return null;
   return generateJson({ system: input.system, contents: [{ role: 'user', parts: [{ text: input.user }] }], schema: input.schema, maxOutputTokens: input.maxOutputTokens, timeoutMs: input.timeoutMs, tag: input.tag });
 }
 

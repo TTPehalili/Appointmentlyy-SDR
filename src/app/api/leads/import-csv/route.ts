@@ -5,6 +5,7 @@ import { CadenceGenerator } from '@/lib/cadenceGenerator';
 import { Lead } from '@/types';
 import { getServerSession } from '@/lib/server/session';
 import { toLeadRows } from '@/lib/server/leadImport';
+import { demoRefusesSupabase } from '@/lib/server/demoGuard';
 
 export async function POST(req: NextRequest) {
   // The workspace always comes from the session, never the request.
@@ -124,7 +125,7 @@ export async function POST(req: NextRequest) {
     // 3. Mirror into the Supabase leads table, tagged with the importing workspace. Only with the
     // server's service key (never the public key). The browser keeps its own copy of the import,
     // so a failed mirror is logged here and the import still succeeds for the user.
-    if ((process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim()) {
+    if ((demoRefusesSupabase() ? '' : (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim())) {
       try {
         const recordsToInsert = toLeadRows(mappedLeads, { tenantCode: session.tenantCode, campaignId, assignedRepId });
         const { error } = await getServiceSupabase().from('leads').insert(recordsToInsert);

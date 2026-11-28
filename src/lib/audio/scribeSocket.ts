@@ -1,3 +1,4 @@
+import { isDemoMode } from '@/lib/demoDeployment';
 /**
  * ElevenLabs Scribe v2 Real-time WebSocket Client
  * Streams 16kHz PCM chunks and emits interim and finalized transcription events.
@@ -40,8 +41,9 @@ export class ScribeSocketClient {
     return new Promise((resolve) => {
       this.updateStatus('connecting');
 
-      // If no ElevenLabs API key is provided, or in local dev fallback, flag fallback mode
-      if (!this.apiKey) {
+      // If no ElevenLabs API key is provided, or in local dev fallback, flag fallback mode.
+      // The demo deployment never opens a speech-to-text socket.
+      if (!this.apiKey || isDemoMode()) {
         console.warn('[ScribeSocket] No ElevenLabs API key provided. Operating in client-side speech recognition mode.');
         this.updateStatus('fallback_active');
         resolve();

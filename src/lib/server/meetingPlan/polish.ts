@@ -7,6 +7,7 @@
 import { MEETING_PLAN_LIMITS, type CompanyProfile, type LeadSnapshot, type OnePagerCopy } from '@/lib/meetingPlan';
 import { parseJsonObject, raceGemini } from '@/lib/server/gemini';
 import { ONE_PAGER_COPY_RULES, ONE_PAGER_JSON_SHAPE } from './onePagerCopy';
+import { liveKey } from '@/lib/demoDeployment';
 
 export interface PolishOnePagerArgs {
   onePager: OnePagerCopy;
@@ -125,7 +126,7 @@ export async function polishOnePager(input: PolishOnePagerArgs): Promise<OnePage
   if (!instruction) throw new Error('Tell the AI what to change, for example "shorter" or "more consultative".');
   const current = sanitizeOnePager(input.onePager);
   if (!current) throw new Error('There is no one-pager copy to polish yet. Generate or write it first.');
-  const apiKey = process.env.GOOGLE_API_KEY;
+  const apiKey = liveKey(process.env.GOOGLE_API_KEY);
   if (!apiKey) throw new Error('AI polishing is not available right now. You can still edit the copy by hand.');
 
   const tenantName = cleanLine(input.tenantName, 120) || 'our company';

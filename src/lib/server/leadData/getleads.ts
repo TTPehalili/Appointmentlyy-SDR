@@ -38,6 +38,8 @@ import {
   type ProviderErrorKind,
 } from './provider';
 import { OA_DIRECTORY_BPO_DOMAINS, isOaBpoDirectorySearch } from './oaDirectory';
+import { isDemoMode } from '@/lib/demoDeployment';
+import { demoChokepoint } from '@/lib/server/demoGuard';
 
 export const GETLEADS_DEFAULT_BASE_URL = 'https://app.getleads.io/api/v1';
 
@@ -68,6 +70,10 @@ const FEED_PACE_PER_PAGE_MS = 1200;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function callGetLeads(cfg: GetLeadsConfig, method: 'GET' | 'POST', path: string, body?: unknown): Promise<CallResult> {
+  if (isDemoMode()) {
+    demoChokepoint('getleads.callGetLeads');
+    return { ok: false, kind: 'unavailable' as ProviderErrorKind, status: 503, message: 'Lead data is not used in the demo.' };
+  }
   let res: Response;
   try {
     res = await fetch(`${cfg.baseUrl}${path}`, {

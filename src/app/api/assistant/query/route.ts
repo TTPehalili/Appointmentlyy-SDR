@@ -22,6 +22,7 @@ import {
 import { INITIAL_DEFAULT_DISPOSITIONS } from '@/lib/dispositionStore';
 import { SPARRING_PERSONAS } from '@/lib/personas';
 import { CADENCE_TOUCHES, DEMO_CADENCE_LEADS } from '@/lib/cadenceMaster';
+import { liveKey } from '@/lib/demoDeployment';
 
 // Hardcoded Baseline Benchmark Knowledge (Used for Historical Delta & Fallback)
 const FLOOR_STATS_KNOWLEDGE = {
@@ -403,7 +404,7 @@ export async function POST(req: NextRequest) {
     const tenantName = session?.identity.tenant.name || clipText(snapshot?.tenantName) || 'your workspace';
     const senderName = session?.name || clipText(context.repName, 80) || 'Your name';
     const history = cleanHistory(context.history);
-    const apiKey = process.env.GOOGLE_API_KEY;
+    const apiKey = liveKey(process.env.GOOGLE_API_KEY);
 
     // Metrics the browser computed (copilotReport). Sample data is only accepted for the demo workspace,
     // and team figures only for Supervisor and above.

@@ -16,6 +16,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { newId, nowIso } from '@/lib/server/tenantStore';
 import type { ContactRecord } from '@/lib/leadStore';
 import type { LeadHandoffBatch } from '@/lib/leadHandoffs';
+import { demoRefusesSupabase } from '@/lib/server/demoGuard';
 
 export interface NewLeadHandoff {
   fromEmail: string;
@@ -234,7 +235,7 @@ let store: LeadHandoffStore | null = null;
 export function getLeadHandoffStore(): LeadHandoffStore {
   if (store) return store;
   const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').trim();
-  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const key = (demoRefusesSupabase() ? '' : (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim());
   if (url && key) {
     store = new SupabaseLeadHandoffStore(createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }));
   } else {

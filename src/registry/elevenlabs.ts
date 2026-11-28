@@ -1,5 +1,6 @@
 import { INodeDefinition, NodeExecutionContext } from './types';
 import { WorkflowItem } from '../engine/item-pipeline';
+import { liveKey } from '@/lib/demoDeployment';
 
 export const elevenLabsNode: INodeDefinition = {
   name: 'elevenLabsNode',
@@ -127,7 +128,7 @@ export const elevenLabsNode: INodeDefinition = {
   ],
   execute: async (context: NodeExecutionContext): Promise<WorkflowItem[][]> => {
     const operation = context.config.operation || 'textToSpeech';
-    const apiKey = (process.env.ELEVENLABS_API_KEY || '').trim();
+    const apiKey = (liveKey(process.env.ELEVENLABS_API_KEY) || '').trim();
 
     const results: WorkflowItem[] = [];
 

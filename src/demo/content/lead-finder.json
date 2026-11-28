@@ -1,0 +1,498 @@
+{
+  "companies": [
+    {
+      "id": "c01",
+      "name": "Harbourline Logistics",
+      "domain": "harbourline-logistics.example",
+      "industry": "Logistics",
+      "country": "AU",
+      "city": "Sydney",
+      "employees": 85,
+      "hiring": true,
+      "funding": "Series A",
+      "about": "Freight forwarding for retailers across Australia and New Zealand."
+    },
+    {
+      "id": "c02",
+      "name": "Ridgeway Builders",
+      "domain": "ridgeway-builders.example",
+      "industry": "Construction",
+      "country": "AU",
+      "city": "Brisbane",
+      "employees": 60,
+      "hiring": true,
+      "funding": "Bootstrapped",
+      "about": "Commercial fit outs and offices in Queensland."
+    },
+    {
+      "id": "c03",
+      "name": "Cobalt Recruitment Partners",
+      "domain": "cobalt-recruitment.example",
+      "industry": "Recruitment",
+      "country": "UK",
+      "city": "Manchester",
+      "employees": 45,
+      "hiring": true,
+      "funding": "Bootstrapped",
+      "about": "Technical recruitment for engineering firms."
+    },
+    {
+      "id": "c04",
+      "name": "Lumen Health Admin",
+      "domain": "lumen-health-admin.example",
+      "industry": "Healthcare admin",
+      "country": "US",
+      "city": "Austin",
+      "employees": 120,
+      "hiring": false,
+      "funding": "Series B",
+      "about": "Billing and scheduling services for private clinics."
+    },
+    {
+      "id": "c05",
+      "name": "Northgate Realty Group",
+      "domain": "northgate-realty.example",
+      "industry": "Real estate",
+      "country": "US",
+      "city": "Phoenix",
+      "employees": 38,
+      "hiring": true,
+      "funding": "Bootstrapped",
+      "about": "Commercial property leasing and management."
+    },
+    {
+      "id": "c06",
+      "name": "Brightcart Commerce",
+      "domain": "brightcart.example",
+      "industry": "E-commerce",
+      "country": "UK",
+      "city": "Leeds",
+      "employees": 70,
+      "hiring": true,
+      "funding": "Seed",
+      "about": "Online homeware brand selling across Europe."
+    },
+    {
+      "id": "c07",
+      "name": "Fernhill Accounting",
+      "domain": "fernhill-accounting.example",
+      "industry": "Professional services",
+      "country": "AU",
+      "city": "Melbourne",
+      "employees": 25,
+      "hiring": false,
+      "funding": "Bootstrapped",
+      "about": "Accounting and advisory for small businesses."
+    },
+    {
+      "id": "c08",
+      "name": "Stackwise Software",
+      "domain": "stackwise.example",
+      "industry": "SaaS",
+      "country": "US",
+      "city": "Denver",
+      "employees": 140,
+      "hiring": true,
+      "funding": "Series A",
+      "about": "Scheduling software for field service teams."
+    },
+    {
+      "id": "c09",
+      "name": "Keystone Civil Works",
+      "domain": "keystone-civil.example",
+      "industry": "Construction",
+      "country": "US",
+      "city": "Dallas",
+      "employees": 210,
+      "hiring": true,
+      "funding": "Bootstrapped",
+      "about": "Civil engineering and site works contractor."
+    },
+    {
+      "id": "c10",
+      "name": "Tidewater Freight",
+      "domain": "tidewater-freight.example",
+      "industry": "Logistics",
+      "country": "UK",
+      "city": "Bristol",
+      "employees": 95,
+      "hiring": false,
+      "funding": "Series A",
+      "about": "Road freight and warehousing in the South West."
+    },
+    {
+      "id": "c11",
+      "name": "Peakline Talent",
+      "domain": "peakline-talent.example",
+      "industry": "Recruitment",
+      "country": "AU",
+      "city": "Perth",
+      "employees": 30,
+      "hiring": true,
+      "funding": "Bootstrapped",
+      "about": "Mining and energy recruitment."
+    },
+    {
+      "id": "c12",
+      "name": "Clearpath Legal Services",
+      "domain": "clearpath-legal.example",
+      "industry": "Professional services",
+      "country": "UK",
+      "city": "London",
+      "employees": 55,
+      "hiring": false,
+      "funding": "Bootstrapped",
+      "about": "Legal process support for law firms."
+    }
+  ],
+  "contacts": [
+    {
+      "id": "p01",
+      "companyId": "c01",
+      "fullName": "Mia Thornton",
+      "title": "Founder & CEO",
+      "seniority": "c-level",
+      "email": "mia@harbourline-logistics.example",
+      "emailVerified": true,
+      "directPhone": "+61 491 570 156",
+      "linkedinUrl": "https://www.linkedin.com/in/demo-mia-thornton"
+    },
+    {
+      "id": "p02",
+      "companyId": "c01",
+      "fullName": "Jack Ellery",
+      "title": "Head of Operations",
+      "seniority": "director",
+      "email": "jack@harbourline-logistics.example",
+      "emailVerified": true,
+      "directPhone": "+61 491 570 157",
+      "linkedinUrl": "https://www.linkedin.com/in/demo-jack-ellery"
+    },
+    {
+      "id": "p03",
+      "companyId": "c02",
+      "fullName": "Liam Prescott",
+      "title": "Managing Director",
+      "seniority": "c-level",
+      "email": "liam@ridgeway-builders.example",
+      "emailVerified": true,
+      "directPhone": "+61 491 570 158",
+      "linkedinUrl": "https://www.linkedin.com/in/demo-liam-prescott"
+    },
+    {
+      "id": "p04",
+      "companyId": "c02",
+      "fullName": "Sophie Grant",
+      "title": "Operations Manager",
+      "seniority": "manager",
+      "email": "sophie@ridgeway-builders.example",
+      "emailVerified": false,
+      "directPhone": "+61 491 570 159",
+      "linkedinUrl": "https://www.linkedin.com/in/demo-sophie-grant"
+    },
+    {
+      "id": "p05",
+      "companyId": "c03",
+      "fullName": "Oliver Hughes",
+      "title": "Founder",
+      "seniority": "c-level",
+      "email": "oliver@cobalt-recruitment.example",
+      "emailVerified": true,
+      "directPhone": "+44 7700 900111",
+      "linkedinUrl": "https://www.linkedin.com/in/demo-oliver-hughes"
+    },
+    {
+      "id": "p06",
+      "companyId": "c03",
+      "fullName": "Amelia Shaw",
+      "title": "Head of Delivery",
+      "seniority": "director",
+      "email": "amelia@cobalt-recruitment.example",
+      "emailVerified": true,
+      "directPhone": "+44 7700 900112",
+      "linkedinUrl": "https://www.linkedin.com/in/demo-amelia-shaw"
+    },
+    {
+      "id": "p07",
+      "companyId": "c04",
+      "fullName": "Ethan Brooks",
+      "title": "VP Operations",
+      "seniority": "vp",
+      "email": "ethan@lumen-health-admin.example",
+      "emailVerified": true,
+      "directPhone": "+1 555 0101",
+      "linkedinUrl": "https://www.linkedin.com/in/demo-ethan-brooks"
+    },
+    {
+      "id": "p08",
+      "companyId": "c04",
+      "fullName": "Grace Kim",
+      "title": "Director of Revenue Cycle",
+      "seniority": "director",
+      "email": "grace@lumen-health-admin.example",
+      "emailVerified": true,
+      "directPhone": "+1 555 0102",
+      "linkedinUrl": "https://www.linkedin.com/in/demo-grace-kim"
+    },
+    {
+      "id": "p09",
+      "companyId": "c05",
+      "fullName": "Noah Carter",
+      "title": "Owner",
+      "seniority": "c-level",
+      "email": "noah@northgate-realty.example",
+      "emailVerified": true,
+      "directPhone": "+1 555 0103",
+      "linkedinUrl": "https://www.linkedin.com/in/demo-noah-carter"
+    },
+    {
+      "id": "p10",
+      "companyId": "c06",
+      "fullName": "Isla Morgan",
+      "title": "COO",
+      "seniority": "c-level",
+      "email": "isla@brightcart.example",
+      "emailVerified": true,
+      "directPhone": "+44 7700 900113",
+      "linkedinUrl": "https://www.linkedin.com/in/demo-isla-morgan"
+    },
+    {
+      "id": "p11",
+      "companyId": "c06",
+      "fullName": "Harry Wells",
+      "title": "Customer Service Manager",
+      "seniority": "manager",
+      "email": "harry@brightcart.example",
+      "emailVerified": true,
+      "directPhone": "+44 7700 900114",
+      "linkedinUrl": "https://www.linkedin.com/in/demo-harry-wells"
+    },
+    {
+      "id": "p12",
+      "companyId": "c07",
+      "fullName": "Chloe Nguyen",
+      "title": "Managing Partner",
+      "seniority": "c-level",
+      "email": "chloe@fernhill-accounting.example",
+      "emailVerified": true,
+      "directPhone": "+61 491 570 160",
+      "linkedinUrl": "https://www.linkedin.com/in/demo-chloe-nguyen"
+    },
+    {
+      "id": "p13",
+      "companyId": "c08",
+      "fullName": "Lucas Rivera",
+      "title": "VP Sales",
+      "seniority": "vp",
+      "email": "lucas@stackwise.example",
+      "emailVerified": true,
+      "directPhone": "+1 555 0104",
+      "linkedinUrl": "https://www.linkedin.com/in/demo-lucas-rivera"
+    },
+    {
+      "id": "p14",
+      "companyId": "c08",
+      "fullName": "Ava Patel",
+      "title": "Head of Customer Success",
+      "seniority": "director",
+      "email": "ava@stackwise.example",
+      "emailVerified": false,
+      "directPhone": "+1 555 0105",
+      "linkedinUrl": "https://www.linkedin.com/in/demo-ava-patel"
+    },
+    {
+      "id": "p15",
+      "companyId": "c09",
+      "fullName": "Mason Reed",
+      "title": "President",
+      "seniority": "c-level",
+      "email": "mason@keystone-civil.example",
+      "emailVerified": true,
+      "directPhone": "+1 555 0106",
+      "linkedinUrl": "https://www.linkedin.com/in/demo-mason-reed"
+    },
+    {
+      "id": "p16",
+      "companyId": "c09",
+      "fullName": "Ella Foster",
+      "title": "Operations Director",
+      "seniority": "director",
+      "email": "ella@keystone-civil.example",
+      "emailVerified": true,
+      "directPhone": "+1 555 0107",
+      "linkedinUrl": "https://www.linkedin.com/in/demo-ella-foster"
+    },
+    {
+      "id": "p17",
+      "companyId": "c10",
+      "fullName": "George Palmer",
+      "title": "Managing Director",
+      "seniority": "c-level",
+      "email": "george@tidewater-freight.example",
+      "emailVerified": true,
+      "directPhone": "+44 7700 900115",
+      "linkedinUrl": "https://www.linkedin.com/in/demo-george-palmer"
+    },
+    {
+      "id": "p18",
+      "companyId": "c11",
+      "fullName": "Zoe Mitchell",
+      "title": "Founder",
+      "seniority": "c-level",
+      "email": "zoe@peakline-talent.example",
+      "emailVerified": true,
+      "directPhone": "+61 491 570 161",
+      "linkedinUrl": "https://www.linkedin.com/in/demo-zoe-mitchell"
+    },
+    {
+      "id": "p19",
+      "companyId": "c12",
+      "fullName": "Freddie Lane",
+      "title": "Operations Director",
+      "seniority": "director",
+      "email": "freddie@clearpath-legal.example",
+      "emailVerified": true,
+      "directPhone": "+44 7700 900116",
+      "linkedinUrl": "https://www.linkedin.com/in/demo-freddie-lane"
+    },
+    {
+      "id": "p20",
+      "companyId": "c12",
+      "fullName": "Ruby Clarke",
+      "title": "Practice Manager",
+      "seniority": "manager",
+      "email": "ruby@clearpath-legal.example",
+      "emailVerified": true,
+      "directPhone": "+44 7700 900117",
+      "linkedinUrl": "https://www.linkedin.com/in/demo-ruby-clarke"
+    }
+  ],
+  "searches": [
+    {
+      "prompt": "Australian construction founders scaling operations",
+      "filters": {
+        "countries": [
+          "AU"
+        ],
+        "industries": [
+          "Construction"
+        ],
+        "seniority": [
+          "c-level"
+        ],
+        "employeesMin": 11,
+        "employeesMax": 200
+      },
+      "contactIds": [
+        "p03"
+      ]
+    },
+    {
+      "prompt": "UK recruitment agency owners who are hiring",
+      "filters": {
+        "countries": [
+          "UK"
+        ],
+        "industries": [
+          "Recruitment"
+        ],
+        "seniority": [
+          "c-level",
+          "director"
+        ],
+        "employeesMin": 11,
+        "employeesMax": 200
+      },
+      "contactIds": [
+        "p05",
+        "p06"
+      ]
+    },
+    {
+      "prompt": "US healthcare admin operations leaders",
+      "filters": {
+        "countries": [
+          "US"
+        ],
+        "industries": [
+          "Healthcare admin"
+        ],
+        "seniority": [
+          "vp",
+          "director"
+        ],
+        "employeesMin": 51,
+        "employeesMax": 500
+      },
+      "contactIds": [
+        "p07",
+        "p08"
+      ]
+    },
+    {
+      "prompt": "Logistics directors in Australia and the UK",
+      "filters": {
+        "countries": [
+          "AU",
+          "UK"
+        ],
+        "industries": [
+          "Logistics"
+        ],
+        "seniority": [
+          "c-level",
+          "director"
+        ],
+        "employeesMin": 51,
+        "employeesMax": 200
+      },
+      "contactIds": [
+        "p01",
+        "p02",
+        "p17"
+      ]
+    },
+    {
+      "prompt": "E-commerce brands in the UK with a customer service team",
+      "filters": {
+        "countries": [
+          "UK"
+        ],
+        "industries": [
+          "E-commerce"
+        ],
+        "seniority": [
+          "c-level",
+          "manager"
+        ],
+        "employeesMin": 11,
+        "employeesMax": 200
+      },
+      "contactIds": [
+        "p10",
+        "p11"
+      ]
+    },
+    {
+      "prompt": "US SaaS sales leaders at Series A companies",
+      "filters": {
+        "countries": [
+          "US"
+        ],
+        "industries": [
+          "SaaS"
+        ],
+        "seniority": [
+          "vp",
+          "director"
+        ],
+        "employeesMin": 51,
+        "employeesMax": 500
+      },
+      "contactIds": [
+        "p13",
+        "p14"
+      ]
+    }
+  ]
+}

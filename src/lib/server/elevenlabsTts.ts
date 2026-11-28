@@ -12,6 +12,9 @@ import {
   type VoiceErrorCode,
   voiceErrorMessage,
 } from '@/lib/elevenlabs/voiceEngine';
+import { liveKey } from '@/lib/demoDeployment';
+import { isDemoMode } from '@/lib/demoDeployment';
+import { demoChokepoint } from '@/lib/server/demoGuard';
 
 const TTS_URL = 'https://api.elevenlabs.io/v1/text-to-speech';
 /** Eric: conversational executive male. Used when a caller doesn't pass a voice. */
@@ -30,7 +33,7 @@ export type ElevenLabsTtsResult =
   | { ok: false; code: VoiceErrorCode; status: number; error: string };
 
 export function elevenLabsKey(): string {
-  return (process.env.ELEVENLABS_API_KEY || '').trim();
+  return (liveKey(process.env.ELEVENLABS_API_KEY) || '').trim();
 }
 
 /** ElevenLabs voice ids are short alphanumeric strings; anything else is refused (it goes in the URL). */
@@ -79,6 +82,10 @@ export async function synthesizeWithElevenLabs({
   voiceSettings?: VoiceSettings | null;
   modelId?: unknown;
 }): Promise<ElevenLabsTtsResult> {
+  if (isDemoMode()) {
+    demoChokepoint('elevenlabs.tts');
+    return { ok: false, code: 'not_configured', status: 503, error: 'Voices are pre-recorded in the demo.' };
+  }
   const apiKey = elevenLabsKey();
   if (!apiKey) {
     return { ok: false, code: 'not_configured', status: 503, error: voiceErrorMessage('not_configured') };

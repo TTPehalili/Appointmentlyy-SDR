@@ -8,6 +8,58 @@ import { parseRole, ROLE_RANK, type Role } from '@/lib/roles';
 // Guarded flag: ignored when NODE_ENV=production unless ALLOW_DEMO_LOGIN_IN_PROD=1 (see demoMode).
 import { DEMO_LOGIN } from '@/lib/demoMode';
 import { warnIfSlow } from '@/lib/server/slowLog';
+import {
+  DEMO_GATE_PATH,
+  DEMO_TENANT_CODE,
+  DEMO_UI,
+  demoBuildMismatch,
+  isDemoHiddenApi,
+  isDemoHiddenPage,
+  isDemoMode,
+  isDemoPublicPath,
+} from '@/lib/demoDeployment';
+
+const NOINDEX = 'noindex, nofollow, noarchive';
+
+/**
+ * Demo deployment (DEMO_MODE=1) gate, in front of everything else. Every page and API needs a demo session (the
+ * app's own signed session cookie, for the demo workspace) except the password page, its API and health; owner and
+ * platform tools are 404; robots are told to stay out. Returns null to continue with the normal gates.
+ */
+function demoGate(request: NextRequest): NextResponse | null {
+  const mismatch = demoBuildMismatch();
+  if (mismatch) return new NextResponse(`Service misconfigured: ${mismatch}`, { status: 503, headers: { 'Content-Type': 'text/plain' } });
+  const { pathname } = request.nextUrl;
+  const isApi = pathname.startsWith('/api/');
+  if (pathname === '/robots.txt') {
+    return new NextResponse('User-agent: *' + String.fromCharCode(10) + 'Disallow: /' + String.fromCharCode(10), { headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'public, max-age=3600' } });
+  }
+  if (isApi ? isDemoHiddenApi(pathname, request.method) : isDemoHiddenPage(pathname)) {
+    if (isApi) return NextResponse.json({ error: 'Not available in the demo.' }, { status: 404 });
+    return NextResponse.rewrite(new URL('/__demo_not_available', request.url));
+  }
+  const session = verifyAuthToken(request.cookies.get(AUTH_COOKIE_NAME)?.value, ['session']);
+  const signedIn = session?.tenantCode === DEMO_TENANT_CODE;
+  if (pathname === DEMO_GATE_PATH && signedIn) {
+    const url = request.nextUrl.clone();
+    url.pathname = '/dialer';
+    url.search = '';
+    return NextResponse.redirect(url);
+  }
+  if (isDemoPublicPath(pathname) || pathname === '/api/auth/logout') return NextResponse.next();
+  if (pathname === '/login' || pathname.startsWith('/login/')) {
+    const url = request.nextUrl.clone();
+    url.pathname = DEMO_GATE_PATH;
+    url.search = '';
+    return NextResponse.redirect(url);
+  }
+  if (signedIn) return null;
+  if (isApi) return NextResponse.json({ success: false, error: 'Please enter the demo password.' }, { status: 401 });
+  const url = request.nextUrl.clone();
+  url.pathname = DEMO_GATE_PATH;
+  url.search = pathname === '/' || pathname === '/dialer' ? '' : `?next=${encodeURIComponent(pathname + request.nextUrl.search)}`;
+  return NextResponse.redirect(url);
+}
 
 /** Pages anyone can open. Everything else in the app needs a signed-in session. */
 function isPublicPage(pathname: string): boolean {
@@ -201,8 +253,19 @@ export async function proxy(request: NextRequest) {
 }
 
 async function routeRequest(request: NextRequest) {
+  const demo = isDemoMode() || DEMO_UI;
+  if (demo) {
+    const answered = demoGate(request);
+    if (answered) {
+      answered.headers.set('X-Robots-Tag', NOINDEX);
+      return answered;
+    }
+  }
   const blocked = await authGate(request);
-  if (blocked) return blocked;
+  if (blocked) {
+    if (demo) blocked.headers.set('X-Robots-Tag', NOINDEX);
+    return blocked;
+  }
 
   const rawHost =
     request.headers.get('x-forwarded-host') ||
@@ -242,6 +305,7 @@ async function routeRequest(request: NextRequest) {
   });
 
   response.headers.set('x-appointmentlyy-host', effectiveHost);
+  if (demo) response.headers.set('X-Robots-Tag', NOINDEX);
   response.cookies.set('appy_active_host', effectiveHost, {
     path: '/',
     sameSite: 'lax',

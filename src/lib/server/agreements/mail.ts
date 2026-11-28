@@ -11,6 +11,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { getResendApiKey } from '@/lib/resendConfig';
 import type { AgreementSettings } from '@/lib/agreements/envelope';
+import { isDemoMode } from '@/lib/demoDeployment';
+import { demoChokepoint } from '@/lib/server/demoGuard';
 
 export interface AgreementMail {
   to: string;
@@ -117,6 +119,10 @@ export function senderOf(settings: AgreementSettings): { from: string; replyTo: 
 }
 
 export async function sendAgreementMail(mail: AgreementMail, settings: AgreementSettings): Promise<MailResult> {
+  if (isDemoMode()) {
+    demoChokepoint('agreements.mail');
+    return { ok: false, error: 'Email is not sent in the demo.' };
+  }
   const sender = senderOf(settings);
   const from = sender.from;
   const own = (mail.replyTo || '').replace(/[\s<>,;]/g, '');
