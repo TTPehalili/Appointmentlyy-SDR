@@ -25,12 +25,11 @@ export const HELP_GUIDE_STEPS: HelpGuideStep[] = [
     title: 'Mission & Targets Hub',
     route: '/',
     tag: 'ABOUT & SLAS',
-    summary: 'Understand core company positioning, 35+ qualified sits contractual guarantee, the 3-Day TTP ramp framework, and the Outbound ROI calculator.',
+    summary: 'Understand core company positioning, the 3-Day TTP ramp framework, and the Outbound ROI calculator.',
     image: '/guide/step1-mission.png',
-    caption: 'The Mission & Targets Hub displaying SLAs, 600M+ data lake, and interactive ROI model.',
+    caption: 'The Mission & Targets Hub displaying SLAs and the interactive ROI model.',
     highlights: [
-      'Contractual 35+ Qualified Sits: Review the monthly guarantee per dedicated SDR line.',
-      '3-Day TTP System: Day 1 AI Sparring (40+ drills), Day 2 Context Feed (<180ms latency), Day 3 Live Guidance.',
+      '3-Day TTP System: Day 1 AI Sparring, Day 2 Context Feed, Day 3 Live Guidance.',
       'Zero-Excuses Architecture: Review the 6 software gates preventing lost deals.',
       'Interactive Outbound ROI Simulator: Test capacity, closed deals, and pipeline revenue projections.'
     ],
