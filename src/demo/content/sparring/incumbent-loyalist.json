@@ -1,68 +1,31 @@
 {
   "personaId": "incumbent-loyalist",
-  "title": "Cold call: director happy with the current agency",
-  "scenario": "You are calling David Reynolds cold. Expect the objection: \"We already have an agency partner and we are happy with them.\" Acknowledge it, ask one good question and ask for a short meeting.",
+  "title": "Cold call: Director loyal to his agency",
+  "scenario": "David picked his outbound agency himself three years ago and he's proud of it. Knock them and the call is over. Find the gap they don't cover.",
   "turns": [
+    { "speaker": "buyer", "text": "David Reynolds." },
+    { "speaker": "rep", "text": "Hi David, calling from Northwind BPO. I'll be quick. Can I tell you why I called, and you tell me if I'm way off?" },
+    { "speaker": "buyer", "text": "Go ahead, but I'll save you the trouble. We've had an agency partner for three years, and we're happy with them." },
+    { "speaker": "rep", "text": "Three years is a real partnership, and I'm not calling to replace them. Can I ask, do they cover your inbound demo requests too, or just outbound?", "copilot": "Validate the relationship. Never knock the incumbent. Look for the lane they don't cover." },
+    { "speaker": "buyer", "text": "Just outbound. Inbound goes straight to our account execs." },
+    { "speaker": "rep", "text": "And when a demo request lands at nine at night, who calls them back?" },
     {
       "speaker": "buyer",
-      "text": "David Reynolds.",
-      "textByAccent": {
-        "UK": "David Reynolds speaking.",
-        "Australia": "Yeah, David here."
-      }
+      "text": "[sighs] Honestly? Next morning. Sometimes the next afternoon, if the account execs are slammed.",
+      "textByAccent": { "UK": "[sighs] Honestly? Next morning. Sometimes the next afternoon, if the account execs are swamped." }
     },
-    {
-      "speaker": "rep",
-      "text": "Hi David, this is Leo from Northwind BPO. I know I am calling out of the blue. Can I take thirty seconds to tell you why, and you can tell me if it is worth a conversation?",
-      "copilot": "Permission opener: name, company, ask for thirty seconds."
-    },
-    {
-      "speaker": "buyer",
-      "text": "[sighs] We already have an agency partner and we are happy with them."
-    },
-    {
-      "speaker": "rep",
-      "text": "That makes sense, and I would not want to waste your time. Most leaders I speak with say the same thing until they see how much floor time goes to admin and bad data. Can I ask how your team handles that today?",
-      "copilot": "Acknowledge the objection, then ask one question. Do not pitch yet."
-    },
-    {
-      "speaker": "buyer",
-      "text": "Honestly, we manage. It is not perfect, but it works."
-    },
-    {
-      "speaker": "rep",
-      "text": "Fair enough. When you say it is not perfect, where does it hurt the most, the hours lost or the meetings that never get booked?",
-      "copilot": "Dig into the pain with a choice question."
-    },
-    {
-      "speaker": "buyer",
-      "text": "The hours, mostly. My best people spend half the afternoon on follow ups."
-    },
-    {
-      "speaker": "rep",
-      "text": "That is exactly the gap our offshore team fills. Would a fifteen minute call next Tuesday or Wednesday be a bad idea, just to see if the numbers work for you?",
-      "copilot": "Move: a no-oriented question with two time options."
-    },
-    {
-      "speaker": "buyer",
-      "text": "[chuckles] Not a bad idea. Wednesday morning could work."
-    },
-    {
-      "speaker": "rep",
-      "text": "Great. I will send a calendar invite for Wednesday at ten with a short agenda. Thanks for your time, David.",
-      "copilot": "Confirm the time, the next step and thank them."
-    },
-    {
-      "speaker": "buyer",
-      "text": "Sounds good. Talk then."
-    }
+    { "speaker": "rep", "text": "That's the one gap we'd fill. Your agency keeps outbound, and our team calls your inbound back overnight from Manila. No switching. Fifteen minutes Thursday morning to look at it side by side?" },
+    { "speaker": "buyer", "text": "I'm not running two vendors that step on each other." },
+    { "speaker": "rep", "text": "You shouldn't have to. Separate lanes, your CRM, your rules on who touches what. If it looks messy when I show you, you walk.", "copilot": "Second objection: overlap. Draw clear lanes, keep him in control, give him the exit." },
+    { "speaker": "buyer", "text": "Okay. Thursday at ten. And bring how the handoff to my account execs actually works." },
+    { "speaker": "rep", "text": "I'll bring the handoff, step by step. Thursday at ten. Thanks, David." }
   ],
   "outcome": "booked",
   "score": {
-    "overall": 77,
-    "acknowledge": 81,
-    "respond": 75,
-    "move": 73,
-    "summary": "You handled the opening objection calmly and moved David to a meeting. Next time, put a number on the pain before you ask for the time."
+    "overall": 87,
+    "acknowledge": 92,
+    "respond": 86,
+    "move": 82,
+    "summary": "Respecting the agency and asking about inbound found a real gap without a single word against his partner. Your first meeting ask came before he'd raised the overlap worry, so next time ask one more question about the handoff first."
   }
 }

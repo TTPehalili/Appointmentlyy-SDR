@@ -21,22 +21,23 @@ import {
   Share2
 } from 'lucide-react';
 import { Badge, Button, buttonClasses, Dialog, EmptyState, IconButton, PageHeader, SearchInput, Select, Skeleton } from '@/components/ui';
-import { isDemoWorkspace } from '@/lib/demoMode';
+import { showBundledSamples } from '@/lib/demoMode';
 import { useDemoWorkspace } from '@/lib/useDemoWorkspace';
 import { apiJson } from '@/lib/authClient';
 import { Lead, CadencePackage } from '@/types';
 import { CadenceGenerator } from '@/lib/cadenceGenerator';
-import { importLeadsIntoContacts } from '@/lib/leadStore';
+import { DEMO_SEEDED_EVENT, getStoredContacts, importLeadsIntoContacts } from '@/lib/leadStore';
 import { getStoredSession } from '@/lib/session';
 import { normalizeTenantKey } from '@/lib/icpQuotaStore';
+import { DEMO_UI } from '@/lib/demoDeployment';
 
 function CampaignLeadsContent() {
   const params = useParams();
   const campaignId = (params?.id as string) || 'enterprise-outbound';
 
   // Sample leads and reps are for the demo workspace only; real workspaces start empty.
-  const isDemo = useDemoWorkspace();
-  const [leads, setLeads] = useState<Lead[]>(() => !isDemoWorkspace() ? [] : [
+  const isDemo = useDemoWorkspace() && !DEMO_UI;
+  const [leads, setLeads] = useState<Lead[]>(() => !showBundledSamples() ? [] : [
     {
       id: 'lead-1',
       campaign_id: campaignId,
@@ -91,7 +92,37 @@ function CampaignLeadsContent() {
   ]);
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedRep, setSelectedRep] = useState(() => (isDemoWorkspace() ? 'Alex Mercer' : ''));
+  const [selectedRep, setSelectedRep] = useState(() => (showBundledSamples() ? 'Alex Mercer' : ''));
+  // Demo deployment: this campaign's leads are the seeded sample contacts (never the owner's samples).
+  useEffect(() => {
+    if (!DEMO_UI) return;
+    const load = () => {
+      const contacts = getStoredContacts();
+      if (!contacts.length) return;
+      const status = (s: string): Lead['status'] => (/booked/i.test(s) ? 'booked' : /disqualified/i.test(s) ? 'unqualified' : /new/i.test(s) ? 'new' : 'contacted');
+      setLeads(
+        contacts.slice(0, 25).map((c) => {
+          const [first, ...rest] = c.name.split(' ');
+          return {
+            id: c.id,
+            campaign_id: campaignId,
+            first_name: first,
+            last_name: rest.join(' '),
+            title: c.title,
+            company: c.company,
+            email: c.email,
+            phone: c.phone,
+            status: status(c.status),
+            custom_variables: { Industry: c.industry || '', Location: c.location || '', 'Assigned rep': c.assignedRep },
+            created_at: new Date().toISOString(),
+          };
+        }),
+      );
+    };
+    load();
+    window.addEventListener(DEMO_SEEDED_EVENT, load);
+    return () => window.removeEventListener(DEMO_SEEDED_EVENT, load);
+  }, [campaignId]);
   const [workspaceReps, setWorkspaceReps] = useState<string[]>([]);
   useEffect(() => {
     if (isDemo) return;

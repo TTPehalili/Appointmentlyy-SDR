@@ -1,266 +1,182 @@
 [
   {
-    "id": "cons-d1",
-    "match": {
-      "industry": "Construction",
-      "persona": "owner",
-      "tone": "direct",
-      "step": 1
-    },
-    "subject": "construction admin hours",
-    "body": "Hi {{firstName}},\n\nMost construction teams I speak with lose hours every week to quoting, scheduling and follow ups that never quite get done.\n\nNorthwind BPO builds small offshore teams that take that work off your plate, trained on your process.\n\nWould it be a bad idea to compare notes for fifteen minutes next week?\n\nBest,\nLeo"
+    "id": "construction-owner-direct-1",
+    "match": { "industry": "Construction", "persona": "owner", "tone": "direct", "step": 1 },
+    "subject": "your evenings at {{company}}",
+    "body": "Hi {{firstName}},\n\nQuick one. When bids stack up, who at {{company}} does the supplier chasing and the paperwork after hours?\n\nIf it's you, that's the work we take over. Northwind BPO builds small offshore teams for builders: quote follow-ups, document control, subcontractor admin. Your process, your software, your rules.\n\nWorth 15 minutes to see what we'd take off your plate first?\n\nAndrea\nNorthwind BPO"
   },
   {
-    "id": "cons-d2",
-    "match": {
-      "industry": "Construction",
-      "persona": "owner",
-      "tone": "direct",
-      "step": 2
-    },
-    "subject": "following my note",
-    "body": "Hi {{firstName}},\n\nFollowing up on my note about admin hours at {{company}}.\n\nOne question: if your team got ten hours back each week, where would you put them?\n\nBest,\nLeo"
+    "id": "construction-owner-direct-2",
+    "match": { "industry": "Construction", "persona": "owner", "tone": "direct", "step": 2 },
+    "subject": "re: your evenings at {{company}}",
+    "body": "Hi {{firstName}},\n\nFollowing up on my last note.\n\nMost owners I speak with don't want to hand over estimating, and they shouldn't. What they want gone is the chasing: RFIs, supplier quotes, insurance certificates, the inbox that never ends.\n\nThat's where we'd start. One person, one workflow, trained on how you already work.\n\nOpen to a 15-minute call this week or next?\n\nAndrea\nNorthwind BPO"
   },
   {
-    "id": "cons-d3",
-    "match": {
-      "industry": "Construction",
-      "persona": "owner",
-      "tone": "direct",
-      "step": 3
-    },
-    "subject": "close the loop",
-    "body": "Hi {{firstName}},\n\nI have not heard back, so I will assume the timing is not right.\n\nIf offshore support for {{company}} ever moves up the list, just reply to this email.\n\nBest,\nLeo"
+    "id": "construction-owner-direct-3",
+    "match": { "industry": "Construction", "persona": "owner", "tone": "direct", "step": 3 },
+    "subject": "close the loop?",
+    "body": "Hi {{firstName}},\n\nLast note from me.\n\nIf admin isn't eating your evenings, ignore this and I'll stop here.\n\nIf it is, reply \"later\" and I'll check back next quarter, or \"yes\" and I'll send two times for a 15-minute call.\n\nEither way, thanks for reading.\n\nAndrea\nNorthwind BPO"
   },
   {
-    "id": "cons-f1",
-    "match": {
-      "industry": "Construction",
-      "persona": "ops",
-      "tone": "friendly",
-      "step": 1
-    },
-    "subject": "quick question",
-    "body": "Hi {{firstName}},\n\nMost construction teams I speak with lose hours every week to quoting, scheduling and follow ups that never quite get done.\n\nNorthwind BPO builds small offshore teams that take that work off your plate, trained on your process.\n\nWould it be a bad idea to compare notes for fifteen minutes next week?\n\nBest,\nLeo"
+    "id": "construction-owner-friendly-1",
+    "match": { "industry": "Construction", "persona": "owner", "tone": "friendly", "step": 1 },
+    "subject": "a hand with the office side",
+    "body": "Hi {{firstName}},\n\nI'll keep this short, because I know site days are long.\n\nI'm Andrea from Northwind BPO in Manila. We help builders like {{company}} with the office side of the job: chasing supplier quotes, keeping documents tidy, following up subcontractors. The work that piles up after the crew goes home.\n\nIf that sounds familiar, I'd love to hear how you handle it today. Fancy a quick 15-minute chat?\n\nCheers,\nAndrea"
   },
   {
-    "id": "cons-f2",
-    "match": {
-      "industry": "Construction",
-      "persona": "ops",
-      "tone": "friendly",
-      "step": 2
-    },
-    "subject": "following my note",
-    "body": "Hi {{firstName}},\n\nFollowing up on my note about admin hours at {{company}}.\n\nOne question: if your team got ten hours back each week, where would you put them?\n\nBest,\nLeo"
+    "id": "construction-owner-friendly-2",
+    "match": { "industry": "Construction", "persona": "owner", "tone": "friendly", "step": 2 },
+    "subject": "re: a hand with the office side",
+    "body": "Hi {{firstName}},\n\nJust bumping this up in case it got buried under site photos and invoices.\n\nOne thing I've noticed talking to builders: the owner is usually the last person who should be doing admin, and usually the one who ends up doing it.\n\nIf you'd like, I can show you what a small support team would take on first at {{company}}. No pressure, just a 15-minute look.\n\nCheers,\nAndrea"
   },
   {
-    "id": "cons-f3",
-    "match": {
-      "industry": "Construction",
-      "persona": "ops",
-      "tone": "friendly",
-      "step": 3
-    },
-    "subject": "close the loop",
-    "body": "Hi {{firstName}},\n\nI have not heard back, so I will assume the timing is not right.\n\nIf offshore support for {{company}} ever moves up the list, just reply to this email.\n\nBest,\nLeo"
+    "id": "construction-owner-friendly-3",
+    "match": { "industry": "Construction", "persona": "owner", "tone": "friendly", "step": 3 },
+    "subject": "should I stop?",
+    "body": "Hi {{firstName}},\n\nI don't want to be the person clogging your inbox, so this is my last one.\n\nIf now's not the time, no worries at all. Just reply \"not now\" and I'll leave it there.\n\nAnd if the office side ever starts eating your weekends, you know where to find me.\n\nCheers,\nAndrea\nNorthwind BPO"
   },
   {
-    "id": "recr-d1",
-    "match": {
-      "industry": "Recruitment",
-      "persona": "owner",
-      "tone": "direct",
-      "step": 1
-    },
-    "subject": "recruitment admin hours",
-    "body": "Hi {{firstName}},\n\nMost recruitment teams I speak with lose hours every week to quoting, scheduling and follow ups that never quite get done.\n\nNorthwind BPO builds small offshore teams that take that work off your plate, trained on your process.\n\nWould it be a bad idea to compare notes for fifteen minutes next week?\n\nBest,\nLeo"
+    "id": "recruitment-sales-leader-direct-1",
+    "match": { "industry": "Recruitment", "persona": "sales-leader", "tone": "direct", "step": 1 },
+    "subject": "recruiters doing data entry",
+    "body": "Hi {{firstName}},\n\nHow much of your recruiters' week goes to sourcing admin instead of talking to candidates and clients?\n\nNorthwind BPO builds offshore sourcing teams for recruitment agencies. They build longlists, update the CRM, book screening calls and chase references, so your billers bill.\n\nWorth 15 minutes to see how that would work at {{company}}?\n\nAndrea\nNorthwind BPO"
   },
   {
-    "id": "recr-d2",
-    "match": {
-      "industry": "Recruitment",
-      "persona": "owner",
-      "tone": "direct",
-      "step": 2
-    },
-    "subject": "following my note",
-    "body": "Hi {{firstName}},\n\nFollowing up on my note about admin hours at {{company}}.\n\nOne question: if your team got ten hours back each week, where would you put them?\n\nBest,\nLeo"
+    "id": "recruitment-sales-leader-direct-2",
+    "match": { "industry": "Recruitment", "persona": "sales-leader", "tone": "direct", "step": 2 },
+    "subject": "re: recruiters doing data entry",
+    "body": "Hi {{firstName}},\n\nFollowing up.\n\nThe agencies I talk to rarely have a hiring problem. They have a time problem. Good recruiters stuck formatting CVs and logging calls burn out on the boring part of the job first.\n\nA dedicated sourcing team works in your CRM, on your process, during your hours.\n\nOpen to a quick call this week?\n\nAndrea\nNorthwind BPO"
   },
   {
-    "id": "recr-d3",
-    "match": {
-      "industry": "Recruitment",
-      "persona": "owner",
-      "tone": "direct",
-      "step": 3
-    },
-    "subject": "close the loop",
-    "body": "Hi {{firstName}},\n\nI have not heard back, so I will assume the timing is not right.\n\nIf offshore support for {{company}} ever moves up the list, just reply to this email.\n\nBest,\nLeo"
+    "id": "recruitment-sales-leader-direct-3",
+    "match": { "industry": "Recruitment", "persona": "sales-leader", "tone": "direct", "step": 3 },
+    "subject": "last one from me",
+    "body": "Hi {{firstName}},\n\nI'll stop after this one.\n\nIf sourcing admin isn't slowing your team down, reply \"no\" and I'll close your file.\n\nIf it is, reply \"yes\" and I'll send a short outline of how a sourcing team would plug into {{company}}, then we can decide if a call makes sense.\n\nAndrea\nNorthwind BPO"
   },
   {
-    "id": "recr-f1",
-    "match": {
-      "industry": "Recruitment",
-      "persona": "ops",
-      "tone": "friendly",
-      "step": 1
-    },
-    "subject": "quick question",
-    "body": "Hi {{firstName}},\n\nMost recruitment teams I speak with lose hours every week to quoting, scheduling and follow ups that never quite get done.\n\nNorthwind BPO builds small offshore teams that take that work off your plate, trained on your process.\n\nWould it be a bad idea to compare notes for fifteen minutes next week?\n\nBest,\nLeo"
+    "id": "recruitment-sales-leader-friendly-1",
+    "match": { "industry": "Recruitment", "persona": "sales-leader", "tone": "friendly", "step": 1 },
+    "subject": "more time on the phone",
+    "body": "Hi {{firstName}},\n\nHope the week's treating you well.\n\nI'm Andrea from Northwind BPO. We support recruitment teams with the behind-the-scenes work: sourcing, CRM updates, interview scheduling and reference checks, so your recruiters spend more of the day on the phone.\n\nI'd love to hear how {{company}} handles that today. Would a 15-minute chat next week work?\n\nThanks,\nAndrea"
   },
   {
-    "id": "recr-f2",
-    "match": {
-      "industry": "Recruitment",
-      "persona": "ops",
-      "tone": "friendly",
-      "step": 2
-    },
-    "subject": "following my note",
-    "body": "Hi {{firstName}},\n\nFollowing up on my note about admin hours at {{company}}.\n\nOne question: if your team got ten hours back each week, where would you put them?\n\nBest,\nLeo"
+    "id": "recruitment-sales-leader-friendly-2",
+    "match": { "industry": "Recruitment", "persona": "sales-leader", "tone": "friendly", "step": 2 },
+    "subject": "re: more time on the phone",
+    "body": "Hi {{firstName}},\n\nFloating this back to the top of your inbox.\n\nA question I like asking recruitment leaders: if your best recruiter got back the hours they spend on admin, what would they do with them?\n\nIf the answer is \"more placements\", it's probably worth a short chat about what a sourcing team could take on at {{company}}.\n\nThanks,\nAndrea"
   },
   {
-    "id": "recr-f3",
-    "match": {
-      "industry": "Recruitment",
-      "persona": "ops",
-      "tone": "friendly",
-      "step": 3
-    },
-    "subject": "close the loop",
-    "body": "Hi {{firstName}},\n\nI have not heard back, so I will assume the timing is not right.\n\nIf offshore support for {{company}} ever moves up the list, just reply to this email.\n\nBest,\nLeo"
+    "id": "recruitment-sales-leader-friendly-3",
+    "match": { "industry": "Recruitment", "persona": "sales-leader", "tone": "friendly", "step": 3 },
+    "subject": "parking this?",
+    "body": "Hi {{firstName}},\n\nI'll leave you in peace after this one.\n\nIf the timing's wrong, just let me know and I'll check back in a few months instead.\n\nAnd if you'd ever like to compare notes on how other agencies split sourcing and selling, I'm happy to share what I've seen, no pitch attached.\n\nThanks,\nAndrea\nNorthwind BPO"
   },
   {
-    "id": "e-co-d1",
-    "match": {
-      "industry": "E-commerce",
-      "persona": "owner",
-      "tone": "direct",
-      "step": 1
-    },
-    "subject": "e-commerce admin hours",
-    "body": "Hi {{firstName}},\n\nMost e-commerce teams I speak with lose hours every week to quoting, scheduling and follow ups that never quite get done.\n\nNorthwind BPO builds small offshore teams that take that work off your plate, trained on your process.\n\nWould it be a bad idea to compare notes for fifteen minutes next week?\n\nBest,\nLeo"
+    "id": "ecommerce-ops-direct-1",
+    "match": { "industry": "E-commerce", "persona": "ops", "tone": "direct", "step": 1 },
+    "subject": "the support queue after a sale",
+    "body": "Hi {{firstName}},\n\nWhat happens to {{company}}'s support queue the week after a big promotion?\n\nNorthwind BPO builds offshore support teams for online brands: order questions, returns, delivery exceptions and marketplace messages. They work in your helpdesk, in your brand voice, on the hours you choose.\n\nWorth 15 minutes to see how it would fit next to your team?\n\nAndrea\nNorthwind BPO"
   },
   {
-    "id": "e-co-d2",
-    "match": {
-      "industry": "E-commerce",
-      "persona": "owner",
-      "tone": "direct",
-      "step": 2
-    },
-    "subject": "following my note",
-    "body": "Hi {{firstName}},\n\nFollowing up on my note about admin hours at {{company}}.\n\nOne question: if your team got ten hours back each week, where would you put them?\n\nBest,\nLeo"
+    "id": "ecommerce-ops-direct-2",
+    "match": { "industry": "E-commerce", "persona": "ops", "tone": "direct", "step": 2 },
+    "subject": "re: the support queue after a sale",
+    "body": "Hi {{firstName}},\n\nFollowing up on my note.\n\nMost ops leads I talk to aren't short of ideas. They're short of hands when \"where's my order\" tickets spike and the team falls behind on everything else.\n\nA small team that knows your macros and your return rules can absorb the spike, then go back to the normal queue.\n\nOpen to a quick call?\n\nAndrea\nNorthwind BPO"
   },
   {
-    "id": "e-co-d3",
-    "match": {
-      "industry": "E-commerce",
-      "persona": "owner",
-      "tone": "direct",
-      "step": 3
-    },
-    "subject": "close the loop",
-    "body": "Hi {{firstName}},\n\nI have not heard back, so I will assume the timing is not right.\n\nIf offshore support for {{company}} ever moves up the list, just reply to this email.\n\nBest,\nLeo"
+    "id": "ecommerce-ops-direct-3",
+    "match": { "industry": "E-commerce", "persona": "ops", "tone": "direct", "step": 3 },
+    "subject": "close this out?",
+    "body": "Hi {{firstName}},\n\nLast one from me.\n\nIf support is under control at {{company}}, reply \"all good\" and I'll stop.\n\nIf peak season is coming and the queue worries you, reply \"peak\" and I'll send two times for a 15-minute call.\n\nAndrea\nNorthwind BPO"
   },
   {
-    "id": "e-co-f1",
-    "match": {
-      "industry": "E-commerce",
-      "persona": "ops",
-      "tone": "friendly",
-      "step": 1
-    },
-    "subject": "quick question",
-    "body": "Hi {{firstName}},\n\nMost e-commerce teams I speak with lose hours every week to quoting, scheduling and follow ups that never quite get done.\n\nNorthwind BPO builds small offshore teams that take that work off your plate, trained on your process.\n\nWould it be a bad idea to compare notes for fifteen minutes next week?\n\nBest,\nLeo"
+    "id": "ecommerce-ops-friendly-1",
+    "match": { "industry": "E-commerce", "persona": "ops", "tone": "friendly", "step": 1 },
+    "subject": "love what you're building",
+    "body": "Hi {{firstName}},\n\nI came across {{company}} and really liked what you're doing.\n\nI'm Andrea from Northwind BPO. We help online brands keep customers happy when things get busy, with support teams who handle order questions, returns and marketplace messages in your brand's voice.\n\nIf your team's ever stretched, I'd love to hear how you manage it. Up for a 15-minute chat?\n\nThanks,\nAndrea"
   },
   {
-    "id": "e-co-f2",
-    "match": {
-      "industry": "E-commerce",
-      "persona": "ops",
-      "tone": "friendly",
-      "step": 2
-    },
-    "subject": "following my note",
-    "body": "Hi {{firstName}},\n\nFollowing up on my note about admin hours at {{company}}.\n\nOne question: if your team got ten hours back each week, where would you put them?\n\nBest,\nLeo"
+    "id": "ecommerce-ops-friendly-2",
+    "match": { "industry": "E-commerce", "persona": "ops", "tone": "friendly", "step": 2 },
+    "subject": "re: love what you're building",
+    "body": "Hi {{firstName}},\n\nJust checking this didn't slip past you.\n\nThe brands I talk to usually say the same thing: customers notice slow replies long before they notice a new product.\n\nIf you'd like, I can show you how a small team could keep replies fast at {{company}} without you hiring ahead of the busy season.\n\nThanks,\nAndrea"
   },
   {
-    "id": "e-co-f3",
-    "match": {
-      "industry": "E-commerce",
-      "persona": "ops",
-      "tone": "friendly",
-      "step": 3
-    },
-    "subject": "close the loop",
-    "body": "Hi {{firstName}},\n\nI have not heard back, so I will assume the timing is not right.\n\nIf offshore support for {{company}} ever moves up the list, just reply to this email.\n\nBest,\nLeo"
+    "id": "ecommerce-ops-friendly-3",
+    "match": { "industry": "E-commerce", "persona": "ops", "tone": "friendly", "step": 3 },
+    "subject": "one last note",
+    "body": "Hi {{firstName}},\n\nI'll stop here so I'm not cluttering your inbox.\n\nIf now isn't the time, no problem at all. Reply \"later\" and I'll check in before your next peak season instead.\n\nWishing you a smooth one either way.\n\nAndrea\nNorthwind BPO"
   },
   {
-    "id": "logi-d1",
-    "match": {
-      "industry": "Logistics",
-      "persona": "owner",
-      "tone": "direct",
-      "step": 1
-    },
-    "subject": "logistics admin hours",
-    "body": "Hi {{firstName}},\n\nMost logistics teams I speak with lose hours every week to quoting, scheduling and follow ups that never quite get done.\n\nNorthwind BPO builds small offshore teams that take that work off your plate, trained on your process.\n\nWould it be a bad idea to compare notes for fifteen minutes next week?\n\nBest,\nLeo"
+    "id": "proservices-cfo-direct-1",
+    "match": { "industry": "Professional Services", "persona": "cfo", "tone": "direct", "step": 1 },
+    "subject": "month-end at {{company}}",
+    "body": "Hi {{firstName}},\n\nIs month-end at {{company}} still running on overtime?\n\nNorthwind BPO builds offshore finance support teams for professional services firms: bookkeeping, AP and AR, time and billing clean-up. They work inside your systems, with your approvals and the access you set.\n\nWorth 15 minutes to compare a small team against your next local hire?\n\nAndrea\nNorthwind BPO"
   },
   {
-    "id": "logi-d2",
-    "match": {
-      "industry": "Logistics",
-      "persona": "owner",
-      "tone": "direct",
-      "step": 2
-    },
-    "subject": "following my note",
-    "body": "Hi {{firstName}},\n\nFollowing up on my note about admin hours at {{company}}.\n\nOne question: if your team got ten hours back each week, where would you put them?\n\nBest,\nLeo"
+    "id": "proservices-cfo-direct-2",
+    "match": { "industry": "Professional Services", "persona": "cfo", "tone": "direct", "step": 2 },
+    "subject": "re: month-end at {{company}}",
+    "body": "Hi {{firstName}},\n\nFollowing up.\n\nFinance leaders I speak with are rightly careful about offshore. So we never start with payments. A team begins on one low-risk workflow, like invoice coding or billing clean-up, with your approvals on everything.\n\nIf it doesn't earn its place, you stop it.\n\nOpen to a short call to walk through the controls?\n\nAndrea\nNorthwind BPO"
   },
   {
-    "id": "logi-d3",
-    "match": {
-      "industry": "Logistics",
-      "persona": "owner",
-      "tone": "direct",
-      "step": 3
-    },
-    "subject": "close the loop",
-    "body": "Hi {{firstName}},\n\nI have not heard back, so I will assume the timing is not right.\n\nIf offshore support for {{company}} ever moves up the list, just reply to this email.\n\nBest,\nLeo"
+    "id": "proservices-cfo-direct-3",
+    "match": { "industry": "Professional Services", "persona": "cfo", "tone": "direct", "step": 3 },
+    "subject": "file for later?",
+    "body": "Hi {{firstName}},\n\nLast note from me.\n\nIf budgets are locked this year, I understand. Reply \"January\" and I'll come back when you review vendors, with nothing in between.\n\nIf month-end is hurting now, reply \"now\" and I'll send times for a 15-minute call.\n\nAndrea\nNorthwind BPO"
   },
   {
-    "id": "logi-f1",
-    "match": {
-      "industry": "Logistics",
-      "persona": "ops",
-      "tone": "friendly",
-      "step": 1
-    },
-    "subject": "quick question",
-    "body": "Hi {{firstName}},\n\nMost logistics teams I speak with lose hours every week to quoting, scheduling and follow ups that never quite get done.\n\nNorthwind BPO builds small offshore teams that take that work off your plate, trained on your process.\n\nWould it be a bad idea to compare notes for fifteen minutes next week?\n\nBest,\nLeo"
+    "id": "proservices-cfo-friendly-1",
+    "match": { "industry": "Professional Services", "persona": "cfo", "tone": "friendly", "step": 1 },
+    "subject": "a quieter month-end",
+    "body": "Hi {{firstName}},\n\nI hope this finds you before month-end does.\n\nI'm Andrea from Northwind BPO. We support accounting, legal and consulting firms with the back-office work that eats into billable time: bookkeeping, invoice processing and billing clean-up, all inside your own systems.\n\nI'd love to hear how {{company}} handles it today. Would a 15-minute chat suit you?\n\nKind regards,\nAndrea"
   },
   {
-    "id": "logi-f2",
-    "match": {
-      "industry": "Logistics",
-      "persona": "ops",
-      "tone": "friendly",
-      "step": 2
-    },
-    "subject": "following my note",
-    "body": "Hi {{firstName}},\n\nFollowing up on my note about admin hours at {{company}}.\n\nOne question: if your team got ten hours back each week, where would you put them?\n\nBest,\nLeo"
+    "id": "proservices-cfo-friendly-2",
+    "match": { "industry": "Professional Services", "persona": "cfo", "tone": "friendly", "step": 2 },
+    "subject": "re: a quieter month-end",
+    "body": "Hi {{firstName}},\n\nJust following up gently.\n\nI know handing finance work to anyone outside the building is a big step, so I'd start smaller than you'd expect: one workflow, your rules, and you see every piece of work.\n\nHappy to walk you through how firms like {{company}} usually begin, whenever suits.\n\nKind regards,\nAndrea"
   },
   {
-    "id": "logi-f3",
-    "match": {
-      "industry": "Logistics",
-      "persona": "ops",
-      "tone": "friendly",
-      "step": 3
-    },
-    "subject": "close the loop",
-    "body": "Hi {{firstName}},\n\nI have not heard back, so I will assume the timing is not right.\n\nIf offshore support for {{company}} ever moves up the list, just reply to this email.\n\nBest,\nLeo"
+    "id": "proservices-cfo-friendly-3",
+    "match": { "industry": "Professional Services", "persona": "cfo", "tone": "friendly", "step": 3 },
+    "subject": "leaving this with you",
+    "body": "Hi {{firstName}},\n\nThis is my last note, I promise.\n\nIf the timing isn't right, just reply \"later\" and I'll check back after your next planning cycle.\n\nThanks for your time, and good luck with month-end.\n\nKind regards,\nAndrea\nNorthwind BPO"
+  },
+  {
+    "id": "logistics-ops-consultative-1",
+    "match": { "industry": "Logistics", "persona": "ops", "tone": "consultative", "step": 1 },
+    "subject": "a question about carrier follow-ups",
+    "body": "Hi {{firstName}},\n\nA question I've been asking logistics ops leaders: when a delivery slips, how many people at your end touch it before the customer gets an answer?\n\nAt most operators I talk to, it's tracking emails, carrier calls and proof-of-delivery chasing, spread across people with bigger jobs to do.\n\nI'd be curious how {{company}} handles it. Open to a 15-minute conversation, even just to compare notes?\n\nAndrea\nNorthwind BPO"
+  },
+  {
+    "id": "logistics-ops-consultative-2",
+    "match": { "industry": "Logistics", "persona": "ops", "tone": "consultative", "step": 2 },
+    "subject": "re: carrier follow-ups",
+    "body": "Hi {{firstName}},\n\nFollowing up with one thought.\n\nThe operators who get this right usually separate the exceptions from the experts. A dedicated team owns track and trace, carrier follow-ups and data entry, and the ops team handles the decisions.\n\nIf it would help, I can map what that split might look like for {{company}} on a short call. No commitment.\n\nAndrea\nNorthwind BPO"
+  },
+  {
+    "id": "logistics-ops-consultative-3",
+    "match": { "industry": "Logistics", "persona": "ops", "tone": "consultative", "step": 3 },
+    "subject": "worth a look later?",
+    "body": "Hi {{firstName}},\n\nI'll close the loop here.\n\nIf exceptions aren't a headache at {{company}}, that's great to hear, and I'll stop.\n\nIf they are, and the timing's just wrong, tell me when to come back and I'll put it in my calendar.\n\nAndrea\nNorthwind BPO"
+  },
+  {
+    "id": "healthcare-admin-ops-consultative-1",
+    "match": { "industry": "Healthcare Admin", "persona": "ops", "tone": "consultative", "step": 1 },
+    "subject": "claims follow-up at {{company}}",
+    "body": "Hi {{firstName}},\n\nA question for you: when claims need follow-up, does it happen on a schedule at {{company}}, or when someone finally has a free afternoon?\n\nNorthwind BPO builds offshore admin teams for healthcare billing and practice management companies. They work inside your systems with the access you set, on scheduling, eligibility checks and claims follow-up.\n\nWould a 15-minute conversation be useful?\n\nAndrea\nNorthwind BPO"
+  },
+  {
+    "id": "healthcare-admin-ops-consultative-2",
+    "match": { "industry": "Healthcare Admin", "persona": "ops", "tone": "consultative", "step": 2 },
+    "subject": "re: claims follow-up",
+    "body": "Hi {{firstName}},\n\nOne more thought.\n\nIn healthcare admin, the first question should always be about data and access, and it's the right one. I'd suggest we start there: how your team would work inside your tools, who sees what, and how you'd review the work.\n\nHappy to bring our IT lead to a short call so you can ask the hard questions.\n\nAndrea\nNorthwind BPO"
+  },
+  {
+    "id": "healthcare-admin-ops-consultative-3",
+    "match": { "industry": "Healthcare Admin", "persona": "ops", "tone": "consultative", "step": 3 },
+    "subject": "should I check back later?",
+    "body": "Hi {{firstName}},\n\nLast note from me.\n\nIf the team at {{company}} is keeping up, I'll leave it there.\n\nIf follow-up is slipping and the timing's just off, let me know when would be better, and I'll reach out then with nothing in between.\n\nAndrea\nNorthwind BPO"
   }
 ]

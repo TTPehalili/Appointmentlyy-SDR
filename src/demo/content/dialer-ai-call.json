@@ -1,68 +1,63 @@
 {
   "personaId": "demo-dialer-hitl-buyer",
-  "title": "Dialer AI test call: director whose finance team froze spend",
-  "scenario": "You are calling Julian Vance cold. Expect the objection: \"Honestly? Finance froze new spend this quarter. I do not have budget for this right now.\" Acknowledge it, ask one good question and ask for a short meeting.",
+  "title": "Dialer AI call: VP of Operations at LedgerLoop",
+  "scenario": "Priya runs support and ops at LedgerLoop, a B2B SaaS company that leans on an AI chatbot for tier-one support. She tried offshore support once and pulled it back in-house. You're calling for Northwind BPO with the AI + Human-in-the-Loop script.",
   "turns": [
-    {
-      "speaker": "buyer",
-      "text": "Julian Vance.",
-      "textByAccent": {
-        "UK": "Julian Vance speaking.",
-        "Australia": "Yeah, Julian here."
-      }
-    },
+    { "speaker": "buyer", "text": "Hello, Priya speaking." },
     {
       "speaker": "rep",
-      "text": "Hi Julian, this is Leo from Northwind BPO. I know I am calling out of the blue. Can I take thirty seconds to tell you why, and you can tell me if it is worth a conversation?",
-      "copilot": "Permission opener: name, company, ask for thirty seconds."
+      "text": "Hi Priya, I'm calling from Northwind BPO, and I'm not an AI, I'm a real flesh-and-blood human. Can I take 27 seconds to tell you why I'm calling? If it's not relevant, I'll drink a full bottle of Tabasco. Fair?",
+      "copilot": "Permission opener. Smile on the Tabasco line so she hears it, then stop and wait for the yes."
     },
-    {
-      "speaker": "buyer",
-      "text": "[sighs] Honestly? Finance froze new spend this quarter. I do not have budget for this right now."
-    },
+    { "speaker": "buyer", "text": "[laughs] Okay, that's a new one. Sure, go ahead. I'm holding you to the Tabasco." },
     {
       "speaker": "rep",
-      "text": "That makes sense, and I would not want to waste your time. Most leaders I speak with say the same thing until they see how much floor time goes to admin and bad data. Can I ask how your team handles that today?",
-      "copilot": "Acknowledge the objection, then ask one question. Do not pitch yet."
+      "text": "Deal. We help SaaS ops leaders scale support without adding local headcount. So I don't waste your time, how are you handling support and ops volume today?",
+      "copilot": "Ask, then stop talking. Let her describe her setup. She should do most of the talking from here."
     },
-    {
-      "speaker": "buyer",
-      "text": "Honestly, we manage. It is not perfect, but it works."
-    },
+    { "speaker": "buyer", "text": "Mostly AI, honestly. We've got a chatbot on tier-one and a lot of automation in the back office. Anything the bot can't handle goes to my two support leads, and they're stretched." },
     {
       "speaker": "rep",
-      "text": "Fair enough. When you say it is not perfect, where does it hurt the most, the hours lost or the meetings that never get booked?",
-      "copilot": "Dig into the pain with a choice question."
+      "text": "When the AI gets something wrong, like a refund question or an upset customer, who catches it today?",
+      "copilot": "Discovery. Short question, long silence. Note who catches the mistakes."
     },
-    {
-      "speaker": "buyer",
-      "text": "The hours, mostly. My best people spend half the afternoon on follow ups."
-    },
+    { "speaker": "buyer", "text": "Honestly? Usually the customer catches it first. Last month the bot quoted the wrong refund policy to one of our bigger accounts, and we nearly lost them. With finance teams, one wrong answer and they start doubting the whole product." },
     {
       "speaker": "rep",
-      "text": "That is exactly the gap our offshore team fills. Would a fifteen minute call next Tuesday or Wednesday be a bad idea, just to see if the numbers work for you?",
-      "copilot": "Move: a no-oriented question with two time options."
+      "text": "That's exactly where we fit. AI handles the repetitive tier-one volume, and our specialists check its work and take the exceptions, so mistakes get caught before customers see them. If you could fix one workflow first, which would it be?",
+      "copilot": "Pain confirmed: churn risk. Give the one-line fit in one breath, then go straight back to a question."
     },
-    {
-      "speaker": "buyer",
-      "text": "[chuckles] Not a bad idea. Wednesday morning could work."
-    },
+    { "speaker": "buyer", "text": "Tier-one plus escalations, no question. But I'll be honest, we tried offshore support a couple of years ago, and it was a mess. Why would this be any different?" },
     {
       "speaker": "rep",
-      "text": "Great. I will send a calendar invite for Wednesday at ten with a short agenda. Thanks for your time, Julian.",
-      "copilot": "Confirm the time, the next step and thank them."
+      "text": "Ugh, I hear that a lot, and I'd be skeptical too. Usually it breaks because a team gets thrown in cold, with no supervision and no say from you. We build the pod around your workflows, you keep the controls, and you see the work every day. Worth a 15-minute look at how it would run on tier-one?",
+      "copilot": "Objection: burned by offshore. Acknowledge her skepticism and don't knock the old vendor. Respond: built around her workflows, she keeps the controls and sees the work daily. Move: a 15-minute look at how it runs."
     },
+    { "speaker": "buyer", "text": "Hm. Okay, that's fair. Yeah, if you want to send me an email, I'd be interested to check out the offering." },
     {
-      "speaker": "buyer",
-      "text": "Sounds good. Talk then."
+      "speaker": "rep",
+      "text": "Happy to send it, it'll be in your inbox today. But I have a saying: not in the calendar, not gonna happen. Wednesday or Thursday?",
+      "copilot": "Brush-off: send me an email. Agree warmly, grin on the saying, then still ask for a day. Stay quiet while she checks her calendar."
+    },
+    { "speaker": "buyer", "text": "[laughs] Fair enough. Hang on, let me look. Wednesday and Thursday are rough, that's month-end prep for us. How about Tuesday? Mornings are better for me." },
+    {
+      "speaker": "rep",
+      "text": "Tuesday works. Can we do 10 a.m.? And if anyone else weighs in on this, bring them along.",
+      "copilot": "She offered a day. Lock a time, then invite the other decision maker to the meeting."
+    },
+    { "speaker": "buyer", "text": "Tuesday at 10 works. Send me the invite, and send that email too, so I can forward it to our CFO before we talk." },
+    {
+      "speaker": "rep",
+      "text": "Done. Invite and email today, Tuesday at 10. Thanks, Priya. No Tabasco for me.",
+      "copilot": "Booked. Confirm the time, thank her, get off the phone. Log the outcome and the CFO in the notes."
     }
   ],
   "outcome": "booked",
   "score": {
-    "overall": 86,
-    "acknowledge": 90,
-    "respond": 84,
-    "move": 82,
-    "summary": "You handled the opening objection calmly and moved Julian to a meeting. Next time, put a number on the pain before you ask for the time."
+    "overall": 92,
+    "acknowledge": 94,
+    "respond": 90,
+    "move": 92,
+    "summary": "You let Priya do the talking until she named the real cost, then handled the offshore objection without knocking anyone and turned 'send me an email' into Tuesday at 10. Inviting the other decision maker before you hung up is what gets this deal past the CFO."
   }
 }

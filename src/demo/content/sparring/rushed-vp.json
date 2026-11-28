@@ -1,68 +1,30 @@
 {
   "personaId": "rushed-vp",
-  "title": "Cold call: VP with thirty seconds before a board meeting",
-  "scenario": "You are calling Marcus Vance cold. Expect the objection: \"I have thirty seconds before a board meeting. Why are you calling?\" Acknowledge it, ask one good question and ask for a short meeting.",
+  "title": "Cold call: VP walking into a board meeting",
+  "scenario": "Marcus runs sales development at a fast-growing fintech, and you've caught him in the hallway outside a board meeting. You have seconds, not minutes.",
   "turns": [
+    { "speaker": "buyer", "text": "Marcus." },
+    { "speaker": "rep", "text": "Marcus, Northwind BPO. Ten seconds, then you decide. Okay?" },
+    { "speaker": "buyer", "text": "I've got a board meeting in thirty seconds. What is this?" },
+    { "speaker": "rep", "text": "Then I'll be quick. We build offshore SDR teams that run on your playbook. One question: are you hiring SDRs this half?", "copilot": "Acknowledge the clock in one breath. One question, no pitch." },
+    { "speaker": "buyer", "text": "Six of them. And recruiting's killing me. Why?" },
+    { "speaker": "rep", "text": "Because a pod could be dialing on your script while you keep hiring locally. I'll show you one pod next to one local hire, side by side." },
+    { "speaker": "buyer", "text": "Give me a number. Everyone says faster and cheaper." },
+    { "speaker": "rep", "text": "Fair. I won't throw a stat at you in a hallway. Give me ten minutes and I'll build it from your numbers, your quota, your hiring cost. Thursday at eight thirty, before your day starts?", "copilot": "Never invent a number. Offer to build it from his, then give one time slot." },
+    { "speaker": "buyer", "text": "[sighs] Ten minutes. Thursday, eight thirty. If it runs long, I'm hanging up." },
+    { "speaker": "rep", "text": "Ten minutes, I'll keep the clock. Good luck in there." },
     {
       "speaker": "buyer",
-      "text": "Marcus Vance.",
-      "textByAccent": {
-        "UK": "Marcus Vance speaking.",
-        "Australia": "Yeah, Marcus here."
-      }
-    },
-    {
-      "speaker": "rep",
-      "text": "Hi Marcus, this is Leo from Northwind BPO. I know I am calling out of the blue. Can I take thirty seconds to tell you why, and you can tell me if it is worth a conversation?",
-      "copilot": "Permission opener: name, company, ask for thirty seconds."
-    },
-    {
-      "speaker": "buyer",
-      "text": "[sighs] I have thirty seconds before a board meeting. Why are you calling?"
-    },
-    {
-      "speaker": "rep",
-      "text": "That makes sense, and I would not want to waste your time. Most leaders I speak with say the same thing until they see how much floor time goes to admin and bad data. Can I ask how your team handles that today?",
-      "copilot": "Acknowledge the objection, then ask one question. Do not pitch yet."
-    },
-    {
-      "speaker": "buyer",
-      "text": "Honestly, we manage. It is not perfect, but it works."
-    },
-    {
-      "speaker": "rep",
-      "text": "Fair enough. When you say it is not perfect, where does it hurt the most, the hours lost or the meetings that never get booked?",
-      "copilot": "Dig into the pain with a choice question."
-    },
-    {
-      "speaker": "buyer",
-      "text": "The hours, mostly. My best people spend half the afternoon on follow ups."
-    },
-    {
-      "speaker": "rep",
-      "text": "That is exactly the gap our offshore team fills. Would a fifteen minute call next Tuesday or Wednesday be a bad idea, just to see if the numbers work for you?",
-      "copilot": "Move: a no-oriented question with two time options."
-    },
-    {
-      "speaker": "buyer",
-      "text": "[chuckles] Not a bad idea. Wednesday morning could work."
-    },
-    {
-      "speaker": "rep",
-      "text": "Great. I will send a calendar invite for Wednesday at ten with a short agenda. Thanks for your time, Marcus.",
-      "copilot": "Confirm the time, the next step and thank them."
-    },
-    {
-      "speaker": "buyer",
-      "text": "Sounds good. Talk then."
+      "text": "Put it in my calendar. Gotta go.",
+      "textByAccent": { "UK": "Pop it in my diary. Got to go.", "Australia": "Chuck it in my calendar. Gotta go." }
     }
   ],
   "outcome": "booked",
   "score": {
-    "overall": 75,
-    "acknowledge": 79,
-    "respond": 73,
-    "move": 71,
-    "summary": "You handled the opening objection calmly and moved Marcus to a meeting. Next time, put a number on the pain before you ask for the time."
+    "overall": 88,
+    "acknowledge": 94,
+    "respond": 82,
+    "move": 88,
+    "summary": "You matched his pace and earned a second question by acknowledging the clock in one breath. Refusing to make up a stat and offering to use his own numbers kept you credible right when he pushed hardest."
   }
 }

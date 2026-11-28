@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { buttonClasses, EmptyState, PageHeader, SearchInput, StatusDot } from '@/components/ui';
 import { useDemoWorkspace } from '@/lib/useDemoWorkspace';
+import { DEMO_UI } from '@/lib/demoDeployment';
 
 interface RepRecord {
   id: string;
@@ -82,7 +83,7 @@ const DEMO_REPS: RepRecord[] = [
 ];
 
 export default function AdminRepsPage() {
-  const isDemo = useDemoWorkspace();
+  const isDemo = useDemoWorkspace() && !DEMO_UI;
   const reps: RepRecord[] = isDemo ? DEMO_REPS : [];
 
   const [searchTerm, setSearchTerm] = useState('');

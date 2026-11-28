@@ -1,136 +1,134 @@
 [
   {
     "objection": "We already have a vendor",
-    "keywords": [
-      "vendor",
-      "provider",
-      "agency",
-      "already",
-      "partner",
-      "incumbent"
-    ],
-    "rebuttal": "That is great, it means outsourcing already works for you. Many teams keep their first partner and add a second for overflow. Would a side by side on cost per booked meeting be worth fifteen minutes?",
+    "keywords": ["vendor", "provider", "already", "partner", "agency", "outsource"],
+    "rebuttal": "Good, so you already know outsourcing can work for you. I'm not asking you to switch. Is there one workflow they don't cover, like after-hours or overflow? If there is, fifteen minutes to compare is worth it. Wednesday or Thursday?",
     "framework": "ARM"
   },
   {
-    "objection": "No budget right now",
-    "keywords": [
-      "budget",
-      "cost",
-      "expensive",
-      "price",
-      "money",
-      "freeze",
-      "froze",
-      "spend"
-    ],
-    "rebuttal": "Understood, and I would not ask you to find new budget. The question is whether the hours your team loses today already cost more than a small offshore team. Could we check that in a short call?",
+    "objection": "What does it cost? Sounds expensive",
+    "keywords": ["cost", "price", "pricing", "expensive", "how much", "rate"],
+    "rebuttal": "Fair, the numbers have to work or it's a no. It depends on how many people, which workflows and what hours, and the real comparison is your next local hire. I'd rather build you a real number than guess. Fifteen minutes Thursday?",
     "framework": "ARM"
   },
   {
-    "objection": "Send me an email",
-    "keywords": [
-      "email",
-      "send",
-      "info",
-      "information",
-      "brochure"
-    ],
-    "rebuttal": "Happy to. So I send something useful, what would you need to see in it to make a fifteen minute call worth your time?",
+    "objection": "We tried offshore before and it was a mess",
+    "keywords": ["offshore", "tried", "mess", "burned", "bad experience", "disaster"],
+    "rebuttal": "Ugh, I hear that a lot, and I'd be skeptical too. Usually it breaks because a team gets thrown in cold, with no supervision and no say from you. We build the team around your workflows, you keep the controls and you see the work every day. Can I show you how it's run? Wednesday or Thursday?",
     "framework": "ARM"
   },
   {
-    "objection": "Not interested",
-    "keywords": [
-      "not interested",
-      "no thanks",
-      "interested",
-      "pass"
-    ],
-    "rebuttal": "Fair enough. Before I go, is that because you have this covered already, or because the timing is wrong?",
+    "objection": "What about data security?",
+    "keywords": ["security", "data", "compliance", "soc", "privacy", "gdpr", "hipaa"],
+    "rebuttal": "Good, you should ask that first. Our team works inside your systems with the access you set, under NDA, and you decide who sees what. I won't guess on certifications on a call, so let's bring your security lead to the demo and answer it properly. Wednesday or Thursday?",
     "framework": "ARM"
   },
   {
-    "objection": "Call me later",
-    "keywords": [
-      "later",
-      "busy",
-      "swamped",
-      "time",
-      "minute",
-      "meeting",
-      "call back"
-    ],
-    "rebuttal": "Of course. Would Thursday morning or Friday afternoon be the better time for a two minute call?",
+    "objection": "Just send me an email",
+    "keywords": ["email", "send", "info", "deck", "brochure", "information"],
+    "rebuttal": "Happy to send it, it'll be in your inbox today. But I have a saying: not in the calendar, not gonna happen. Let's pencil in fifteen minutes, and if the email kills it, cancel. Wednesday or Thursday?",
     "framework": "ARM"
   },
   {
-    "objection": "Offshore quality is risky",
-    "keywords": [
-      "offshore",
-      "quality",
-      "risk",
-      "risky",
-      "accent",
-      "philippines",
-      "manila"
-    ],
-    "rebuttal": "That is a fair worry. That is why every new team starts with a two week pilot and weekly call reviews, so you see the quality before you commit. Would a pilot like that be useful?",
+    "objection": "It's not a priority this quarter",
+    "keywords": ["priority", "quarter", "timing", "focus", "roadmap"],
+    "rebuttal": "Totally get it, there's a lot on your plate. That's why a look now helps: setting up a team takes time, so you'd have a plan ready the day it does become a priority. No commitment, just fifteen minutes. Thursday?",
     "framework": "ARM"
   },
   {
-    "objection": "We tried this before and it failed",
-    "keywords": [
-      "tried",
-      "before",
-      "failed",
-      "burned",
-      "disaster",
-      "bad experience"
-    ],
-    "rebuttal": "I am sorry that happened. What went wrong last time? If we cannot fix that exact thing, I will tell you so.",
+    "objection": "Call me back in six months",
+    "keywords": ["six months", "later", "next year", "call back", "follow up", "reach out later"],
+    "rebuttal": "Happy to, I'll put it in my calendar. Quick question so I call back with something useful: what changes in six months? If it's budget or a new quarter, seeing it now means the plan's ready when that hits. Fifteen minutes, and you decide the timing?",
     "framework": "ARM"
   },
   {
-    "objection": "I need to check with my team",
-    "keywords": [
-      "check",
-      "team",
-      "boss",
-      "approval",
-      "vp",
-      "decision",
-      "committee"
-    ],
-    "rebuttal": "That makes sense. Who else would want to be in the first call, and would it help if I sent a one page summary you can share with them?",
+    "objection": "We hire locally and keep it in-house",
+    "keywords": ["local", "in-house", "in house", "hire", "our own team", "headcount"],
+    "rebuttal": "Makes sense, a lot of teams like to keep it close. We don't replace your people. The team takes the volume and the repetitive work, so your local staff spend their time on what really needs them. Can I show you how that fits next to your team? Wednesday or Thursday?",
     "framework": "ARM"
   },
   {
-    "objection": "How did you get my number",
-    "keywords": [
-      "number",
-      "how did you get",
-      "database",
-      "remove",
-      "list",
-      "direct line"
-    ],
-    "rebuttal": "Fair question. Your details came from a business directory. I can take you off our list right now, or take thirty seconds to explain why I called. Which would you prefer?",
+    "objection": "How are you different from every other BPO?",
+    "keywords": ["different", "difference", "same", "other bpo", "everyone says", "why you"],
+    "rebuttal": "Fair question, and a lot of pitches do sound the same. So judge it yourself: bring your messiest workflow to the call and watch how we'd run it, who supervises it and what you'd see every day. If it looks like everyone else, you've lost fifteen minutes. Wednesday?",
     "framework": "ARM"
   },
   {
-    "objection": "Do you integrate with our systems",
-    "keywords": [
-      "integrate",
-      "integration",
-      "webhook",
-      "crm",
-      "soc",
-      "security",
-      "api",
-      "dialer"
-    ],
-    "rebuttal": "We work inside the dialer and CRM you already use, so nothing changes for your IT team. Would a short call with our technical lead help answer the rest?",
+    "objection": "I'm not the right person",
+    "keywords": ["right person", "not me", "wrong person", "not my area", "someone else", "not responsible"],
+    "rebuttal": "Appreciate you telling me, that saves us both time. Who owns operations and support workflows there? Would you be okay if I mention you pointed me their way, so I'm not a total stranger?",
+    "framework": "ARM"
+  },
+  {
+    "objection": "How do I know your people are any good?",
+    "keywords": ["quality", "any good", "skills", "experience", "trust your people", "trained"],
+    "rebuttal": "You shouldn't just take my word for it. Start with one workflow: your rules, your QA, your eyes on the output. If the work isn't good, you'll see it fast and you walk. Can I show you how that would look on Thursday?",
+    "framework": "ARM"
+  },
+  {
+    "objection": "We're fine with AI. Our chatbot handles it",
+    "keywords": ["ai", "chatbot", "bot", "automation", "automated", "gpt"],
+    "rebuttal": "Love that, and that's exactly why I called. We don't replace your bot. Our people sit behind it and catch what it can't own: the angry customer, the edge case, the wrong refund answer. Quick one, when the bot gets it wrong today, who catches it? Worth fifteen minutes Thursday?",
+    "framework": "ARM"
+  },
+  {
+    "objection": "No budget. Finance froze spending",
+    "keywords": ["budget", "freeze", "frozen", "finance", "cost cutting", "no money", "spend"],
+    "rebuttal": "Completely fair, and I won't argue with a freeze. Can I ask what the work costs you today, in overtime or open roles? If a team comes out of money you're already spending, that's a different conversation. Fifteen minutes to run the numbers with you?",
+    "framework": "ARM"
+  },
+  {
+    "objection": "I'm too busy right now",
+    "keywords": ["busy", "swamped", "bad time", "no time", "in a meeting", "flat out"],
+    "rebuttal": "Then I'll be fast, and that's actually why I called. We take repetitive work off people in your exact spot. Five minutes next week, not now. Tuesday or Wednesday morning?",
+    "framework": "ARM"
+  },
+  {
+    "objection": "How did you get my number?",
+    "keywords": ["my number", "how did you get", "who gave you", "direct line", "database", "remove me"],
+    "rebuttal": "Fair question. It came from a business contact data provider we use. If you'd like to be removed, I'll do it right now, no argument. If not, can I take thirty seconds to tell you why I called?",
+    "framework": "ARM"
+  },
+  {
+    "objection": "I need to check with my partner or my boss",
+    "keywords": ["partner", "boss", "vp", "approval", "sign off", "sign-off", "check with", "committee"],
+    "rebuttal": "Makes sense, nobody decides this alone. How about I put together a one-page case with your numbers, so you have something solid to show them? Even better, bring them to a fifteen-minute call. Wednesday or Thursday?",
+    "framework": "ARM"
+  },
+  {
+    "objection": "Time zones and communication worry me",
+    "keywords": ["time zone", "timezone", "overnight", "communication", "hours", "night shift"],
+    "rebuttal": "Totally fair, nobody wants to wait a day for an answer. The team works your business hours, or overnight if that's what you need, and they're in your chat and your tools. Want to see what a normal day looks like? Wednesday or Thursday?",
+    "framework": "ARM"
+  },
+  {
+    "objection": "Our customers won't like talking to an offshore team",
+    "keywords": ["customers won't", "accent", "english", "customer experience", "brand", "sound"],
+    "rebuttal": "That matters, your customers should feel looked after. You'd hear the team before they speak to a single customer, and you choose who goes live. Want to set up a call where you interview them yourself? Thursday?",
+    "framework": "ARM"
+  },
+  {
+    "objection": "Offshore teams have high turnover",
+    "keywords": ["turnover", "attrition", "people leave", "quit", "retention", "churn"],
+    "rebuttal": "It's a real risk, and you're right to ask. The fix is good documentation, a team lead who owns your account, and cross-training, so nothing lives in one person's head. I'll walk you through exactly how we handle it. Fifteen minutes Wednesday?",
+    "framework": "ARM"
+  },
+  {
+    "objection": "We're too small for this",
+    "keywords": ["too small", "small team", "only a few", "startup", "not big enough"],
+    "rebuttal": "Good to check. You don't need a big team to start. One or two people on one workflow is a normal place to begin, and you only grow it if it works. Want to see what that first step would look like? Thursday?",
+    "framework": "ARM"
+  },
+  {
+    "objection": "I don't want to be locked into a long contract",
+    "keywords": ["contract", "lock in", "locked in", "commitment", "term", "notice period"],
+    "rebuttal": "Fair, nobody wants to be stuck. We'd agree on the terms together before anything starts, and I'd rather earn the next month than trap you in a year. Let's walk through how a start would look. Wednesday or Thursday?",
+    "framework": "ARM"
+  },
+  {
+    "objection": "I can't manage a remote team",
+    "keywords": ["manage", "control", "oversight", "remote", "supervise", "visibility"],
+    "rebuttal": "That's the right worry, and you shouldn't have to. A team lead on our side runs the day to day, you get a daily view of the work, and you can listen to any call. You set the rules, we run them. Fifteen minutes to show you? Thursday?",
     "framework": "ARM"
   }
 ]

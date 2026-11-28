@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useSyncExternalStore } from 'react';
-import { isDemoWorkspace } from '@/lib/demoMode';
 import { Plus, Pencil, Trash2, CheckCircle2, Sparkles, HelpCircle, RefreshCw, X } from 'lucide-react';
 import {
   Badge,
@@ -44,6 +43,9 @@ import {
   resolveOutcomeStage,
 } from '@/lib/dispositionPipeline';
 import { stageDotClass } from '@/lib/stageColors';
+import { DEMO_UI } from '@/lib/demoDeployment';
+import { showBundledSamples } from '@/lib/demoMode';
+import { loadDemoProfile } from '@/demo/ui/useDemoProfile';
 
 /** The Dialer's quick outcome buttons (their stage follows the same defaults). */
 const QUICK_OUTCOMES = [
@@ -67,8 +69,19 @@ const DEMO_CAMPAIGNS = [
 export default function CallDispositionManager() {
   const [dispositions, setDispositions] = useState<CallDisposition[]>(INITIAL_DEFAULT_DISPOSITIONS);
   const [campaignList, setCampaignList] = useState<string[]>(() =>
-    isDemoWorkspace() ? DEMO_CAMPAIGNS : ['All Campaigns (Global)']
+    showBundledSamples() ? DEMO_CAMPAIGNS : ['All Campaigns (Global)']
   );
+  // Demo deployment: the sample workspace's own campaigns (the Lead Finder example searches).
+  useEffect(() => {
+    if (!DEMO_UI) return;
+    let live = true;
+    loadDemoProfile().then((p) => {
+      if (live && p?.campaigns?.length) setCampaignList(['All Campaigns (Global)', ...p.campaigns]);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   // Sync with persistent store on mount and react to updates
   useEffect(() => {
@@ -176,7 +189,7 @@ export default function CallDispositionManager() {
     setFormCode('');
     setFormCampaign(
       selectedCampaignFilter === 'All Campaigns (Global)'
-        ? isDemoWorkspace() ? 'Apex Global BPO' : 'All Campaigns (Global)'
+        ? showBundledSamples() ? 'Apex Global BPO' : 'All Campaigns (Global)'
         : selectedCampaignFilter
     );
     setFormCategory('Positive');

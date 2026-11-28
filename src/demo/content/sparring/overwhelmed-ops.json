@@ -1,68 +1,30 @@
 {
   "personaId": "overwhelmed-ops",
-  "title": "Cold call: operations head with no time today",
-  "scenario": "You are calling Greg Martinez cold. Expect the objection: \"I am swamped today. I do not have five minutes.\" Acknowledge it, ask one good question and ask for a short meeting.",
+  "title": "Cold call: Ops head who's drowning",
+  "scenario": "Greg runs business operations at a logistics tech company. He's firefighting, his messages won't stop, and he wants you off the phone in under a minute.",
   "turns": [
+    { "speaker": "buyer", "text": "Yeah, Greg." },
+    { "speaker": "rep", "text": "Hey Greg, it's Northwind BPO. Sounds like I caught you mid-fire. Thirty seconds?" },
     {
       "speaker": "buyer",
-      "text": "Greg Martinez.",
-      "textByAccent": {
-        "UK": "Greg Martinez speaking.",
-        "Australia": "Yeah, Greg here."
-      }
+      "text": "[sighs] Man, I'm totally swamped today. I don't have five minutes to breathe.",
+      "textByAccent": { "Australia": "[sighs] Mate, I'm flat out today. I don't have five minutes to breathe.", "UK": "[sighs] Honestly, I'm snowed under today. I don't have five minutes to breathe." }
     },
-    {
-      "speaker": "rep",
-      "text": "Hi Greg, this is Leo from Northwind BPO. I know I am calling out of the blue. Can I take thirty seconds to tell you why, and you can tell me if it is worth a conversation?",
-      "copilot": "Permission opener: name, company, ask for thirty seconds."
-    },
-    {
-      "speaker": "buyer",
-      "text": "[sighs] I am swamped today. I do not have five minutes."
-    },
-    {
-      "speaker": "rep",
-      "text": "That makes sense, and I would not want to waste your time. Most leaders I speak with say the same thing until they see how much floor time goes to admin and bad data. Can I ask how your team handles that today?",
-      "copilot": "Acknowledge the objection, then ask one question. Do not pitch yet."
-    },
-    {
-      "speaker": "buyer",
-      "text": "Honestly, we manage. It is not perfect, but it works."
-    },
-    {
-      "speaker": "rep",
-      "text": "Fair enough. When you say it is not perfect, where does it hurt the most, the hours lost or the meetings that never get booked?",
-      "copilot": "Dig into the pain with a choice question."
-    },
-    {
-      "speaker": "buyer",
-      "text": "The hours, mostly. My best people spend half the afternoon on follow ups."
-    },
-    {
-      "speaker": "rep",
-      "text": "That is exactly the gap our offshore team fills. Would a fifteen minute call next Tuesday or Wednesday be a bad idea, just to see if the numbers work for you?",
-      "copilot": "Move: a no-oriented question with two time options."
-    },
-    {
-      "speaker": "buyer",
-      "text": "[chuckles] Not a bad idea. Wednesday morning could work."
-    },
-    {
-      "speaker": "rep",
-      "text": "Great. I will send a calendar invite for Wednesday at ten with a short agenda. Thanks for your time, Greg.",
-      "copilot": "Confirm the time, the next step and thank them."
-    },
-    {
-      "speaker": "buyer",
-      "text": "Sounds good. Talk then."
-    }
+    { "speaker": "rep", "text": "Then I'll be fast. We take work off ops leads, like tracking emails and carrier follow-ups, so you're not the one doing it at night.", "copilot": "One sentence of respect, then one reason that takes work off him. No pitch." },
+    { "speaker": "buyer", "text": "Everybody says that, and then I'm training their people for a month." },
+    { "speaker": "rep", "text": "Fair worry. We write the process docs with your team. You give us a walkthrough, not a month of training.", "copilot": "Second objection: setup burden. Show who does the work, and it isn't him." },
+    { "speaker": "buyer", "text": "Hm. The carrier follow-ups... that's literally what I was doing at eleven last night." },
+    { "speaker": "rep", "text": "Then let's not do this today. Five minutes next week, and I'll show you what we'd take first. Tuesday or Wednesday morning?" },
+    { "speaker": "buyer", "text": "Tuesday. Early. Like eight." },
+    { "speaker": "rep", "text": "Tuesday at eight, five minutes, I'll keep it tight. Go put out the fire." },
+    { "speaker": "buyer", "text": "[chuckles] Thanks. Appreciate it." }
   ],
   "outcome": "booked",
   "score": {
-    "overall": 81,
-    "acknowledge": 85,
-    "respond": 79,
-    "move": 77,
-    "summary": "You handled the opening objection calmly and moved Greg to a meeting. Next time, put a number on the pain before you ask for the time."
+    "overall": 89,
+    "acknowledge": 93,
+    "respond": 85,
+    "move": 88,
+    "summary": "You respected his bandwidth in one breath and made the call about taking work off him, which is why he kept talking. Letting him name the pain himself and then offering to stop for today was a confident close."
   }
 }

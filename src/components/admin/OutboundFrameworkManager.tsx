@@ -50,6 +50,7 @@ import {
   saveStoredAntiSalesCtas,
   OutboundChannel
 } from '@/lib/outboundFrameworks';
+import { DEMO_UI } from '@/lib/demoDeployment';
 
 export default function OutboundFrameworkManager() {
   const [activeTab, setActiveTab] = useState<'Phone' | 'Email' | 'LinkedIn' | 'CTAs' | 'Playground'>('Phone');
@@ -60,7 +61,18 @@ export default function OutboundFrameworkManager() {
 
   // Playground state
   const [playgroundChannel, setPlaygroundChannel] = useState<OutboundChannel>('Phone');
-  const [testLead, setTestLead] = useState({
+  const [testLead, setTestLead] = useState(DEMO_UI ? {
+    name: 'Priya Raman',
+    company: 'LedgerLoop',
+    title: 'VP of Operations',
+    headcount: '120 employees',
+    techStack: 'Zendesk and an AI chatbot',
+    outsourcer: 'In-house team',
+    painPoint: 'tier-one tickets piling up when the chatbot hands off',
+    website: 'ledgerloop.example',
+    linkedinUrl: 'https://www.linkedin.com/in/demo-priya-raman',
+    buyingSignals: ['Hiring support agents', 'Series B growth'],
+  } : {
     name: 'Julian Vance',
     company: 'Apex Global BPO',
     title: 'Managing Director & Head of Outbound',
@@ -405,7 +417,7 @@ export default function OutboundFrameworkManager() {
                   type="text"
                   value={testCustomPrompt}
                   onChange={(e) => setTestCustomPrompt(e.target.value)}
-                  placeholder="e.g. 'Emphasize Titan BPO competitor leak' or 'Under 25 words'"
+                  placeholder={DEMO_UI ? "e.g. 'Mention their current vendor' or 'Under 25 words'" : "e.g. 'Emphasize Titan BPO competitor leak' or 'Under 25 words'"}
                 />
               </Field>
 

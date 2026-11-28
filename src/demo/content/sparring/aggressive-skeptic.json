@@ -1,68 +1,31 @@
 {
   "personaId": "aggressive-skeptic",
-  "title": "Cold call: managing partner who hates cold calls",
-  "scenario": "You are calling Ray Donovan cold. Expect the objection: \"How did you get my direct line? Take me off your list.\" Acknowledge it, ask one good question and ask for a short meeting.",
+  "title": "Cold call: Managing partner who hates cold calls",
+  "scenario": "Ray runs a commercial real estate capital firm and goes after cold callers on principle. Stay calm, stay honest, and don't apologize your way off the line.",
   "turns": [
+    { "speaker": "buyer", "text": "Donovan." },
+    { "speaker": "rep", "text": "Hi Ray, Northwind BPO calling. This is a cold call. Can I have thirty seconds?" },
     {
       "speaker": "buyer",
-      "text": "Ray Donovan.",
-      "textByAccent": {
-        "UK": "Ray Donovan speaking.",
-        "Australia": "Yeah, Ray here."
-      }
+      "text": "How the hell did you get my direct line? Take me off your list. Now.",
+      "textByAccent": { "Australia": "How the bloody hell did you get my direct line? Take me off your list. Now." }
     },
-    {
-      "speaker": "rep",
-      "text": "Hi Ray, this is Leo from Northwind BPO. I know I am calling out of the blue. Can I take thirty seconds to tell you why, and you can tell me if it is worth a conversation?",
-      "copilot": "Permission opener: name, company, ask for thirty seconds."
-    },
-    {
-      "speaker": "buyer",
-      "text": "[sighs] How did you get my direct line? Take me off your list."
-    },
-    {
-      "speaker": "rep",
-      "text": "That makes sense, and I would not want to waste your time. Most leaders I speak with say the same thing until they see how much floor time goes to admin and bad data. Can I ask how your team handles that today?",
-      "copilot": "Acknowledge the objection, then ask one question. Do not pitch yet."
-    },
-    {
-      "speaker": "buyer",
-      "text": "Honestly, we manage. It is not perfect, but it works."
-    },
-    {
-      "speaker": "rep",
-      "text": "Fair enough. When you say it is not perfect, where does it hurt the most, the hours lost or the meetings that never get booked?",
-      "copilot": "Dig into the pain with a choice question."
-    },
-    {
-      "speaker": "buyer",
-      "text": "The hours, mostly. My best people spend half the afternoon on follow ups."
-    },
-    {
-      "speaker": "rep",
-      "text": "That is exactly the gap our offshore team fills. Would a fifteen minute call next Tuesday or Wednesday be a bad idea, just to see if the numbers work for you?",
-      "copilot": "Move: a no-oriented question with two time options."
-    },
-    {
-      "speaker": "buyer",
-      "text": "[chuckles] Not a bad idea. Wednesday morning could work."
-    },
-    {
-      "speaker": "rep",
-      "text": "Great. I will send a calendar invite for Wednesday at ten with a short agenda. Thanks for your time, Ray.",
-      "copilot": "Confirm the time, the next step and thank them."
-    },
-    {
-      "speaker": "buyer",
-      "text": "Sounds good. Talk then."
-    }
+    { "speaker": "rep", "text": "Fair question. It came from a business contact data provider we use. If you want off our list, I'll do it right now, no argument.", "copilot": "Stay calm. Name the source plainly. Offer removal and mean it. No groveling." },
+    { "speaker": "buyer", "text": "Then why are you still talking?" },
+    { "speaker": "rep", "text": "Because you haven't said do it yet. One question and I'm gone: who's calling property owners for your off-market deals right now?", "copilot": "Hold your ground with one sharp question about his business, not your pitch." },
+    { "speaker": "buyer", "text": "[chuckles] Nobody. My analysts are supposed to, and they hate it." },
+    { "speaker": "rep", "text": "That's what we do. Our team researches the owners and books the calls, and your analysts take the meetings. Ten minutes, and if it's fluff, hang up on me." },
+    { "speaker": "buyer", "text": "Everybody's a genius on the phone. You've got guts, I'll give you that." },
+    { "speaker": "rep", "text": "Guts and ten minutes. Friday morning?" },
+    { "speaker": "buyer", "text": "Friday at nine. Waste it and I'll hang up in the first minute." },
+    { "speaker": "rep", "text": "Deal. Friday at nine, Ray." }
   ],
   "outcome": "booked",
   "score": {
-    "overall": 84,
+    "overall": 83,
     "acknowledge": 88,
-    "respond": 82,
-    "move": 80,
-    "summary": "You handled the opening objection calmly and moved Ray to a meeting. Next time, put a number on the pain before you ask for the time."
+    "respond": 80,
+    "move": 82,
+    "summary": "You stayed level, named your data source and offered removal without flinching, which is exactly what earns respect from a hostile buyer. Your pitch line was a little generic, so next time tie it to the analysts he just told you hate the calls."
   }
 }

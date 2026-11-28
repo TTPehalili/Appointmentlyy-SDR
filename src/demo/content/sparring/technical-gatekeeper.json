@@ -1,68 +1,27 @@
 {
   "personaId": "technical-gatekeeper",
-  "title": "Cold call: sales engineering head with a checklist",
-  "scenario": "You are calling Vikram Patel cold. Expect the objection: \"Do you support two way webhook sync and SOC 2?\" Acknowledge it, ask one good question and ask for a short meeting.",
+  "title": "Cold call: Engineering head who grills every vendor",
+  "scenario": "Vikram leads sales engineering and IT at a cloud security company. He asks hard compliance questions in the first minute and shreds anyone who bluffs.",
   "turns": [
-    {
-      "speaker": "buyer",
-      "text": "Vikram Patel.",
-      "textByAccent": {
-        "UK": "Vikram Patel speaking.",
-        "Australia": "Yeah, Vikram here."
-      }
-    },
-    {
-      "speaker": "rep",
-      "text": "Hi Vikram, this is Leo from Northwind BPO. I know I am calling out of the blue. Can I take thirty seconds to tell you why, and you can tell me if it is worth a conversation?",
-      "copilot": "Permission opener: name, company, ask for thirty seconds."
-    },
-    {
-      "speaker": "buyer",
-      "text": "[sighs] Do you support two way webhook sync and SOC 2?"
-    },
-    {
-      "speaker": "rep",
-      "text": "That makes sense, and I would not want to waste your time. Most leaders I speak with say the same thing until they see how much floor time goes to admin and bad data. Can I ask how your team handles that today?",
-      "copilot": "Acknowledge the objection, then ask one question. Do not pitch yet."
-    },
-    {
-      "speaker": "buyer",
-      "text": "Honestly, we manage. It is not perfect, but it works."
-    },
-    {
-      "speaker": "rep",
-      "text": "Fair enough. When you say it is not perfect, where does it hurt the most, the hours lost or the meetings that never get booked?",
-      "copilot": "Dig into the pain with a choice question."
-    },
-    {
-      "speaker": "buyer",
-      "text": "The hours, mostly. My best people spend half the afternoon on follow ups."
-    },
-    {
-      "speaker": "rep",
-      "text": "That is exactly the gap our offshore team fills. Would a fifteen minute call next Tuesday or Wednesday be a bad idea, just to see if the numbers work for you?",
-      "copilot": "Move: a no-oriented question with two time options."
-    },
-    {
-      "speaker": "buyer",
-      "text": "[chuckles] Not a bad idea. Wednesday morning could work."
-    },
-    {
-      "speaker": "rep",
-      "text": "Great. I will send a calendar invite for Wednesday at ten with a short agenda. Thanks for your time, Vikram.",
-      "copilot": "Confirm the time, the next step and thank them."
-    },
-    {
-      "speaker": "buyer",
-      "text": "Sounds good. Talk then."
-    }
+    { "speaker": "buyer", "text": "Vikram Patel." },
+    { "speaker": "rep", "text": "Hi Vikram, Northwind BPO calling. Thirty seconds on why I called, then you tell me if it's relevant?" },
+    { "speaker": "buyer", "text": "Go. But before you pitch, are you SOC 2 Type Two, and where does our data live?" },
+    { "speaker": "rep", "text": "Good place to start. Straight answer: I won't guess on certifications on a cold call, so I'll get that to you in writing from our IT lead. On data, our team works inside your systems with the access you set.", "copilot": "Never guess on certifications. Say what you know, then offer the person who knows the rest." },
+    { "speaker": "buyer", "text": "Inside our systems how? VPN, virtual desktops, their own laptops?" },
+    { "speaker": "rep", "text": "That's exactly the detail I'd rather our IT lead walks you through, with your setup in front of him, than me hand-waving it.", "copilot": "Second technical question. Don't bluff. Hand off to an expert with confidence." },
+    { "speaker": "buyer", "text": "[chuckles] Okay. Most reps would've made something up by now." },
+    { "speaker": "rep", "text": "Not worth it with you. Can I set up thirty minutes with our IT lead and your team, and you bring your security questionnaire?" },
+    { "speaker": "buyer", "text": "Send the questionnaire request to my team first. If the answers hold up, call me back and we'll talk." },
+    { "speaker": "rep", "text": "Fair. I'll send it today and call you once your team has the answers. Is next Friday good for a check-in?" },
+    { "speaker": "buyer", "text": "Friday works. Mornings." },
+    { "speaker": "rep", "text": "Friday morning. Thanks, Vikram." }
   ],
-  "outcome": "booked",
+  "outcome": "callback",
   "score": {
-    "overall": 82,
-    "acknowledge": 86,
-    "respond": 80,
-    "move": 78,
-    "summary": "You handled the opening objection calmly and moved Vikram to a meeting. Next time, put a number on the pain before you ask for the time."
+    "overall": 85,
+    "acknowledge": 90,
+    "respond": 82,
+    "move": 80,
+    "summary": "Refusing to guess on certifications is what won his respect, because with technical buyers honesty is the pitch. You got a dated callback, and next time you can ask who on his team owns the questionnaire so the request doesn't stall."
   }
 }

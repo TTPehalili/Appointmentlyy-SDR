@@ -3,64 +3,34 @@
     {
       "name": "general",
       "messages": [
-        {
-          "author": "Maya Santos",
-          "role": "Manager",
-          "text": "Morning team. Focus today is the Australian construction list. Let us aim for four meetings.",
-          "minutesAgo": 180
-        },
-        {
-          "author": "Leo Reyes",
-          "role": "Rep",
-          "text": "On it. Starting with the Brisbane accounts.",
-          "minutesAgo": 170
-        },
-        {
-          "author": "Ana Cruz",
-          "role": "Rep",
-          "text": "Anyone have a good opener for recruitment owners?",
-          "minutesAgo": 95
-        },
-        {
-          "author": "Maya Santos",
-          "role": "Manager",
-          "text": "Lead with the hiring post on their LinkedIn, then ask about time to fill.",
-          "minutesAgo": 90
-        }
+        { "author": "Andrea Villanueva", "role": "Manager", "text": "Morning team. Today's focus is the US SaaS list in Lead Finder. Start with the support leaders, they've got the clearest pain.", "minutesAgo": 240 },
+        { "author": "Paolo Mendoza", "role": "Manager", "text": "Huddle at 9:30 for the night shift. Quick run through the 'already have a vendor' rebuttal before we dial.", "minutesAgo": 215 },
+        { "author": "Carlo Dizon", "role": "Rep", "text": "Anyone else getting voicemail all morning from the AU list? Switching to the UK block until lunch.", "minutesAgo": 130 },
+        { "author": "Bea Santiago", "role": "Rep", "text": "Same here. Leaving short voicemails and following up by email straight after.", "minutesAgo": 124 },
+        { "author": "Trish Aquino", "role": "Manager", "text": "Reminder: new practice scenario is live. The CFO who thinks offshore is too risky. Two rounds each before end of shift, please.", "minutesAgo": 60 },
+        { "author": "Mika Reyes", "role": "Rep", "text": "Did my two. He's tough. Got him to 'send me one email' on the second try.", "minutesAgo": 22 }
       ]
     },
     {
       "name": "wins",
       "messages": [
-        {
-          "author": "Leo Reyes",
-          "role": "Rep",
-          "text": "Booked Ridgeway Builders for Wednesday at 10am!",
-          "minutesAgo": 60
-        },
-        {
-          "author": "Maya Santos",
-          "role": "Manager",
-          "text": "Great work Leo. That is three this week.",
-          "minutesAgo": 55
-        }
+        { "author": "Jess Ramos", "role": "Rep", "text": "Booked Omar at Crewcal for Tuesday at 10! He tried to push me to email and I held the calendar ask.", "minutesAgo": 95 },
+        { "author": "Andrea Villanueva", "role": "Manager", "text": "Love it, Jess. That's the 'not in the calendar, not gonna happen' line working exactly as it should.", "minutesAgo": 92 },
+        { "author": "Paolo Mendoza", "role": "Manager", "text": "Bonus points for getting him to bring his CEO.", "minutesAgo": 90 },
+        { "author": "Nico Bautista", "role": "Rep", "text": "First booked meeting! Construction owner in Brisbane, Thursday morning his time.", "minutesAgo": 48 },
+        { "author": "Trish Aquino", "role": "Manager", "text": "Huge, Nico. And you handled 'just send me an email' like you've been doing it for years.", "minutesAgo": 45 },
+        { "author": "Bea Santiago", "role": "Rep", "text": "Referral from Tasman Line Freight to their head of ops. Calling her this afternoon.", "minutesAgo": 12 }
       ]
     },
     {
       "name": "coaching",
       "messages": [
-        {
-          "author": "Maya Santos",
-          "role": "Manager",
-          "text": "Reminder: practise the budget objection in the Sparring Arena before lunch.",
-          "minutesAgo": 240
-        },
-        {
-          "author": "Bea Lim",
-          "role": "Rep",
-          "text": "Done. Scored 84 on the CFO call.",
-          "minutesAgo": 200
-        }
+        { "author": "Trish Aquino", "role": "Manager", "text": "Listened in on a few calls this morning. Big theme: we're pitching before we ask. Ask, then stop talking.", "minutesAgo": 180 },
+        { "author": "Carlo Dizon", "role": "Rep", "text": "Guilty. I keep jumping in when they go quiet.", "minutesAgo": 176 },
+        { "author": "Trish Aquino", "role": "Manager", "text": "Count to three in your head. The silence feels long to you, not to them.", "minutesAgo": 174 },
+        { "author": "Paolo Mendoza", "role": "Manager", "text": "Nico, whispered you on that security question earlier. You did the right thing not guessing on certifications. Always offer the IT lead instead.", "minutesAgo": 70 },
+        { "author": "Nico Bautista", "role": "Rep", "text": "Thanks, that whisper saved me. Going to do the technical buyer scenario in Practice tonight.", "minutesAgo": 66 },
+        { "author": "Jess Ramos", "role": "Rep", "text": "Tip for the rushed VP scenario: acknowledge the clock in one sentence and ask a single question. Don't pitch.", "minutesAgo": 30 }
       ]
     }
   ]

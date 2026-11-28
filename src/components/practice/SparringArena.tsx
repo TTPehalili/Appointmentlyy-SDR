@@ -13,6 +13,7 @@ import { SPARRING_PERSONAS, SparringCountry, getPersonaVoiceByCountry } from '@/
 import { RepAccentKey } from '@/lib/repVoices';
 import { ElevenLabsAttribution } from '@/components/voice/ElevenLabsAttribution';
 import { Badge, PageHeader, SegmentedControl, Select, buttonClasses, type Tone } from '@/components/ui';
+import { DEMO_UI } from '@/lib/demoDeployment';
 
 const DIFFICULTY_TONE: Record<string, Tone> = {
   Beginner: 'success',
@@ -49,9 +50,11 @@ export default function SparringArena({ tabs }: { tabs?: React.ReactNode }) {
     localStorage.setItem('sparring_rep_accent', a);
   };
 
+  // Demo deployment: only the personas with a scripted call (the owner's Dialer demo buyer is not one of them).
+  const arenaPersonas = DEMO_UI ? SPARRING_PERSONAS.filter((p) => !p.id.startsWith('demo-')) : SPARRING_PERSONAS;
   const filteredPersonas = selectedDifficulty === 'all'
-    ? SPARRING_PERSONAS
-    : SPARRING_PERSONAS.filter(p => p.difficulty.toLowerCase() === selectedDifficulty.toLowerCase());
+    ? arenaPersonas
+    : arenaPersonas.filter(p => p.difficulty.toLowerCase() === selectedDifficulty.toLowerCase());
 
   return (
     <div className="flex h-full min-h-0 flex-1 w-full overflow-hidden bg-app font-sans antialiased text-fg">
@@ -63,7 +66,7 @@ export default function SparringArena({ tabs }: { tabs?: React.ReactNode }) {
           <PageHeader
             className="pb-0"
             title="Sparring Arena"
-            count={SPARRING_PERSONAS.length}
+            count={arenaPersonas.length}
             description="Practice cold calls with an AI buyer, then get a scorecard on how you handled the objection."
             meta={<ElevenLabsAttribution variant="pill" />}
             secondaryActions={

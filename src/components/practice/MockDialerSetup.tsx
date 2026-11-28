@@ -20,6 +20,7 @@ import {
   readPracticeHistoryRaw,
   subscribeToPracticeHistory,
 } from '@/lib/practice';
+import { DEMO_UI } from '@/lib/demoDeployment';
 
 const NO_OBJECTION = 'none';
 
@@ -31,7 +32,7 @@ export default function MockDialerSetup({ tabs }: { tabs?: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const isDemo = useDemoWorkspace();
+  const isDemo = useDemoWorkspace() && !DEMO_UI;
   const personas = useMemo(() => getPracticePersonas(isDemo), [isDemo]);
   const objections = getPresetRebuttals(isDemo);
 

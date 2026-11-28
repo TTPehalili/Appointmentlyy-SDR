@@ -1,68 +1,27 @@
 {
   "personaId": "frugal-cfo",
-  "title": "Cold call: CFO on a cost cutting mandate",
-  "scenario": "You are calling Arthur Sterling cold. Expect the objection: \"We are on a strict cost cutting mandate. There is no budget.\" Acknowledge it, ask one good question and ask for a short meeting.",
+  "title": "Cold call: CFO who thinks offshore is too risky",
+  "scenario": "Arthur is CFO of a manufacturing and logistics company in the middle of a cost-cutting mandate. He sees offshore as risk and every new vendor as fixed cost.",
   "turns": [
-    {
-      "speaker": "buyer",
-      "text": "Arthur Sterling.",
-      "textByAccent": {
-        "UK": "Arthur Sterling speaking.",
-        "Australia": "Yeah, Arthur here."
-      }
-    },
-    {
-      "speaker": "rep",
-      "text": "Hi Arthur, this is Leo from Northwind BPO. I know I am calling out of the blue. Can I take thirty seconds to tell you why, and you can tell me if it is worth a conversation?",
-      "copilot": "Permission opener: name, company, ask for thirty seconds."
-    },
-    {
-      "speaker": "buyer",
-      "text": "[sighs] We are on a strict cost cutting mandate. There is no budget."
-    },
-    {
-      "speaker": "rep",
-      "text": "That makes sense, and I would not want to waste your time. Most leaders I speak with say the same thing until they see how much floor time goes to admin and bad data. Can I ask how your team handles that today?",
-      "copilot": "Acknowledge the objection, then ask one question. Do not pitch yet."
-    },
-    {
-      "speaker": "buyer",
-      "text": "Honestly, we manage. It is not perfect, but it works."
-    },
-    {
-      "speaker": "rep",
-      "text": "Fair enough. When you say it is not perfect, where does it hurt the most, the hours lost or the meetings that never get booked?",
-      "copilot": "Dig into the pain with a choice question."
-    },
-    {
-      "speaker": "buyer",
-      "text": "The hours, mostly. My best people spend half the afternoon on follow ups."
-    },
-    {
-      "speaker": "rep",
-      "text": "That is exactly the gap our offshore team fills. Would a fifteen minute call next Tuesday or Wednesday be a bad idea, just to see if the numbers work for you?",
-      "copilot": "Move: a no-oriented question with two time options."
-    },
-    {
-      "speaker": "buyer",
-      "text": "[chuckles] Not a bad idea. Wednesday morning could work."
-    },
-    {
-      "speaker": "rep",
-      "text": "Great. I will send a calendar invite for Wednesday at ten with a short agenda. Thanks for your time, Arthur.",
-      "copilot": "Confirm the time, the next step and thank them."
-    },
-    {
-      "speaker": "buyer",
-      "text": "Sounds good. Talk then."
-    }
+    { "speaker": "buyer", "text": "Arthur Sterling." },
+    { "speaker": "rep", "text": "Hi Arthur, Northwind BPO calling. I know you weren't expecting me. Can I have thirty seconds, and you tell me if it's relevant?" },
+    { "speaker": "buyer", "text": "You can have twenty. We're on a strict cost-cutting mandate, so if this is a new expense, the answer's no." },
+    { "speaker": "rep", "text": "Completely fair, a mandate's a mandate. So not a pitch, just a question. Is your AP team keeping up at month-end, or is that overtime?", "copilot": "Validate the mandate first. Don't pitch a cost. Ask about one he's already paying." },
+    { "speaker": "buyer", "text": "[sighs] It's overtime. Every month. But offshore is a risk I'm not taking with our vendor payments." },
+    { "speaker": "rep", "text": "That's the right instinct with payments, which is why we'd never start there. A team would begin on one low-risk workflow, inside your system, with your approvals. And you can stop it any month.", "copilot": "Second objection: risk. Agree with the instinct, then offer something small, controlled and reversible." },
+    { "speaker": "buyer", "text": "Hm. It's still a new vendor, and I'm not adding vendors this year. Full stop." },
+    { "speaker": "rep", "text": "Understood, and I won't push against a freeze. When do you review vendors for next year?" },
+    { "speaker": "buyer", "text": "January. Maybe." },
+    { "speaker": "rep", "text": "Then can I send one short email you can file for January? No calls before then." },
+    { "speaker": "buyer", "text": "One email. And I appreciate you not wasting my time." },
+    { "speaker": "rep", "text": "Thanks, Arthur. Good luck with month-end." }
   ],
-  "outcome": "booked",
+  "outcome": "not_now",
   "score": {
-    "overall": 78,
-    "acknowledge": 82,
+    "overall": 79,
+    "acknowledge": 88,
     "respond": 76,
-    "move": 74,
-    "summary": "You handled the opening objection calmly and moved Arthur to a meeting. Next time, put a number on the pain before you ask for the time."
+    "move": 70,
+    "summary": "You respected the freeze and found a real pain, month-end overtime, without ever pitching a price. Before he closed the door, you could have tied that overtime back to his mandate, because the cost he's already paying is the argument a CFO listens to."
   }
 }

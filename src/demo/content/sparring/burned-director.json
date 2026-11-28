@@ -1,68 +1,31 @@
 {
   "personaId": "burned-director",
-  "title": "Cold call: director burned by an outbound agency",
-  "scenario": "You are calling Samantha Cross cold. Expect the objection: \"We tried outbound before and it burned our domain.\" Acknowledge it, ask one good question and ask for a short meeting.",
+  "title": "Cold call: Director burned by an outbound agency",
+  "scenario": "Samantha hired an outbound team six months ago. They spammed her market, hurt her email domain and booked meetings nobody wanted. She assumes you're the same.",
   "turns": [
+    { "speaker": "buyer", "text": "This is Samantha." },
+    { "speaker": "rep", "text": "Hi Samantha, Northwind BPO calling. I'll be honest, this is a cold call. Can I have thirty seconds?" },
     {
       "speaker": "buyer",
-      "text": "Samantha Cross.",
-      "textByAccent": {
-        "UK": "Samantha Cross speaking.",
-        "Australia": "Yeah, Samantha here."
-      }
+      "text": "Outbound, then. We tried an outbound service before and it was a disaster. They burned our domain and booked garbage meetings.",
+      "textByAccent": { "UK": "Outbound, then. We tried an outbound service before and it was a disaster. They burned our domain and booked rubbish meetings.", "Australia": "Outbound, then. We tried an outbound service before and it was a disaster. They burned our domain and booked rubbish meetings." }
     },
-    {
-      "speaker": "rep",
-      "text": "Hi Samantha, this is Leo from Northwind BPO. I know I am calling out of the blue. Can I take thirty seconds to tell you why, and you can tell me if it is worth a conversation?",
-      "copilot": "Permission opener: name, company, ask for thirty seconds."
-    },
-    {
-      "speaker": "buyer",
-      "text": "[sighs] We tried outbound before and it burned our domain."
-    },
-    {
-      "speaker": "rep",
-      "text": "That makes sense, and I would not want to waste your time. Most leaders I speak with say the same thing until they see how much floor time goes to admin and bad data. Can I ask how your team handles that today?",
-      "copilot": "Acknowledge the objection, then ask one question. Do not pitch yet."
-    },
-    {
-      "speaker": "buyer",
-      "text": "Honestly, we manage. It is not perfect, but it works."
-    },
-    {
-      "speaker": "rep",
-      "text": "Fair enough. When you say it is not perfect, where does it hurt the most, the hours lost or the meetings that never get booked?",
-      "copilot": "Dig into the pain with a choice question."
-    },
-    {
-      "speaker": "buyer",
-      "text": "The hours, mostly. My best people spend half the afternoon on follow ups."
-    },
-    {
-      "speaker": "rep",
-      "text": "That is exactly the gap our offshore team fills. Would a fifteen minute call next Tuesday or Wednesday be a bad idea, just to see if the numbers work for you?",
-      "copilot": "Move: a no-oriented question with two time options."
-    },
-    {
-      "speaker": "buyer",
-      "text": "[chuckles] Not a bad idea. Wednesday morning could work."
-    },
-    {
-      "speaker": "rep",
-      "text": "Great. I will send a calendar invite for Wednesday at ten with a short agenda. Thanks for your time, Samantha.",
-      "copilot": "Confirm the time, the next step and thank them."
-    },
-    {
-      "speaker": "buyer",
-      "text": "Sounds good. Talk then."
-    }
+    { "speaker": "rep", "text": "I'm sorry, that's a painful one, and a domain takes months to repair. I won't promise it can't happen. Can I ask what went wrong first, the list or the messaging?", "copilot": "Acknowledge the damage. No promises, no blaming the last vendor. Ask what broke." },
+    { "speaker": "buyer", "text": "Both. Generic lists, generic emails, a thousand a day. Nobody on our side ever saw what went out." },
+    { "speaker": "rep", "text": "That's the part we'd change. Nothing goes out without your approval, on volumes you set, and you can listen to any call the team makes. You're in the loop the whole time." },
+    { "speaker": "buyer", "text": "[laughs] Everyone says that on the first call. Prove it." },
+    { "speaker": "rep", "text": "Fair, so don't take my word for it. On Thursday I'll walk you through real call recordings and exactly how a sequence gets approved. If it feels like last time, hang up on me.", "copilot": "She asked for proof. Offer something she can see and judge, not a bigger promise." },
+    { "speaker": "buyer", "text": "Recordings from your actual team? Not a demo reel?" },
+    { "speaker": "rep", "text": "Our actual team, actual calls, with the client names taken out." },
+    { "speaker": "buyer", "text": "Fine. Thursday at two. Twenty minutes, and I'm bringing my questions." },
+    { "speaker": "rep", "text": "Bring all of them. Thursday at two. Thanks, Samantha." }
   ],
   "outcome": "booked",
   "score": {
-    "overall": 79,
-    "acknowledge": 83,
-    "respond": 77,
-    "move": 75,
-    "summary": "You handled the opening objection calmly and moved Samantha to a meeting. Next time, put a number on the pain before you ask for the time."
+    "overall": 90,
+    "acknowledge": 95,
+    "respond": 88,
+    "move": 86,
+    "summary": "Saying you wouldn't promise it can't happen was the most credible line on the call, and asking what broke let her tell you exactly what to fix. Offering recordings she can judge, instead of a bigger promise, is what earned the meeting."
   }
 }

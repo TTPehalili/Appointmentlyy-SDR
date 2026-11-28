@@ -1,68 +1,140 @@
 {
   "posts": [
     {
-      "id": "post-1",
-      "match": {
-        "topic": "offshore teams",
-        "tone": "story"
-      },
-      "text": "Last month a founder told me he answers quote requests at 11pm.\n\nHe was not short of leads. He was short of hours.\n\nWe set up two people in Manila to handle quoting and follow ups. He now goes to bed on time.\n\nWhat is the one task you would hand over first?"
+      "id": "post-founder-evenings",
+      "match": { "pillar": "Founder Time", "audience": "owner", "industry": "Construction" },
+      "text": "A builder told me he does his quotes at 11 p.m. on the kitchen table.\nEvery night. For six years.\n\nHis crews were booked. His evenings were gone.\n\nHere's the brutal truth. Busy owners don't need more hours. They need fewer jobs that only they can do. Most of his admin never needed him.\n\nWe set up a small team for his supplier chasing and paperwork. He kept the quoting. He got his evenings back.\n\nYour time is the most expensive thing in your business.\n\nWhat are you still doing at 11 p.m. that someone else could own?"
     },
     {
-      "id": "post-2",
-      "match": {
-        "topic": "cold calling",
-        "tone": "insight"
-      },
-      "text": "The best reps I know do not talk more on a cold call.\n\nThey ask one good question and then they wait.\n\nSilence feels long to the rep and short to the buyer.\n\nWhat is the best question you have ever been asked on a cold call?"
+      "id": "post-offshore-silence",
+      "match": { "pillar": "Offshore Done Right", "audience": "owner" },
+      "text": "A CEO told me offshore just doesn't work.\n\nThen he told me how he ran it. He hired a team, sent a login and a PDF, and checked in a month later.\n\nHere's the brutal truth. Offshore doesn't fail. Unmanaged teams fail, in any country, in any time zone.\n\nNow every team we build starts on one workflow, with a team lead on our side and the client listening in from day one.\n\nDistance was never the problem. Silence was.\n\nWhen did you last hear your outsourced team actually work?"
+    },
+    {
+      "id": "post-ai-human-loop",
+      "match": { "pillar": "AI + Human in the Loop", "audience": "ops", "industry": "SaaS" },
+      "text": "A SaaS ops lead told me her chatbot handles most of her tickets.\n\nThen I asked who catches its mistakes.\n\nHer customers. Usually first. Once, with the wrong refund policy, on one of her biggest accounts.\n\nHere's the brutal truth. AI without a human behind it is just faster mistakes. The bot was never the problem. The empty chair behind it was.\n\nWe put people behind her bot to check its answers and own the escalations before customers see them.\n\nLet AI do the volume. Let humans own the judgment.\n\nWho's checking your bot's work right now?"
+    },
+    {
+      "id": "post-recruiter-admin",
+      "match": { "pillar": "Hiring", "audience": "sales-leader", "industry": "Recruitment" },
+      "text": "A recruitment agency owner showed me his top biller's week.\n\nHalf of it was formatting CVs and updating the CRM.\n\nHe had four open roles and his best recruiter was doing data entry.\n\nHere's the brutal truth. Your best people quit the boring work first. Then they quit you.\n\nWe moved his sourcing admin to a dedicated team, so his recruiters spend the day on the phone.\n\nHire people for the work only they can do.\n\nWhat's your best person doing today that they secretly hate?"
+    },
+    {
+      "id": "post-domain-trust",
+      "match": { "pillar": "Quality and Trust", "audience": "sales-leader" },
+      "text": "A demand gen director told me her last outbound vendor burned her domain in three weeks.\n\nThousands of emails. Nobody on her side ever saw one before it went out.\n\nHere's the brutal truth. Volume is easy to sell. Trust takes months to rebuild, and it's never the vendor's name on the email.\n\nNow nothing leaves without her approval, and she can listen to any call her team makes.\n\nSpeed means nothing without control.\n\nWould you sign off on every email your vendor sent last week?"
+    },
+    {
+      "id": "post-speed-to-lead",
+      "match": { "pillar": "Speed to Lead", "audience": "sales-leader", "industry": "SaaS" },
+      "text": "A SaaS director showed me a demo request that came in at 9 p.m.\n\nHis team called back at 2 p.m. the next day. The buyer had already booked with someone else.\n\nHere's the brutal truth. Buyers don't wait for your time zone. While you sleep, someone else is answering.\n\nNow an overnight team calls his inbound requests back while his AEs are offline, and the meetings land in their calendars by morning.\n\nThe fastest reply gets the first meeting.\n\nHow long does your inbound wait tonight?"
+    },
+    {
+      "id": "post-practice-floor",
+      "match": { "pillar": "Training and Coaching", "audience": "bpo" },
+      "text": "A new hire on our floor froze on her first \"we already have a vendor.\"\n\nOn a real prospect. One our client paid to reach.\n\nHere's the brutal truth. You can't train objections on live buyers. Every fumble costs someone a lead they won't get back.\n\nNow every rep practices against AI buyers before they dial, and a team lead listens in live and coaches in the moment.\n\nPractice on robots. Perform for humans.\n\nWhere do your new reps learn to handle their first objection?"
+    },
+    {
+      "id": "post-found-vs-touch",
+      "match": { "pillar": "Pipeline", "audience": "owner", "industry": "Logistics" },
+      "text": "A logistics owner told me, \"Our clients find us.\"\n\nThen his biggest client found someone cheaper.\n\nHere's the brutal truth. If your pipeline depends on being found, you don't own it. You're waiting for it.\n\nWe built him a list of operators he'd never spoken to and a weekly outreach rhythm his own team runs.\n\nBeing found is luck. Staying in touch is a system.\n\nHow much of your pipeline did you actually go out and get?"
     }
   ],
   "connectionNotes": [
     {
-      "id": "conn-1",
-      "match": {
-        "reason": "same industry"
-      },
-      "text": "Hi {{firstName}}, I work with operations leaders in your industry and enjoy your posts on scaling teams. Happy to connect."
+      "id": "conn-owner-post",
+      "match": { "persona": "owner", "context": "after_their_post" },
+      "text": "Hi {{firstName}}, your post about growing {{company}} without hiring ahead of revenue stuck with me. I work with owners on exactly that from Manila. Would be good to connect."
     },
     {
-      "id": "conn-2",
-      "match": {
-        "reason": "event"
-      },
-      "text": "Hi {{firstName}}, we were both at the same industry event this month. Would be good to connect."
+      "id": "conn-ops-hiring",
+      "match": { "persona": "ops", "context": "hiring_signal" },
+      "text": "Hi {{firstName}}, I noticed {{company}} is hiring on the ops side. I work with ops leaders on scaling support teams, so I'd love to follow along and connect."
+    },
+    {
+      "id": "conn-cfo-cold",
+      "match": { "persona": "cfo", "context": "cold" },
+      "text": "Hi {{firstName}}, I talk with finance leaders about back-office work and where it's worth keeping in-house. No pitch, just keen to connect with people thinking about it."
+    },
+    {
+      "id": "conn-sales-leader-group",
+      "match": { "persona": "sales-leader", "context": "shared_group" },
+      "text": "Hi {{firstName}}, we're in a few of the same sales leadership groups and I keep agreeing with your comments. Would be great to connect."
+    },
+    {
+      "id": "conn-owner-event",
+      "match": { "persona": "owner", "context": "after_event" },
+      "text": "Hi {{firstName}}, I saw you were at the same industry event last week. I'm Andrea, I run growth at Northwind BPO. Would love to connect and swap notes."
+    },
+    {
+      "id": "conn-ops-profile-view",
+      "match": { "persona": "ops", "context": "viewed_profile" },
+      "text": "Hi {{firstName}}, thanks for stopping by my profile. I spend my days with ops leaders working out what to keep in-house and what to hand off. Happy to connect."
     }
   ],
   "dms": [
     {
-      "id": "dm-1",
-      "match": {
-        "stage": "first"
-      },
-      "text": "Thanks for connecting, {{firstName}}. Quick question: how is {{company}} handling the admin load as you grow? No pitch, just curious."
+      "id": "dm-after-connect",
+      "match": { "stage": "after_connect" },
+      "text": "Thanks for connecting, {{firstName}}. Genuinely curious: what's the one part of running {{company}} you'd hand off tomorrow if you could?"
     },
     {
-      "id": "dm-2",
-      "match": {
-        "stage": "follow-up"
-      },
-      "text": "Hi {{firstName}}, circling back on my question. If it is useful, I can share how two similar teams handle it."
+      "id": "dm-after-comment",
+      "match": { "stage": "after_comment" },
+      "text": "Hi {{firstName}}, thanks for your comment on my post. You said the hard part is trusting someone else with the work. That's the most honest answer I got. What would someone have to show you to earn that trust?"
+    },
+    {
+      "id": "dm-value-share",
+      "match": { "stage": "value_share" },
+      "text": "Hi {{firstName}}, you mentioned your team gets buried after big promotions. I wrote down how a few operators split exceptions from the everyday queue. Happy to send it over if it's useful, no strings."
+    },
+    {
+      "id": "dm-soft-ask",
+      "match": { "stage": "soft_ask" },
+      "text": "Hi {{firstName}}, from what you've shared, the overnight backlog sounds like the real bottleneck at {{company}}. Would a 15-minute call to map what a small team could take on be useful? If not, no worries at all."
+    },
+    {
+      "id": "dm-follow-up",
+      "match": { "stage": "follow_up" },
+      "text": "Hi {{firstName}}, floating this back up in case it got lost. Still happy to do a quick 15 minutes on the backlog, or to just send a short outline you can read in your own time. Whatever's easier."
+    },
+    {
+      "id": "dm-breakup",
+      "match": { "stage": "breakup" },
+      "text": "Hi {{firstName}}, I'll stop nudging. If the timing's ever right, my inbox is open. Either way, I'll keep enjoying your posts."
     }
   ],
   "commentReplies": [
     {
-      "id": "cr-1",
-      "match": {
-        "sentiment": "agree"
-      },
-      "text": "Glad this resonated. Which part matches what you see on your team?"
+      "id": "reply-agree",
+      "match": { "sentiment": "agree" },
+      "text": "Glad it landed, {{firstName}}. What made you see it that way? Was there a moment where it clicked for you?"
     },
     {
-      "id": "cr-2",
-      "match": {
-        "sentiment": "disagree"
-      },
-      "text": "Fair challenge, and I appreciate it. What has worked better for you?"
+      "id": "reply-disagree",
+      "match": { "sentiment": "disagree" },
+      "text": "Fair challenge, {{firstName}}, and I'd rather hear it than not. Where have you seen it work differently? I'm genuinely curious what made the difference."
+    },
+    {
+      "id": "reply-question",
+      "match": { "sentiment": "question" },
+      "text": "Good question. Short answer: start with one workflow, keep the controls, and listen in from day one. What would your first workflow be?"
+    },
+    {
+      "id": "reply-story",
+      "match": { "sentiment": "story" },
+      "text": "That story is painfully familiar, {{firstName}}. Thanks for sharing it. Looking back, what would you have done differently on day one?"
+    },
+    {
+      "id": "reply-skeptic",
+      "match": { "sentiment": "skeptic" },
+      "text": "You're right to be skeptical, {{firstName}}. Plenty of people have been burned. What would you need to see before you'd trust an outside team again?"
+    },
+    {
+      "id": "reply-praise",
+      "match": { "sentiment": "praise" },
+      "text": "Appreciate that, {{firstName}}. Which part hit closest to home for your team?"
     }
   ]
 }

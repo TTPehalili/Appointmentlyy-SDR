@@ -9,7 +9,8 @@
  * 3. Grounded in CSV intelligence: Persona-specific, never one-size-fits-all.
  */
 
-import { isDemoWorkspace } from './demoMode';
+import { isDemoWorkspace, showBundledSamples } from './demoMode';
+import { DEMO_UI } from './demoDeployment';
 import { cleanStoredDemoText } from './demoTextCleanup';
 
 export type OutboundChannel = 'Phone' | 'Email' | 'LinkedIn';
@@ -414,7 +415,9 @@ const PLACEHOLDER_SWAPS: [RegExp, string][] = [
 ];
 
 function withPlaceholders<T>(value: T): T {
-  const swap = (text: string) => PLACEHOLDER_SWAPS.reduce((t, [re, to]) => t.replace(re, to), text);
+  // Demo deployment: the sample competitor name goes too.
+  const swaps: [RegExp, string][] = DEMO_UI ? [...PLACEHOLDER_SWAPS, [/Titan BPO( Solutions)?/g, 'their current vendor']] : PLACEHOLDER_SWAPS;
+  const swap = (text: string) => swaps.reduce((t, [re, to]) => t.replace(re, to), text);
   const walk = (v: unknown): unknown => {
     if (typeof v === 'string') return swap(v);
     if (Array.isArray(v)) return v.map(walk);
@@ -462,12 +465,12 @@ export function fillFrameworkText(text: string, v: FrameworkFillValues): string 
 
 /** Default frameworks for the current workspace (sample prospect only in the demo workspace). */
 export function getDefaultOutboundFrameworks(): OutboundFramework[] {
-  return isDemoWorkspace() ? DEFAULT_OUTBOUND_FRAMEWORKS : withPlaceholders(DEFAULT_OUTBOUND_FRAMEWORKS);
+  return showBundledSamples() ? DEFAULT_OUTBOUND_FRAMEWORKS : withPlaceholders(DEFAULT_OUTBOUND_FRAMEWORKS);
 }
 
 /** Default anti-sales CTAs for the current workspace. */
 export function getDefaultAntiSalesCtas(): AntiSalesCta[] {
-  return isDemoWorkspace() ? DEFAULT_ANTI_SALES_CTAS : withPlaceholders(DEFAULT_ANTI_SALES_CTAS);
+  return showBundledSamples() ? DEFAULT_ANTI_SALES_CTAS : withPlaceholders(DEFAULT_ANTI_SALES_CTAS);
 }
 
 // Helper to load frameworks from localStorage (with fallback to defaults)

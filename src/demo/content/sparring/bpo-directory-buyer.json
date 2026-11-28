@@ -1,68 +1,28 @@
 {
   "personaId": "bpo-directory-buyer",
-  "title": "Cold call: BPO director who already buys leads",
-  "scenario": "You are calling Julian Vance cold. Expect the objection: \"We already buy our leads and my seniors do not need AI roleplay.\" Acknowledge it, ask one good question and ask for a short meeting.",
+  "title": "Cold call: BPO director tired of dead lead lists",
+  "scenario": "Julian runs a 250-seat outbound BPO in Manila and Cebu and buys lead lists every month. He's been burned by dead numbers before, and he thinks you're one more list vendor.",
   "turns": [
-    {
-      "speaker": "buyer",
-      "text": "Julian Vance.",
-      "textByAccent": {
-        "UK": "Julian Vance speaking.",
-        "Australia": "Yeah, Julian here."
-      }
-    },
-    {
-      "speaker": "rep",
-      "text": "Hi Julian, this is Leo from Northwind BPO. I know I am calling out of the blue. Can I take thirty seconds to tell you why, and you can tell me if it is worth a conversation?",
-      "copilot": "Permission opener: name, company, ask for thirty seconds."
-    },
-    {
-      "speaker": "buyer",
-      "text": "[sighs] We already buy our leads and my seniors do not need AI roleplay."
-    },
-    {
-      "speaker": "rep",
-      "text": "That makes sense, and I would not want to waste your time. Most leaders I speak with say the same thing until they see how much floor time goes to admin and bad data. Can I ask how your team handles that today?",
-      "copilot": "Acknowledge the objection, then ask one question. Do not pitch yet."
-    },
-    {
-      "speaker": "buyer",
-      "text": "Honestly, we manage. It is not perfect, but it works."
-    },
-    {
-      "speaker": "rep",
-      "text": "Fair enough. When you say it is not perfect, where does it hurt the most, the hours lost or the meetings that never get booked?",
-      "copilot": "Dig into the pain with a choice question."
-    },
-    {
-      "speaker": "buyer",
-      "text": "The hours, mostly. My best people spend half the afternoon on follow ups."
-    },
-    {
-      "speaker": "rep",
-      "text": "That is exactly the gap our offshore team fills. Would a fifteen minute call next Tuesday or Wednesday be a bad idea, just to see if the numbers work for you?",
-      "copilot": "Move: a no-oriented question with two time options."
-    },
-    {
-      "speaker": "buyer",
-      "text": "[chuckles] Not a bad idea. Wednesday morning could work."
-    },
-    {
-      "speaker": "rep",
-      "text": "Great. I will send a calendar invite for Wednesday at ten with a short agenda. Thanks for your time, Julian.",
-      "copilot": "Confirm the time, the next step and thank them."
-    },
-    {
-      "speaker": "buyer",
-      "text": "Sounds good. Talk then."
-    }
+    { "speaker": "buyer", "text": "Julian Vance." },
+    { "speaker": "rep", "text": "Hi Julian, it's Northwind BPO. I know I'm catching you cold. Can I take thirty seconds to say why I called, and you tell me if it's a fit?" },
+    { "speaker": "buyer", "text": "[sighs] Thirty seconds. Let me guess. You sell leads." },
+    { "speaker": "rep", "text": "Sort of, and I bet you hear that pitch every week. We don't sell lists. Our research team builds contacts for one campaign at a time and checks every number before your reps dial it. How are you sourcing leads for your client campaigns today?", "copilot": "Don't fight the label. Agree, then show the difference in one line and ask how they do it today." },
+    { "speaker": "buyer", "text": "We buy them. Every month. And honestly, we tried another data provider last year and half the numbers were dead. I'm done paying for lists." },
+    { "speaker": "rep", "text": "That's fair, and I'd be done too. Dead numbers don't just waste money, they burn a whole shift. So don't trust me, test me. We build a sample list for one of your live campaigns, your team dials it, and you judge it on connects.", "copilot": "Acknowledge the burn. Then swap the promise for a test he controls." },
+    { "speaker": "buyer", "text": "Hm. My senior guys have been doing this ten years. They know a bad list in five dials." },
+    { "speaker": "rep", "text": "Perfect, then let them judge it. Put your toughest senior on the sample. If he hates it, you've lost a few dials you'd have made anyway.", "copilot": "Turn his objection into the proof. His seniors become the judges." },
+    { "speaker": "buyer", "text": "[chuckles] Okay. That's actually a fair test. What do you need from me?" },
+    { "speaker": "rep", "text": "Twenty minutes to pick the campaign and the client profile. Thursday at two, or Friday morning?" },
+    { "speaker": "buyer", "text": "Thursday at two. Send the invite, and add Rhea. She runs the floor." },
+    { "speaker": "rep", "text": "Done. Thursday at two, you and Rhea. Thanks, Julian." },
+    { "speaker": "buyer", "text": "Yeah. Talk then." }
   ],
   "outcome": "booked",
   "score": {
-    "overall": 74,
-    "acknowledge": 78,
-    "respond": 72,
-    "move": 70,
-    "summary": "You handled the opening objection calmly and moved Julian to a meeting. Next time, put a number on the pain before you ask for the time."
+    "overall": 86,
+    "acknowledge": 90,
+    "respond": 84,
+    "move": 85,
+    "summary": "You owned the 'not another list vendor' moment without getting defensive, and the sample-list test turned his skepticism into your proof. Next time, ask which client campaign hurts most before you offer the test, so the sample lands on his biggest pain."
   }
 }

@@ -464,7 +464,7 @@ const DEMO_INITIAL_DEFAULT_CONTACTS: ContactRecord[] = [
     company: 'LedgerLoop',
     title: 'VP of Operations',
     department: 'Support & Operations',
-    email: 'priya.raman@ledgerloop.example',
+    email: 'priya@ledgerloop.example',
     phone: '+1 (512) 555-0143',
     headcount: '120 employees',
     website: 'https://ledgerloop.example',

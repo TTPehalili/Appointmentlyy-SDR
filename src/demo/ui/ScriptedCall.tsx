@@ -66,6 +66,7 @@ export function ScriptedCall({
   const [placeholder, setPlaceholder] = React.useState(false);
   const [elapsed, setElapsed] = React.useState(0);
   const [transcript, setTranscript] = React.useState<ScriptedTurnOut[]>([]);
+  const [audioStats, setAudioStats] = React.useState({ recorded: 0, fallback: 0 });
 
   const gen = React.useRef(0); // bumps on replay/unmount: stale callbacks do nothing
   const audioRef = React.useRef<HTMLAudioElement | null>(null);
@@ -123,6 +124,7 @@ export function ScriptedCall({
     const a = audioRef.current;
     if (a) {
       a.onended = null;
+      a.onplaying = null;
       a.onerror = null;
       try {
         a.pause();
@@ -184,6 +186,7 @@ export function ScriptedCall({
   const speakFallback = (text: string, g: number, done: () => void) => {
     if (g !== gen.current) return;
     setPlaceholder(true);
+    setAudioStats((st) => ({ ...st, fallback: st.fallback + 1 }));
     let finished = false;
     const end = () => {
       if (finished || g !== gen.current) return;
@@ -226,6 +229,13 @@ export function ScriptedCall({
     };
     a.onended = ok;
     a.onerror = fail;
+    // Counted once per line when the recording actually starts playing (the browser voice is only a fallback).
+    let counted = false;
+    a.onplaying = () => {
+      if (counted || g !== gen.current) return;
+      counted = true;
+      setAudioStats((st) => ({ ...st, recorded: st.recorded + 1 }));
+    };
     a.preload = 'auto';
     a.src = `${audioBase}/${accent}/${i}.mp3`;
     a.play().catch(fail);
@@ -314,6 +324,7 @@ export function ScriptedCall({
     clearTimers();
     turnsRef.current = [];
     setTranscript([]);
+    setAudioStats({ recorded: 0, fallback: 0 });
     setPlaceholder(false);
     setElapsed(0);
     startedAt.current = Date.now();
@@ -403,6 +414,8 @@ export function ScriptedCall({
       data-phase={phase}
       data-turn={index}
       data-mic={mic}
+      data-audio-recorded={audioStats.recorded}
+      data-audio-fallback={audioStats.fallback}
       aria-label={`Scripted call with ${buyerName}`}
       className={cn('flex min-w-0 flex-col gap-3 rounded-lg border border-line bg-surface p-3 sm:p-4', className)}
     >

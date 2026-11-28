@@ -24,6 +24,8 @@ import { Button, EmptyState, Input, PageHeader, Select, StatusDot, Tooltip, butt
 import { useDemoWorkspace } from '@/lib/useDemoWorkspace';
 import dynamic from 'next/dynamic';
 import { DEMO_UI } from '@/lib/demoDeployment';
+import { useDemoProfile } from '@/demo/ui/useDemoProfile';
+import { getStoredContacts } from '@/lib/leadStore';
 
 // Demo deployment only: the scripted listen-in (loaded on demand).
 const DemoScriptedCall = dynamic(() => import('@/demo/ui/ScriptedCall').then((m) => m.ScriptedCall), { ssr: false });
@@ -42,6 +44,40 @@ const SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAI
 
 // Rep Voice Profiles (Arabic Accent & Filipino Accent)
 export const REP_VOICES = REP_VOICE_REGISTRY;
+/** Demo deployment: one sample floor line re-told with the demo's own rep, prospect and company (every name swapped). */
+function demoizeSession(
+  x: ActiveSparringSession,
+  rep: { name: string; initials: string } | undefined,
+  contact: { name: string; title: string; company: string } | undefined,
+  company: string,
+  domain: string,
+): ActiveSparringSession {
+  if (!rep || !contact) return x;
+  const swaps: [string, string][] = [
+    [x.personaName, contact.name],
+    [x.personaName.split(' ')[0], contact.name.split(' ')[0]],
+    [x.repName, rep.name],
+    [x.repName.split(' ')[0], rep.name.split(' ')[0]],
+    [x.tenant, company],
+    ['Apex Global BPO', contact.company],
+    ['Apex Global', contact.company],
+    ['Apex BPO', contact.company],
+    ['Apex', contact.company],
+  ].filter(([a]) => a && a.length > 1) as [string, string][];
+  const swap = (t: string) => swaps.reduce((acc, [a, b]) => acc.split(a).join(b), t);
+  return {
+    ...x,
+    repName: rep.name,
+    repEmail: `${rep.name.toLowerCase().replace(/[^a-z]+/g, '.')}@${domain}`,
+    avatar: rep.initials,
+    tenant: company,
+    personaName: contact.name,
+    personaRole: `${contact.title} (${contact.company})`,
+    currentObjection: swap(x.currentObjection),
+    recentTranscript: x.recentTranscript.map((t) => ({ ...t, speaker: swap(t.speaker), text: swap(t.text) })),
+  };
+}
+
 export const FILIPINO_REP_VOICES = REP_VOICE_REGISTRY.filipino;
 export const ARABIC_REP_VOICES = REP_VOICE_REGISTRY.arabic;
 
@@ -194,7 +230,16 @@ export default function LiveMonitoringCenter() {
   };
 
   // Builder for mock sessions supporting Arabic and Filipino Rep Accents
+  // Demo deployment: the floor shows the sample workspace's own reps and prospects (never the owner's samples).
+  const demoFloor = React.useRef<{ reps: { name: string; initials: string }[]; company: string; domain: string; contacts: { name: string; title: string; company: string }[] } | null>(null);
   const buildSessions = (repAccent: RepAccentKey, customerAccent: SparringCountry): ActiveSparringSession[] => {
+    const base = buildSampleSessions(repAccent, customerAccent);
+    const d = demoFloor.current;
+    if (!DEMO_UI) return base;
+    if (!d) return base.map((x) => ({ ...x, repName: 'Rep', repEmail: '', avatar: '', tenant: '', personaName: 'Prospect', personaRole: '', recentTranscript: [] }));
+    return base.map((x, i) => demoizeSession(x, d.reps[i % Math.max(1, d.reps.length)], d.contacts[(i + 1) % Math.max(1, d.contacts.length)], d.company, d.domain));
+  };
+  const buildSampleSessions = (repAccent: RepAccentKey, customerAccent: SparringCountry): ActiveSparringSession[] => {
     const arabicMale = REP_VOICE_REGISTRY.arabic.male;
     const arabicFemale = REP_VOICE_REGISTRY.arabic.female;
     const filipinoMale = REP_VOICE_REGISTRY.filipino.male;
@@ -445,6 +490,16 @@ export default function LiveMonitoringCenter() {
   const [sessions, setSessions] = useState<ActiveSparringSession[]>(() =>
     buildSessions(selectedRepAccent, selectedCustomerAccent)
   );
+  const demoProfile = useDemoProfile();
+  useEffect(() => {
+    if (!DEMO_UI || !demoProfile) return;
+    const contacts = getStoredContacts().map((c) => ({ name: c.name, title: c.title, company: c.company }));
+    const reps = demoProfile.team.filter((m) => /rep|supervisor|account/i.test(m.role)).map((m) => ({ name: m.name, initials: m.initials }));
+    demoFloor.current = { reps, company: demoProfile.company.name, domain: (demoProfile.company as { domain?: string }).domain || 'northwind-bpo.example', contacts };
+    setSessions(buildSessions(selectedRepAccent, selectedCustomerAccent));
+    // Rebuilt once when the sample workspace is known; accent changes rebuild through their own handlers.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [demoProfile]);
 
   // Sync sessions when customer accent changes dynamically
   const handleCustomerAccentChange = (newCountry: SparringCountry) => {
@@ -951,7 +1006,7 @@ export default function LiveMonitoringCenter() {
             aria-label="Client"
           >
             <option value="all">All clients</option>
-            {isDemo ? (
+            {isDemo && !DEMO_UI ? (
               <>
                 <option value="Apex Global BPO (Manila)">Apex Global (Manila)</option>
                 <option value="Fintech Scaleups (Cebu)">Fintech Scaleups (Cebu)</option>

@@ -1,59 +1,55 @@
 {
   "company": {
     "name": "Northwind BPO",
-    "tagline": "Offshore sales and admin teams for growing businesses",
-    "city": "Manila",
-    "country": "Philippines",
     "domain": "northwind-bpo.example",
-    "about": "Northwind BPO builds trained offshore teams for business owners in the US, Australia and the UK: appointment setting, customer support and back office admin.",
-    "services": [
-      "Appointment setting",
-      "Customer support",
-      "Back office admin"
-    ]
+    "website": "https://northwind-bpo.example",
+    "tagline": "Offshore teams you can see, hear and steer.",
+    "about": "Northwind BPO is a Philippine BPO that builds dedicated offshore teams for business owners in the US, Australia and the UK: outbound SDRs, customer support, back-office admin and AI + Human-in-the-Loop pods. Every team starts on one workflow, runs inside the client's own tools and has a team lead on our side.",
+    "headquarters": "Pasig City, Metro Manila, Philippines",
+    "sites": ["Pasig City", "Cebu City"],
+    "country": "PH",
+    "services": ["Outbound SDR teams", "Customer support", "Back-office admin", "Research and list building", "AI + Human-in-the-Loop pods"],
+    "targetMarkets": ["US", "AU", "UK"],
+    "targetIndustries": ["Construction", "Recruitment", "E-commerce", "Professional Services", "Healthcare Admin", "Logistics", "Real Estate", "SaaS"],
+    "isSample": true
   },
+  "currentUserId": "u01",
   "team": [
-    {
-      "name": "Maya Santos",
-      "role": "Manager",
-      "initials": "MS"
-    },
-    {
-      "name": "Leo Reyes",
-      "role": "Rep",
-      "initials": "LR"
-    },
-    {
-      "name": "Ana Cruz",
-      "role": "Rep",
-      "initials": "AC"
-    },
-    {
-      "name": "Bea Lim",
-      "role": "Rep",
-      "initials": "BL"
-    },
-    {
-      "name": "Carlo Mendoza",
-      "role": "Rep",
-      "initials": "CM"
-    },
-    {
-      "name": "Paolo Garcia",
-      "role": "Supervisor",
-      "initials": "PG"
-    },
-    {
-      "name": "Nina Torres",
-      "role": "Account Executive",
-      "initials": "NT"
-    }
+    { "id": "u01", "name": "Andrea Villanueva", "role": "Manager", "title": "Head of Growth", "initials": "AV", "email": "andrea@northwind-bpo.example" },
+    { "id": "u02", "name": "Paolo Mendoza", "role": "Manager", "title": "SDR Team Lead", "initials": "PM", "email": "paolo@northwind-bpo.example" },
+    { "id": "u03", "name": "Trish Aquino", "role": "Manager", "title": "QA and Training Lead", "initials": "TA", "email": "trish@northwind-bpo.example" },
+    { "id": "u04", "name": "Jess Ramos", "role": "Rep", "title": "Senior SDR", "initials": "JR", "email": "jess@northwind-bpo.example" },
+    { "id": "u05", "name": "Carlo Dizon", "role": "Rep", "title": "SDR", "initials": "CD", "email": "carlo@northwind-bpo.example" },
+    { "id": "u06", "name": "Bea Santiago", "role": "Rep", "title": "SDR", "initials": "BS", "email": "bea@northwind-bpo.example" },
+    { "id": "u07", "name": "Mika Reyes", "role": "Rep", "title": "SDR", "initials": "MR", "email": "mika@northwind-bpo.example" },
+    { "id": "u08", "name": "Nico Bautista", "role": "Rep", "title": "SDR (new hire)", "initials": "NB", "email": "nico@northwind-bpo.example" }
   ],
   "kpis": {
-    "calls": 4820,
-    "conversations": 612,
-    "meetingsBooked": 74,
-    "showRate": 0.78,
-    "pipelineValue": 186000
+    "period": "last_30_days",
+    "label": "Sample data",
+    "isSample": true,
+    "currency": "USD",
+    "totals": {
+      "calls": 7205,
+      "conversations": 460,
+      "meetingsBooked": 75,
+      "meetingsHeld": 55,
+      "showRatePct": 73,
+      "pipelineValue": 368000
+    },
+    "byMember": [
+      { "userId": "u02", "calls": 620, "conversations": 47, "meetingsBooked": 9, "meetingsHeld": 7, "pipelineValue": 51000 },
+      { "userId": "u04", "calls": 1480, "conversations": 104, "meetingsBooked": 19, "meetingsHeld": 15, "pipelineValue": 96000 },
+      { "userId": "u05", "calls": 1395, "conversations": 88, "meetingsBooked": 14, "meetingsHeld": 10, "pipelineValue": 68000 },
+      { "userId": "u06", "calls": 1420, "conversations": 93, "meetingsBooked": 15, "meetingsHeld": 11, "pipelineValue": 74000 },
+      { "userId": "u07", "calls": 1310, "conversations": 79, "meetingsBooked": 12, "meetingsHeld": 8, "pipelineValue": 55000 },
+      { "userId": "u08", "calls": 980, "conversations": 49, "meetingsBooked": 6, "meetingsHeld": 4, "pipelineValue": 24000 }
+    ],
+    "weekly": [
+      { "week": 1, "calls": 1750, "conversations": 108, "meetingsBooked": 17, "meetingsHeld": 12, "pipelineValue": 82000 },
+      { "week": 2, "calls": 1820, "conversations": 116, "meetingsBooked": 19, "meetingsHeld": 14, "pipelineValue": 91000 },
+      { "week": 3, "calls": 1795, "conversations": 114, "meetingsBooked": 18, "meetingsHeld": 13, "pipelineValue": 94000 },
+      { "week": 4, "calls": 1840, "conversations": 122, "meetingsBooked": 21, "meetingsHeld": 16, "pipelineValue": 101000 }
+    ]
   }
 }

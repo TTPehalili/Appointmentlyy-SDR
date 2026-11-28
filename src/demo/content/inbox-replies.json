@@ -1,42 +1,74 @@
 [
   {
-    "id": "ir-1",
-    "match": {
-      "intent": "interested"
-    },
-    "incoming": "Hi Leo, thanks for reaching out. We are growing fast and could use help with scheduling. What would a small team cost?",
-    "reply": "Hi Mia,\n\nThanks for the quick reply. Pricing depends on hours and tasks, so the fastest way is a fifteen minute call where I learn how your scheduling works today.\n\nWould Tuesday at 10am or Wednesday at 2pm suit you?\n\nBest,\nLeo"
+    "id": "interested-call-next-week",
+    "match": { "intent": "interested" },
+    "incoming": "Hi Andrea,\n\nTiming's actually decent on this. Our support queue gets ugly after every promotion. Can you do a call next week?\n\nMegan\nPinecrest Home Goods",
+    "reply": "Hi Megan,\n\nGreat to hear, and the post-promotion spike is exactly where we'd start.\n\nHow about Tuesday at 10 a.m. or Wednesday at 2 p.m., your time? Fifteen minutes is plenty. If your support lead can join, even better, so we can look at the real queue together.\n\nTalk soon,\nAndrea\nNorthwind BPO"
   },
   {
-    "id": "ir-2",
-    "match": {
-      "intent": "objection"
-    },
-    "incoming": "We tried offshore support before and the quality was poor.",
-    "reply": "Hi Oliver,\n\nThank you for being honest. That is the most common worry I hear, and it is why every new team starts with a two week pilot and weekly call reviews.\n\nWould it help to see how the pilot works before deciding anything?\n\nBest,\nLeo"
+    "id": "interested-send-outline",
+    "match": { "intent": "interested" },
+    "incoming": "Andrea, this could be useful. Before I put time in, can you send me something on how the team would actually work with us day to day?\n\nThanks,\nKate\nWattle Health Admin",
+    "reply": "Hi Kate,\n\nOf course. In short: the team works inside your systems with the access you set, a team lead on our side runs the day to day, and you see the work every day.\n\nThe easiest way to judge it is on your own workflows. Could we do 15 minutes on Thursday? I'll bring a one-page outline you can keep.\n\nBest,\nAndrea"
   },
   {
-    "id": "ir-3",
-    "match": {
-      "intent": "not_now"
-    },
-    "incoming": "Not a priority this quarter. Maybe in the new year.",
-    "reply": "Hi Ethan,\n\nUnderstood, thanks for letting me know. I will check back in January. If anything changes before then, just reply here.\n\nBest,\nLeo"
+    "id": "interested-pricing-question",
+    "match": { "intent": "interested" },
+    "incoming": "Hi Andrea, sounds interesting. What does something like this usually cost?\n\nTravis\nGranite Peak Contractors",
+    "reply": "Hi Travis,\n\nFair question. It depends on how many people, which workflows and which hours, so any number I give you blind would be a guess.\n\nGive me 15 minutes and I'll scope it with you properly, so you leave with a real figure to weigh against your next local hire. Would Wednesday or Thursday work?\n\nThanks,\nAndrea"
   },
   {
-    "id": "ir-4",
-    "match": {
-      "intent": "referral"
-    },
-    "incoming": "I am not the right person. Try Grace, she runs our revenue team.",
-    "reply": "Hi Ethan,\n\nThank you, that is really helpful. I will reach out to Grace and mention you pointed me her way.\n\nBest,\nLeo"
+    "id": "objection-have-vendor",
+    "match": { "intent": "objection" },
+    "incoming": "Thanks, but we already work with an outsourcing partner and we're happy with them.\n\nAlicia\nSummit Line Staffing",
+    "reply": "Hi Alicia,\n\nThanks for letting me know, and good to hear it's working.\n\nI'm not suggesting a switch. Out of curiosity, is there anything they don't cover today, like after-hours work or overflow in your busy season? If there is, a quick comparison might be worth 15 minutes. If not, I'll leave you be.\n\nBest,\nAndrea"
   },
   {
-    "id": "ir-5",
-    "match": {
-      "intent": "opt_out"
-    },
+    "id": "objection-tried-offshore",
+    "match": { "intent": "objection" },
+    "incoming": "We tried offshore support two years ago. It didn't go well and I'm not keen to repeat it.\n\nDerek\nPinecrest Home Goods",
+    "reply": "Hi Derek,\n\nThat's completely understandable, and I'd be cautious too.\n\nUsually it goes wrong when a team is thrown in cold without supervision or a say from you. We start on one workflow, a team lead owns it, and you can review the work every day.\n\nIf you're open to it, I'd value 15 minutes to hear what went wrong last time, even if we never work together.\n\nBest,\nAndrea"
+  },
+  {
+    "id": "objection-data-security",
+    "match": { "intent": "objection" },
+    "incoming": "Our clients are strict about data. I can't see how an outside team would get past our security review.\n\nMonica\nCarewell Practice Management",
+    "reply": "Hi Monica,\n\nYou're right to start there.\n\nOur team works inside your systems with the access you set, and you decide who sees what. Rather than me answering security questions by email, I'd suggest a short call with our IT lead, where your team can bring the review questions and ask anything.\n\nWould next week work?\n\nBest,\nAndrea"
+  },
+  {
+    "id": "not-now-next-quarter",
+    "match": { "intent": "not_now" },
+    "incoming": "Hi Andrea, not a priority this quarter. Maybe try me again in the new year.\n\nFiona\nFernleigh Tea Company",
+    "reply": "Hi Fiona,\n\nThanks for the honest answer, that's really helpful.\n\nI'll make a note to get back in touch in January, and I won't fill your inbox before then. Good luck with the busy season.\n\nBest,\nAndrea\nNorthwind BPO"
+  },
+  {
+    "id": "not-now-just-hired",
+    "match": { "intent": "not_now" },
+    "incoming": "We've just hired two people in-house for this, so the timing isn't great.\n\nHamish\nSaltbush Skincare",
+    "reply": "Hi Hamish,\n\nMakes sense, and congrats on growing the team.\n\nI'll step back for now. If the new hires end up buried in peak season, feel free to reply here and I'll pick it up straight away.\n\nAll the best,\nAndrea"
+  },
+  {
+    "id": "referral-ops-lead",
+    "match": { "intent": "referral" },
+    "incoming": "I'm not the right person for this. You'd want Leah Fitzgerald, she runs operations.\n\nCraig\nTasman Line Freight",
+    "reply": "Hi Craig,\n\nThank you, that saves us both time.\n\nWould you mind if I mention you suggested I reach out to Leah? I'll keep it short and only take her time if it's relevant.\n\nThanks again,\nAndrea"
+  },
+  {
+    "id": "referral-cc-colleague",
+    "match": { "intent": "referral" },
+    "incoming": "Copying in Jenna, who looks after client services. Jenna, can you take a look?\n\nMichael\nCalder Price Accounting",
+    "reply": "Thanks, Michael, I'll take it from here.\n\nHi Jenna, nice to meet you. In short, we help firms like Calder Price with back-office work like bookkeeping and billing clean-up, inside your own systems.\n\nWould 15 minutes next week be useful to see if it fits? Tuesday or Wednesday morning both work on my side.\n\nBest,\nAndrea"
+  },
+  {
+    "id": "opt-out-unsubscribe",
+    "match": { "intent": "opt_out" },
     "incoming": "Please remove me from your list.",
-    "reply": "Hi Noah,\n\nDone. You will not hear from us again. Sorry for the interruption.\n\nBest,\nLeo"
+    "reply": "Done. You've been removed and won't hear from us again. Sorry for the interruption.\n\nAndrea"
+  },
+  {
+    "id": "opt-out-stop-emailing",
+    "match": { "intent": "opt_out" },
+    "incoming": "Stop emailing me. Not interested.\n\nStuart\nHumbergate Logistics",
+    "reply": "Understood, Stuart. I've taken you off our list, and you won't be contacted again.\n\nAndrea"
   }
 ]
