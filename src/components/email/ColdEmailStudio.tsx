@@ -51,7 +51,7 @@ import CampaignMessageCard from '@/components/outreach/CampaignMessageCard';
 import TemplatePicker from '@/components/outreach/TemplatePicker';
 import MergeFieldGaps, { unfilledMergeFields } from '@/components/outreach/MergeFieldGaps';
 import { useSession } from '@/lib/session';
-import { isDemoWorkspace } from '@/lib/demoMode';
+import { showBundledSamples } from '@/lib/demoMode';
 import { useDemoWorkspace } from '@/lib/useDemoWorkspace';
 import { useServerAuth } from '@/lib/authClient';
 
@@ -66,7 +66,7 @@ export default function ColdEmailStudio() {
   const { session } = useSession();
   // The sample prospect and the pitch below are the platform owner's own: demo workspace only.
   const isDemo = useDemoWorkspace();
-  const [demoAtMount] = useState<boolean>(() => isDemoWorkspace());
+  const [demoAtMount] = useState<boolean>(() => showBundledSamples());
 
   // Dynamic verified sender from session
   // Demo workspace sends from the platform's verified domain. Client workspaces show the rep's own
@@ -90,7 +90,7 @@ export default function ColdEmailStudio() {
       const saved = localStorage.getItem('sdr_target_recipient_email');
       if (saved) return saved;
     }
-    return isDemoWorkspace() ? 'emil@callview.ai' : '';
+    return showBundledSamples() ? 'emil@callview.ai' : '';
   });
 
   const isCallviewDefault = demoAtMount && prospectEmail.toLowerCase().includes('callview.ai');
@@ -129,9 +129,9 @@ export default function ColdEmailStudio() {
   const [viewMode, setViewMode] = useState<'editor' | 'preview'>('editor');
 
   // Subject Line State
-  const [subjectText, setSubjectText] = useState<string>(() => (isDemoWorkspace() ? 'quick question' : ''));
+  const [subjectText, setSubjectText] = useState<string>(() => (showBundledSamples() ? 'quick question' : ''));
   const [showSubjectSuggestions, setShowSubjectSuggestions] = useState<boolean>(false);
-  const [subjectSuggestions, setSubjectSuggestions] = useState<string[]>(() => isDemoWorkspace() ? [
+  const [subjectSuggestions, setSubjectSuggestions] = useState<string[]>(() => showBundledSamples() ? [
     'quick question',
     'outbound hold rate',
     'caller margin leak',
@@ -139,7 +139,7 @@ export default function ColdEmailStudio() {
   ] : ['quick question']);
 
   // Draft Body State
-  const [editableBody, setEditableBody] = useState<string>(() => !isDemoWorkspace() ? '' :
+  const [editableBody, setEditableBody] = useState<string>(() => !showBundledSamples() ? '' :
     `Hi Emil,\n\nFollowing up after our call. Saw Callview AI is scaling outbound seats. Typically when BPO leaders scale outbound, the hidden leak is not lead volume, it is callers getting chopped on price by commodity competitors.\n\nTraditional coaching fails when reps freeze in the first 20 seconds. We feed consultative rebuttals in 150 milliseconds live on the dial.\n\nOpen to a 2-minute video showing how we insulate margins, or totally off base?`
   );
 

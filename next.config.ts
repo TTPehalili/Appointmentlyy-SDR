@@ -64,6 +64,8 @@ const DEMO_HEADERS = DEMO_BUILD
   : [];
 
 const nextConfig: NextConfig = {
+  // Local test servers keep a demo build and a production build side by side (NEXT_DIST_DIR=.next-demo).
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   cacheComponents: true,
   poweredByHeader: false,
   env: { NEXT_PUBLIC_APP_VERSION: buildVersion(), ...DEMO_ENV },

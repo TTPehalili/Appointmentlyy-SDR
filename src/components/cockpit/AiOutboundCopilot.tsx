@@ -32,6 +32,7 @@ import {
   getStoredAntiSalesCtas,
   OutboundChannel
 } from '@/lib/outboundFrameworks';
+import { DemoSampleTag } from '@/demo/ui/DemoSampleTag';
 
 interface AiOutboundCopilotProps {
   channel: OutboundChannel;
@@ -357,6 +358,7 @@ export default function AiOutboundCopilot({
                   <span className="text-fg">
                     {generatedResult.frameworkUsed}
                   </span>
+                  <DemoSampleTag />
                   <span aria-hidden>·</span>
                   <span>{generatedResult.wordCount} words</span>
                   <span aria-hidden>·</span>

@@ -2,7 +2,10 @@
 
 import * as React from 'react';
 import { AlertCircle, Mic, MicOff, RotateCcw, Send, Volume2 } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { Button, SegmentedControl } from '@/components/ui';
+import { DEMO_UI } from '@/lib/demoDeployment';
+import { SPARRING_PERSONAS } from '@/lib/personas';
 import { ElevenLabsAttribution } from '@/components/voice/ElevenLabsAttribution';
 import { ELEVENLABS_MODELS, displayAudioTags, elevenLabsModelLabel, isRetryableVoiceError, voiceErrorMessage } from '@/lib/elevenlabs/voiceEngine';
 
@@ -59,7 +62,26 @@ function toAudioSrc(audio: unknown): string | null {
   return audio.startsWith('data:') ? audio : `data:audio/mpeg;base64,${audio}`;
 }
 
-export function AiProspectCall({
+// Demo deployment: the scripted call replaces the live AI prospect (no AI, no voice service, no speech-to-text).
+const ScriptedCall = dynamic(() => import('@/demo/ui/ScriptedCall').then((m) => m.ScriptedCall), { ssr: false });
+
+export function AiProspectCall(props: React.ComponentProps<typeof LiveAiProspectCall>) {
+  if (DEMO_UI) {
+    const sparring = SPARRING_PERSONAS.some((p) => p.id === props.personaId);
+    return (
+      <ScriptedCall
+        kind={sparring ? 'sparring' : 'dialer'}
+        personaId={sparring ? props.personaId : undefined}
+        prospectName={props.prospectName}
+        autoStart
+        onTurnsChange={(turns) => props.onTurnsChange?.(turns.map((t) => ({ role: t.role, content: t.content })))}
+      />
+    );
+  }
+  return <LiveAiProspectCall {...props} />;
+}
+
+function LiveAiProspectCall({
   personaId,
   voiceId,
   voiceSettings,

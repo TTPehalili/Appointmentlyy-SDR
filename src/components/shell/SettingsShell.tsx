@@ -11,6 +11,7 @@ import { can, type Permission } from '@/lib/permissions';
 import { findNavItem, type AdminNavGroup } from '@/lib/adminNav';
 import AdminControlCentre from '@/components/AdminControlCentre';
 import { Button, EmptyState, Skeleton, useToast } from '@/components/ui';
+import { DEMO_UI, isDemoHiddenPage } from '@/lib/demoDeployment';
 
 /** Nav groups filtered to what the current role may see (hidden, never disabled). */
 export function useVisibleGroups(groups: AdminNavGroup[]): AdminNavGroup[] {
@@ -19,7 +20,7 @@ export function useVisibleGroups(groups: AdminNavGroup[]): AdminNavGroup[] {
   // Owner-only sections (Agreements) hide while staff are viewing a client workspace.
   const inOwnerWorkspace = Boolean(identity?.isPlatformAdmin && identity.tenantCode === 'APPOINTMENTLYY');
   return groups
-    .map((g) => ({ ...g, items: g.items.filter((i) => can(role, i.permission) && (!i.ownerWorkspaceOnly || inOwnerWorkspace)) }))
+    .map((g) => ({ ...g, items: g.items.filter((i) => can(role, i.permission) && (!i.ownerWorkspaceOnly || inOwnerWorkspace) && !(DEMO_UI && isDemoHiddenPage(i.href))) }))
     .filter((g) => g.items.length > 0);
 }
 

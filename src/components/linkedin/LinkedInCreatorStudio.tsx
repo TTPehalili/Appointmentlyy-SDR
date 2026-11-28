@@ -56,7 +56,7 @@ import {
 } from '@/lib/linkedinStudio';
 import { LINKEDIN_COMMENT_PLAN, auditStudioPost, joinPostParts } from '@/lib/linkedinContentSystem';
 import { DEMO_CADENCE_LEADS, CadenceLeadRecord } from '@/lib/cadenceMaster';
-import { isDemoWorkspace } from '@/lib/demoMode';
+import { showBundledSamples } from '@/lib/demoMode';
 import { useDemoWorkspace } from '@/lib/useDemoWorkspace';
 import { useSession } from '@/lib/session';
 import UploadLeadsCsvModal from '@/components/cockpit/UploadLeadsCsvModal';
@@ -69,6 +69,7 @@ import {
   useCampaignMessage,
   type CampaignMessage
 } from '@/lib/campaignMessage';
+import { DemoSampleTag } from '@/demo/ui/DemoSampleTag';
 
 export default function LinkedInCreatorStudio() {
   const [activeTab, setActiveTab] = useState<'series' | 'viral' | 'dossier'>('series');
@@ -96,8 +97,8 @@ export default function LinkedInCreatorStudio() {
   const ideaBoxRef = useRef<HTMLTextAreaElement>(null);
 
   // Leads & CSV Intelligence State
-  const [leads, setLeads] = useState<CadenceLeadRecord[]>(() => (isDemoWorkspace() ? DEMO_CADENCE_LEADS : []));
-  const [csvSummary, setCsvSummary] = useState<CsvIntelligenceSummary>(() => summarizeCsvLeads(isDemoWorkspace() ? DEMO_CADENCE_LEADS : []));
+  const [leads, setLeads] = useState<CadenceLeadRecord[]>(() => (showBundledSamples() ? DEMO_CADENCE_LEADS : []));
+  const [csvSummary, setCsvSummary] = useState<CsvIntelligenceSummary>(() => summarizeCsvLeads(showBundledSamples() ? DEMO_CADENCE_LEADS : []));
   const [isCsvModalOpen, setIsCsvModalOpen] = useState(false);
   const [csvSearchTerm, setCsvSearchTerm] = useState('');
 
@@ -115,7 +116,7 @@ export default function LinkedInCreatorStudio() {
   const [isGeneratingSeries, setIsGeneratingSeries] = useState(false);
   // The sample series is the platform owner's: client workspaces start empty until they write one.
   const [seriesData, setSeriesData] = useState<LinkedInSeries | null>(() =>
-    isDemoWorkspace() ? getDeterministicLinkedInSeries(summarizeCsvLeads(DEMO_CADENCE_LEADS), 'contrarian-truth', 'broker-margin-continuity') : null
+    showBundledSamples() ? getDeterministicLinkedInSeries(summarizeCsvLeads(DEMO_CADENCE_LEADS), 'contrarian-truth', 'broker-margin-continuity') : null
   );
 
   // Active Episode Focus State (0 = Ep 1 Tuesday, 1 = Ep 2 Thursday, 2 = Ep 3 Friday)
@@ -132,25 +133,25 @@ export default function LinkedInCreatorStudio() {
   const activeFramework = LINKEDIN_FRAMEWORKS.find(f => f.id === selectedFrameworkId) || LINKEDIN_FRAMEWORKS[0];
 
   // Viral Post Comment State
-  const [viralPostInput, setViralPostInput] = useState<string>(() => !isDemoWorkspace() ? '' :
+  const [viralPostInput, setViralPostInput] = useState<string>(() => !showBundledSamples() ? '' :
     `Unpopular opinion: Cold outreach is dying. Buyers are overwhelmed with automated AI sequences and template spam. If your BDRs are still sending 100 emails and dials a day, you are burning your brand reputation for a 0.2% reply rate. In 2025, inbound content and peer referrals are the only channels that convert enterprise deals.`
   );
   const [selectedAngle, setSelectedAngle] = useState<string>('All');
   const [isGeneratingComments, setIsGeneratingComments] = useState(false);
   const [viralComments, setViralComments] = useState<ViralCommentDraft[]>(() =>
-    isDemoWorkspace() ? getDeterministicViralComments(viralPostInput) : []
+    showBundledSamples() ? getDeterministicViralComments(viralPostInput) : []
   );
 
   // Thread Conversation Accelerator State
-  const [authorReplyInput, setAuthorReplyInput] = useState<string>(() => !isDemoWorkspace() ? '' :
+  const [authorReplyInput, setAuthorReplyInput] = useState<string>(() => !showBundledSamples() ? '' :
     'Fair point, but in our experience enterprise buyers ignore cold outreach completely unless they already recognize the brand.'
   );
-  const [previousCommentInput, setPreviousCommentInput] = useState<string>(() => !isDemoWorkspace() ? '' :
+  const [previousCommentInput, setPreviousCommentInput] = useState<string>(() => !showBundledSamples() ? '' :
     'Interesting take, but in BPO operations we usually see the opposite. Activity numbers mean nothing if the list has already been fatigued by three other agencies. List exclusivity beats call volume every time.'
   );
   const [isGeneratingThreadReplies, setIsGeneratingThreadReplies] = useState(false);
   const [threadReplies, setThreadReplies] = useState<ThreadFollowUpDraft[]>(() =>
-    isDemoWorkspace() ? getDeterministicThreadFollowUps('Fair point, but in our experience enterprise buyers ignore cold outreach completely unless they already recognize the brand.') : []
+    showBundledSamples() ? getDeterministicThreadFollowUps('Fair point, but in our experience enterprise buyers ignore cold outreach completely unless they already recognize the brand.') : []
   );
 
   // Copy Feedback State
@@ -555,6 +556,7 @@ export default function LinkedInCreatorStudio() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               {/* Appointmentlyy workspace: five weekdays wrap onto a second row on a phone instead of overflowing. */}
               <div className={isDemo ? 'flex min-w-0 max-w-full items-center gap-2' : 'flex items-center gap-2'}>
+                <DemoSampleTag />
                 <span className="text-small text-fg-secondary">Episode</span>
                 <div className={isDemo ? 'inline-flex max-w-full flex-wrap rounded-md border border-line bg-subtle p-0.5' : 'inline-flex rounded-md border border-line bg-subtle p-0.5'}>
                   {posts.map((p, idx) => {
@@ -1138,6 +1140,7 @@ export default function LinkedInCreatorStudio() {
           </div>
 
           {/* Drafted comments */}
+          {viralComments.length > 0 && <DemoSampleTag />}
           <div className="grid grid-cols-1 gap-3 text-left md:grid-cols-2">
             {viralComments.map((draft) => (
               <div
@@ -1249,6 +1252,7 @@ export default function LinkedInCreatorStudio() {
               </Button>
             </div>
 
+            {threadReplies.length > 0 && <DemoSampleTag />}
             <div className="grid grid-cols-1 gap-3 pt-2 md:grid-cols-3">
               {threadReplies.map((r) => (
                 <div key={r.id} className="flex flex-col justify-between space-y-2 rounded-md border border-line bg-subtle p-3">

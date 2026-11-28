@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
     const info = await ensureDemoSeed();
     const data = readDemoContacts();
     return NextResponse.json(
-      { success: true, seedId: data?.seedId ?? info.seedId, contacts: data?.contacts ?? [], folders: data?.folders ?? [] },
+      { success: true, seedId: data?.seedId ?? info.seedId, contacts: data?.contacts ?? [], folders: data?.folders ?? [], inbox: data?.inbox ?? [] },
       { headers: { 'Cache-Control': 'private, no-store' } },
     );
   }

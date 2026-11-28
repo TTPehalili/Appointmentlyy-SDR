@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useRef, Suspense, useCallback } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
+import { DEMO_UI } from '@/lib/demoDeployment';
 import { 
   PhoneOff, 
   Mic, 
@@ -1448,10 +1450,13 @@ function SparringRoomContent() {
   );
 }
 
+// Demo deployment: the scripted call (no AI, no voice service), loaded only in the demo.
+const DemoSparringRoom = dynamic(() => import('@/demo/ui/DemoSparringRoom'), { ssr: false });
+
 export default function SparringRoomPage() {
   return (
     <Suspense fallback={<div className="p-8 text-center text-small text-fg-secondary">Loading Sparring Arena...</div>}>
-      <SparringRoomContent />
+      {DEMO_UI ? <DemoSparringRoom /> : <SparringRoomContent />}
     </Suspense>
   );
 }

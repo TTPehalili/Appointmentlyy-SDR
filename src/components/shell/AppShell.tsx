@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import dynamic from 'next/dynamic';
 import { ToastProvider } from '@/components/ui';
 import { ShellProvider, useShell } from './ShellContext';
 import { Sidebar } from './Sidebar';
@@ -17,6 +18,10 @@ import { LeadHandoffSync } from '@/components/contacts/LeadHandoff';
 import { ProductTour } from '@/components/tour/ProductTour';
 import { ReportProblemProvider } from '@/components/support/ReportProblem';
 import { cn } from '@/lib/cn';
+import { DEMO_UI } from '@/lib/demoDeployment';
+
+// Demo deployment only (loaded on demand): the demo bar with the Rep / Manager switch and Reset.
+const DemoBar = dynamic(() => import('@/demo/ui/DemoBar').then((m) => m.DemoBar), { ssr: false });
 
 /**
  * App shell (redesign spec 4):
@@ -38,6 +43,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             Skip to main content
           </a>
+          {DEMO_UI && <DemoBar />}
           <ImpersonationBanner />
           <div className="flex min-h-0 flex-1">
             {/* URL-reading shell parts sit in Suspense so dynamic routes can still prerender (Cache Components). */}

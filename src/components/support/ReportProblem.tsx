@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CheckCircle2, ImagePlus, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { Button, Checkbox, Dialog, Field, InlineError, Select, Textarea, buttonClasses } from '@/components/ui';
+import { Button, Checkbox, Dialog, Field, InlineError, Select, Textarea, buttonClasses, useToast } from '@/components/ui';
 import { useServerAuth } from '@/lib/authClient';
 import { snapshotSupportContext } from '@/lib/supportCapture';
 import {
@@ -18,6 +18,7 @@ import {
   type SupportContext,
   type TicketUrgency,
 } from '@/lib/supportReport';
+import { DEMO_UI } from '@/lib/demoDeployment';
 
 /**
  * "Report a problem": one dialog for every user and role in every workspace, mounted once in the app shell. Open it
@@ -106,8 +107,13 @@ export function ReportProblemProvider({ children }: { children: React.ReactNode 
   // Nothing typed here survives the dialog closing, and nothing leaks to the next report.
   React.useLayoutEffect(() => () => reset(), [reset]);
 
+  const demoToast = useToast();
   const openReport = React.useCallback(
     (prefill: ReportPrefill = {}) => {
+      if (DEMO_UI) {
+        demoToast({ message: 'Demo: problem reports are turned off in the demo.' });
+        return;
+      }
       reset();
       const errorText = (prefill.errorText || '').replace(/\s+/g, ' ').trim().slice(0, SUPPORT_LIMITS.errorText);
       let c: SupportContext | null = null;
@@ -121,7 +127,7 @@ export function ReportProblemProvider({ children }: { children: React.ReactNode 
       if (errorText) setWhat(`I saw this error: "${c?.errorText || errorText}"\n`);
       setOpen(true);
     },
-    [reset],
+    [reset, demoToast],
   );
 
   const close = React.useCallback(() => {

@@ -78,6 +78,8 @@ import {
 } from '@/lib/scriptPacks';
 import { useTelephony } from '@/lib/telephony/useTelephony';
 import ColdEmailAssistant, { type AssistantAutoStart } from '@/components/email/ColdEmailAssistant';
+import { showBundledSamples } from '@/lib/demoMode';
+import { DEMO_UI } from '@/lib/demoDeployment';
 import type { AssistantCallContext } from '@/lib/coldEmailAssistant';
 import TemplatePicker from '@/components/outreach/TemplatePicker';
 import BookingHandoffDialog from '@/components/meetings/BookingHandoffDialog';
@@ -277,7 +279,8 @@ export default function BorisCallingCockpit({
       localStorage.setItem(DEMO_CALL_MODE_KEY, mode);
     } catch {}
   };
-  const simulatedCall = practiceMode || (isDemo && demoCallMode === 'ai');
+  // The demo deployment never dials: every call is the scripted AI demo call.
+  const simulatedCall = practiceMode || (isDemo && (DEMO_UI || demoCallMode === 'ai'));
   const repName = sessionRep || '';
   const adminClearance = isRoleAdmin(role);
 
@@ -320,7 +323,7 @@ export default function BorisCallingCockpit({
       const stored = getStoredContacts();
       if (stored && stored.length > 0) return stored;
     }
-    return isDemoWorkspace() ? DEMO_CADENCE_LEADS : [];
+    return showBundledSamples() ? DEMO_CADENCE_LEADS : [];
   });
   const walkPackId = activePack.id;
   const leadsQueue = useMemo(
@@ -340,7 +343,7 @@ export default function BorisCallingCockpit({
   }
 
   // Active Lead Object
-  const activeLead = practiceLead ?? (leadsQueue[currentLeadIndex] || (isDemo ? DEMO_CADENCE_LEADS[0] : EMPTY_LEAD));
+  const activeLead = practiceLead ?? (leadsQueue[currentLeadIndex] || (isDemo && !DEMO_UI ? DEMO_CADENCE_LEADS[0] : EMPTY_LEAD));
   const hasNoLeads = !practiceMode && !isDemo && leadsQueue.length === 0;
   // Empty queue (a new workspace, or before stored leads load): no next lead to point at.
   const nextLeadCandidate: { name?: string } | null =
@@ -604,6 +607,14 @@ export default function BorisCallingCockpit({
   useEffect(() => {
     setTenantCalendarLink(readTenantCalendarLink());
   }, [isDemo]);
+
+  // Demo deployment: the seeded sample contacts may reach this browser after the Dialer opened.
+  useEffect(() => {
+    if (!DEMO_UI || practiceMode) return;
+    return subscribeToContacts((contacts) => {
+      if (contacts.length) setLeadsQueue((cur) => (cur.length ? cur : contacts));
+    });
+  }, [practiceMode]);
 
   // 1. Load Stored Leads on Mount (practice calls use the persona lead instead)
   useEffect(() => {
@@ -1745,8 +1756,8 @@ export default function BorisCallingCockpit({
                   {([
                     { value: 'phone', label: 'Real phone', Icon: PhoneCall, on: 'bg-success-700 text-white shadow-sm' },
                     { value: 'ai', label: 'AI demo', Icon: Sparkles, on: 'bg-selected text-selected-fg shadow-sm' },
-                  ] as const).map(({ value, label, Icon, on }) => {
-                    const selected = demoCallMode === value;
+                  ] as const).filter((m) => !DEMO_UI || m.value === 'ai').map(({ value, label, Icon, on }) => {
+                    const selected = DEMO_UI ? value === 'ai' : demoCallMode === value;
                     return (
                       <button
                         key={value}

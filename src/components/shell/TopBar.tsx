@@ -9,6 +9,7 @@ import { useReportProblem } from '@/components/support/ReportProblem';
 import { useDemoWorkspace } from '@/lib/useDemoWorkspace';
 import { ChatButton } from '@/components/chat/ChatButton';
 import { useShell } from './ShellContext';
+import { DEMO_UI } from '@/lib/demoDeployment';
 
 /**
  * Slim top bar (56px): ⌘K search · Help menu (guides, Report a problem, My reports) · Team chat · Notifications · AI Copilot.
@@ -65,8 +66,7 @@ function HelpMenu() {
       label="Help"
       items={[
         { label: 'Report a problem', icon: <LifeBuoy />, onSelect: () => open() },
-        { label: 'My reports', icon: <ListChecks />, onSelect: () => router.push('/help#my-reports') },
-        'divider',
+        ...(DEMO_UI ? [] : [{ label: 'My reports', icon: <ListChecks />, onSelect: () => router.push('/help#my-reports') }, 'divider' as const]),
         { label: 'Help center', icon: <BookOpen />, onSelect: () => router.push('/help') },
       ]}
       trigger={(p) => (

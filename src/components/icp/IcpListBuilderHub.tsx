@@ -83,6 +83,7 @@ import { AssignToTeammateDialog, useCanAssignLeads } from '@/components/contacts
 import { Button, Badge, Dialog, Meter, PageHeader, buttonClasses } from '@/components/ui';
 import { isDemoWorkspace } from '@/lib/demoMode';
 import { useServerAuth } from '@/lib/authClient';
+import { DemoSampleTag } from '@/demo/ui/DemoSampleTag';
 
 const SENIORITY_OPTIONS = ['C-Suite', 'VP', 'Director', 'Owner', 'Partner', 'Manager'];
 
@@ -1676,7 +1677,7 @@ export default function IcpListBuilderHub() {
                           ? 'AI understood: '
                           : 'Keyword parser understood: '}
                       </span>
-                      <span data-testid="ai-interpretation">{aiInterpretation.text}</span>
+                      <span data-testid="ai-interpretation">{aiInterpretation.text}</span> <DemoSampleTag className="ml-1 align-middle" />
                     </div>
                     {aiInterpretation.notes.length > 0 && (
                       <ul className="space-y-0.5 text-caption text-ink-400 list-disc pl-4" data-testid="ai-notes">

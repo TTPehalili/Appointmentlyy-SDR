@@ -165,3 +165,21 @@ export function claimTenantStorage(email: string, tenantCode: string): boolean {
     return false;
   }
 }
+
+/**
+ * Demo deployment "Reset demo data": drop every workspace's data held in this browser (live slots and archives) so
+ * the next screens load the freshly seeded sample data. The sign-in itself is the server cookie and is untouched.
+ */
+export function wipeAllWorkspaceData() {
+  if (typeof window === 'undefined') return;
+  try {
+    clearLive();
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(ARCHIVE_PREFIX)) localStorage.removeItem(k);
+    }
+    localStorage.removeItem(STORAGE_OWNER_KEY);
+  } catch {
+    // storage unavailable: nothing to wipe
+  }
+}

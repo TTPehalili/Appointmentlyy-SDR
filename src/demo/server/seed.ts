@@ -17,7 +17,8 @@ import { getTenantStore, nowIso, type Member } from '@/lib/server/tenantStore';
 import { clearSessionMemo } from '@/lib/server/sessionMemo';
 import { chatChannelId } from '@/lib/server/chatStore';
 import { getMeetingPlanStore, type MeetingPlanSeed } from '@/lib/server/meetingPlanStore';
-import { demoLeadFinder, demoTeamChat, demoWorkspace, checkDemoContent } from '@/demo/content';
+import { demoInboxReplies, demoLeadFinder, demoTeamChat, demoWorkspace, checkDemoContent } from '@/demo/content';
+import { getConversationThreadKey, type EmailMessage } from '@/lib/emailStore';
 import type { LfCompany, LfContact, TeamMemberSeed, WorkspaceContent } from '@/demo/contentSchema';
 import type { ContactRecord, IcpFolder } from '@/lib/leadStore';
 import { demoPlanFor } from '@/demo/server/meetings';
@@ -192,6 +193,37 @@ function meetingSeed(contact: ContactRecord, company: LfCompany, booker: string,
   };
 }
 
+/** Inbox threads: our first email and the prospect's reply, one per inbox-replies.json item (a different contact each). */
+export function buildDemoInbox(contacts: ContactRecord[], ws: WorkspaceContent): EmailMessage[] {
+  const { rep } = demoIdentities(ws);
+  const people = demoTeam(ws);
+  const replies = demoInboxReplies();
+  const pool = contacts.filter((c) => c.status !== 'New Lead');
+  const out: EmailMessage[] = [];
+  replies.forEach((r, i) => {
+    const c = pool[i % Math.max(1, pool.length)] ?? contacts[i % Math.max(1, contacts.length)];
+    if (!c) return;
+    const sender = people.find((m) => m.name === c.assignedRep) ?? rep;
+    const from = `${sender.name} <${sender.email}>`;
+    const first = c.name.split(' ')[0];
+    const subject = `${c.company.split(' ')[0].toLowerCase()} admin hours`;
+    const sentAt = new Date(Date.now() - (i + 2) * 26 * 3600_000).toISOString();
+    const repliedAt = new Date(Date.now() - (i + 1) * 3 * 3600_000).toISOString();
+    const threadId = getConversationThreadKey({ direction: 'outbound', to: c.email, from, subject });
+    out.push({
+      id: `demo_mail_${i}_out`, threadId, direction: 'outbound', from, to: c.email, subject,
+      body: `Hi ${first},\n\nMost teams like ${c.company} lose hours every week to admin and follow ups. ${ws.company.name} builds small offshore teams that take that work on, trained on your process.\n\nWould it be a bad idea to compare notes for fifteen minutes?\n\nBest,\n${sender.name.split(' ')[0]}`,
+      timestamp: sentAt, status: 'replied', leadId: c.id, leadName: c.name, leadCompany: c.company, leadTitle: c.title, provider: 'resend_sandbox', read: true,
+    });
+    out.push({
+      id: `demo_mail_${i}_in`, threadId, direction: 'inbound', from: `${c.name} <${c.email}>`, to: from, subject: `Re: ${subject}`,
+      body: r.incoming.replace(/^(Hi|Hello|Hey) [A-Z][a-zA-Z'-]+,/, `$1 ${sender.name.split(' ')[0]},`),
+      timestamp: repliedAt, status: 'delivered', leadId: c.id, leadName: c.name, leadCompany: c.company, leadTitle: c.title, provider: 'resend_sandbox', read: i > 1,
+    });
+  });
+  return out.sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+}
+
 function writeJson(dir: string, name: string, data: unknown) {
   const file = path.join(dir, name);
   const tmp = `${file}.${process.pid}.tmp`;
@@ -282,7 +314,7 @@ async function runSeed(): Promise<DemoSeedInfo> {
 
   const { contacts, folders } = buildDemoContacts(ws);
   const seedId = crypto.randomUUID();
-  writeJson(dir, CONTACTS_FILE, { seedId, contacts, folders });
+  writeJson(dir, CONTACTS_FILE, { seedId, contacts, folders, inbox: buildDemoInbox(contacts, ws) });
 
   const lf = demoLeadFinder();
   const companies = new Map(lf.companies.map((c) => [c.id, c]));
@@ -317,7 +349,7 @@ export async function resetDemoData(): Promise<DemoSeedInfo> {
 }
 
 /** The seeded contacts and folders (served to browsers by /api/demo/contacts). */
-export function readDemoContacts(): { seedId: string; contacts: ContactRecord[]; folders: IcpFolder[] } | null {
+export function readDemoContacts(): { seedId: string; contacts: ContactRecord[]; folders: IcpFolder[]; inbox?: EmailMessage[] } | null {
   try {
     return JSON.parse(fs.readFileSync(path.join(demoDataDir(), CONTACTS_FILE), 'utf8'));
   } catch {

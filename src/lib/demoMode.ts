@@ -54,6 +54,14 @@ export function isDemoWorkspace(): boolean {
   }
 }
 
+/**
+ * The bundled sample screens (Apex Global BPO, sample emails, sample LinkedIn posts...) for the platform owner's demo
+ * workspace. The demo deployment (DEMO_UI) never shows them: its samples come from src/demo/content via the server.
+ */
+export function showBundledSamples(): boolean {
+  return isDemoWorkspace() && !DEMO_UI;
+}
+
 /** Server-side check: anyone signed in to the APPOINTMENTLYY (demo) workspace. */
 export function isDemoSession(
   session: { isPlatformAdmin?: boolean; tenantCode?: string } | null | undefined,

@@ -10,6 +10,7 @@ import { ADMIN_NAV, PLATFORM_NAV } from '@/lib/adminNav';
 import { useShell } from './ShellContext';
 import { useVisibleNav } from './useVisibleNav';
 import { startTour } from '@/components/tour/tourStorage';
+import { DEMO_UI, isDemoHiddenPage } from '@/lib/demoDeployment';
 
 const TOOL_SHORTCUTS = [
   { id: 'icp', navId: 'lead-finder', label: 'ICP List Builder', href: '/lead-finder', keywords: 'lead finder prospects' },
@@ -54,7 +55,7 @@ export function ShellCommandPalette() {
       ...ADMIN_NAV.flatMap((g) => g.items.map((i) => ({ ...i, group: 'Admin' }))),
       ...PLATFORM_NAV.flatMap((g) => g.items.map((i) => ({ ...i, group: 'Platform Console' }))),
     ];
-    const admin: CommandItem[] = sections.filter((t) => can(role, t.permission)).map((t) => ({
+    const admin: CommandItem[] = sections.filter((t) => can(role, t.permission) && !(DEMO_UI && isDemoHiddenPage(t.href))).map((t) => ({
       id: `admin-${t.id}`,
       group: t.group,
       label: t.label,

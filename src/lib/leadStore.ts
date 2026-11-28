@@ -9,6 +9,18 @@
 
 import { getStoredSession, normalizeUserRole, canUserReassignLeads, formatRepNameFromEmail } from './session';
 import { isDemoWorkspace } from '@/lib/demoMode';
+import { DEMO_UI } from '@/lib/demoDeployment';
+
+/** Demo deployment: which server seed this browser's sample data came from (Reset changes it). */
+export const DEMO_SEED_ID_KEY = 'appy_demo_seed_id';
+/** Demo deployment: fired after the seeded sample data reached this browser (screens that read it once reload). */
+export const DEMO_SEEDED_EVENT = 'appy-demo-seeded';
+
+/** Demo deployment: make sure this browser has the seeded sample data (no-op elsewhere). */
+export function ensureDemoBrowserSeed(): void {
+  if (!DEMO_UI || typeof window === 'undefined') return;
+  getStoredContacts();
+}
 import { cleanDemoPlaybookKeys, cleanStoredDemoText } from '@/lib/demoTextCleanup';
 import { emitActivityEvent, emitContactsCreated, eventContact } from '@/lib/activityEvents';
 import { csvCell } from '@/lib/csv';
@@ -549,7 +561,7 @@ export function getStoredContacts(): ContactRecord[] {
     const raw = localStorage.getItem(CONTACTS_STORAGE_KEY);
     const parsed = raw ? JSON.parse(raw) : null;
     if (Array.isArray(parsed) && parsed.length > 0) {
-      if (isDemoWorkspace()) {
+      if (isDemoWorkspace() && !DEMO_UI) {
         cleanDemoPlaybookKeys();
         const cleaned = mergeMissingDemoSeeds(
           cleanStoredDemoText(CONTACTS_STORAGE_KEY, parsed, DEMO_INITIAL_DEFAULT_CONTACTS)
@@ -596,8 +608,31 @@ function loadDemoBulkContacts(): void {
   demoBulkRequested = true;
   fetch('/api/demo/contacts', { cache: 'no-store', credentials: 'same-origin' })
     .then((res) => (res.ok ? res.json() : null))
-    .then((data: { contacts?: ContactRecord[] } | null) => {
+    .then((data: { contacts?: ContactRecord[]; folders?: IcpFolder[]; seedId?: string; inbox?: unknown[] } | null) => {
       const bulk = Array.isArray(data?.contacts) ? data.contacts : [];
+      // Demo deployment: the seed's lists come with its contacts (and its id, so a reset is noticed).
+      if (DEMO_UI && data) {
+        try {
+          if (data.seedId) localStorage.setItem(DEMO_SEED_ID_KEY, data.seedId);
+          if (Array.isArray(data.folders) && data.folders.length) {
+            const have = (() => {
+              try {
+                const f = JSON.parse(localStorage.getItem(FOLDERS_STORAGE_KEY) || '[]');
+                return Array.isArray(f) ? f : [];
+              } catch {
+                return [];
+              }
+            })();
+            if (have.length === 0) saveStoredFolders(data.folders);
+          }
+          const inbox = localStorage.getItem('sdr_unified_inbox_emails');
+          if (Array.isArray(data.inbox) && data.inbox.length && (!inbox || inbox.trim() === '[]')) {
+            localStorage.setItem('sdr_unified_inbox_emails', JSON.stringify(data.inbox));
+          }
+        } catch {
+          // storage full or unavailable: contacts still load below
+        }
+      }
       // The workspace may have changed while the request was in flight.
       if (bulk.length === 0 || !isDemoWorkspace()) return;
       let current: ContactRecord[] = [];
@@ -610,6 +645,7 @@ function loadDemoBulkContacts(): void {
       const known = new Set(current.map((c) => c.id));
       // Fictional sample leads stay first (they're what demos open on); the bulk list follows.
       saveStoredContacts([...current, ...bulk.filter((c) => !known.has(c.id))]);
+      if (DEMO_UI) window.dispatchEvent(new Event(DEMO_SEEDED_EVENT));
     })
     .catch((err) => {
       demoBulkRequested = false;
@@ -652,7 +688,7 @@ export function getStoredFolders(): IcpFolder[] {
       return seed;
     }
     const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.length > 0 && isDemoWorkspace()) {
+    if (Array.isArray(parsed) && parsed.length > 0 && isDemoWorkspace() && !DEMO_UI) {
       return cleanStoredDemoText(FOLDERS_STORAGE_KEY, parsed, DEMO_INITIAL_DEFAULT_FOLDERS);
     }
     return Array.isArray(parsed) && parsed.length > 0 ? parsed : initialDefaultFolders();
@@ -1939,9 +1975,10 @@ export function subscribeToContacts(callback: (contacts: ContactRecord[]) => voi
 }
 
 // Sample data is for demo builds only: real workspaces start empty.
+// Demo deployment: no bundled samples; the seeded, fictional contacts and lists come from /api/demo/contacts.
 function initialDefaultFolders(): IcpFolder[] {
-  return isDemoWorkspace() ? DEMO_INITIAL_DEFAULT_FOLDERS : [];
+  return isDemoWorkspace() && !DEMO_UI ? DEMO_INITIAL_DEFAULT_FOLDERS : [];
 }
 function initialDefaultContacts(): ContactRecord[] {
-  return isDemoWorkspace() ? DEMO_INITIAL_DEFAULT_CONTACTS : [];
+  return isDemoWorkspace() && !DEMO_UI ? DEMO_INITIAL_DEFAULT_CONTACTS : [];
 }

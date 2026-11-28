@@ -19,6 +19,8 @@ import {
   isDemoPublicPath,
 } from '@/lib/demoDeployment';
 
+import { checkDemoWrite } from '@/demo/server/writeGuard';
+
 const NOINDEX = 'noindex, nofollow, noarchive';
 
 /**
@@ -53,7 +55,19 @@ function demoGate(request: NextRequest): NextResponse | null {
     url.search = '';
     return NextResponse.redirect(url);
   }
-  if (signedIn) return null;
+  if (signedIn) {
+    // Writes are capped (body size, rate, uploads, storage) so nobody can fill the demo's volume.
+    if (isApi && request.method !== 'GET' && request.method !== 'HEAD') {
+      const verdict = checkDemoWrite({
+        method: request.method,
+        pathname,
+        ip: (request.headers.get('x-forwarded-for') || 'local').split(',')[0].trim(),
+        contentLength: request.headers.get('content-length'),
+      });
+      if (!verdict.ok) return NextResponse.json({ success: false, error: verdict.error }, { status: verdict.status });
+    }
+    return null;
+  }
   if (isApi) return NextResponse.json({ success: false, error: 'Please enter the demo password.' }, { status: 401 });
   const url = request.nextUrl.clone();
   url.pathname = DEMO_GATE_PATH;

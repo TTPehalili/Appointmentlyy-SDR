@@ -1,4 +1,5 @@
 import { isDemoWorkspace } from '@/lib/demoMode';
+import { DEMO_UI } from '@/lib/demoDeployment';
 /**
  * Unified Email Store & Communications Engine
  * 
@@ -209,7 +210,7 @@ export function getStoredEmails(): EmailMessage[] {
     // Demo workspace: an empty inbox (e.g. saved by a build that didn't seed it) gets the samples.
     if (raw === null || (raw.trim() === '[]' && isDemoWorkspace())) {
       const seed = initialSeedEmails();
-      if (isDemoWorkspace()) localStorage.setItem('sdr_unified_inbox_emails', JSON.stringify(seed));
+      if (isDemoWorkspace() && !DEMO_UI) localStorage.setItem('sdr_unified_inbox_emails', JSON.stringify(seed));
       return seed;
     }
     const parsed = JSON.parse(raw);
@@ -380,5 +381,6 @@ export function resetToInitialSeeds(): EmailMessage[] {
 
 // Sample data is for demo builds only: real workspaces start empty.
 function initialSeedEmails(): EmailMessage[] {
-  return isDemoWorkspace() ? DEMO_INITIAL_SEED_EMAILS : [];
+  // Demo deployment: the seeded threads arrive with the sample contacts (/api/demo/contacts), not from the bundle.
+  return isDemoWorkspace() && !DEMO_UI ? DEMO_INITIAL_SEED_EMAILS : [];
 }

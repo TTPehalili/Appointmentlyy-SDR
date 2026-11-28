@@ -50,9 +50,12 @@ import {
 } from '@/lib/emailStore';
 import { useSession } from '@/lib/session';
 import { useDemoWorkspace } from '@/lib/useDemoWorkspace';
+import { DEMO_UI } from '@/lib/demoDeployment';
+import { DEMO_SEEDED_EVENT } from '@/lib/leadStore';
 import { useServerAuth } from '@/lib/authClient';
 import { ReportThisProblem } from '@/components/support/ReportProblem';
 import type { InboxReplyAction, InboxReplyMove, InboxReplyTone } from '@/lib/inboxReply';
+import { DemoSampleTag } from '@/demo/ui/DemoSampleTag';
 
 type CopilotRun = { action: InboxReplyAction; tone?: InboxReplyTone };
 
@@ -166,6 +169,16 @@ export default function UnifiedEmailInbox() {
     setEmails(loaded);
     if (loaded.length > 0 && !selectedThreadId) {
       setSelectedThreadId(getConversationThreadKey(loaded[0]));
+    }
+    // Demo deployment: no mailbox to sync; the seeded threads may still be on their way to this browser.
+    if (DEMO_UI) {
+      const onSeeded = () => {
+        const fresh = getStoredEmails();
+        setEmails(fresh);
+        if (fresh.length > 0) setSelectedThreadId((cur) => cur || getConversationThreadKey(fresh[0]));
+      };
+      window.addEventListener(DEMO_SEEDED_EVENT, onSeeded);
+      return () => window.removeEventListener(DEMO_SEEDED_EVENT, onSeeded);
     }
     handleSyncInbound();
     const interval = setInterval(handleSyncInbound, 12000);
@@ -794,6 +807,7 @@ export default function UnifiedEmailInbox() {
 
                         {(undo || note) && (
                           <div className="ml-auto flex items-center gap-2">
+                            {note && <DemoSampleTag />}
                             {note && (note.fallback || note.move) && (
                               <span className="text-caption text-fg-tertiary">
                                 {note.fallback

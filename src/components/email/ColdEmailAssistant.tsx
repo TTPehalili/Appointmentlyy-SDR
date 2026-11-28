@@ -38,6 +38,7 @@ import {
   type AssistantTemplateMeta,
 } from '@/lib/coldEmailAssistant';
 import { fillEmptyCampaignFields, saveCampaignMessage, useCampaignMessage, postText } from '@/lib/campaignMessage';
+import { DemoSampleTag } from '@/demo/ui/DemoSampleTag';
 
 const REQUEST_TIMEOUT_MS = 60000;
 
@@ -657,7 +658,7 @@ export default function ColdEmailAssistant({
                 <p className="text-small text-fg">{it.text}</p>
                 <div className="space-y-2 rounded-md border border-line bg-surface p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-caption text-fg-tertiary">
-                    <span>{it.frameworkName}</span>
+                    <span className="inline-flex items-center gap-1.5">{it.frameworkName}<DemoSampleTag /></span>
                     <span className={cn('tabular-nums', it.wordCount >= ASSISTANT_WORD_LIMIT ? 'text-danger-fg' : 'text-success-fg')}>
                       {it.wordCount} words{it.trimmed ? ', trimmed to fit' : ''}
                     </span>
@@ -717,7 +718,7 @@ export default function ColdEmailAssistant({
             const state = saved[it.id];
             return (
               <div key={it.id} className="space-y-2">
-                <p className="text-small text-fg">{it.text}</p>
+                <p className="text-small text-fg">{it.text} <DemoSampleTag className="ml-1 align-middle" /></p>
                 {it.campaignName && (
                   <p className="text-caption text-fg-tertiary">
                     Campaign: <span className="font-medium text-fg-secondary">{it.campaignName}</span>

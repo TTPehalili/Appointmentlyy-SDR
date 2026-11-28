@@ -22,6 +22,11 @@ import {
 } from 'lucide-react';
 import { Button, EmptyState, Input, PageHeader, Select, StatusDot, Tooltip, buttonClasses } from '@/components/ui';
 import { useDemoWorkspace } from '@/lib/useDemoWorkspace';
+import dynamic from 'next/dynamic';
+import { DEMO_UI } from '@/lib/demoDeployment';
+
+// Demo deployment only: the scripted listen-in (loaded on demand).
+const DemoScriptedCall = dynamic(() => import('@/demo/ui/ScriptedCall').then((m) => m.ScriptedCall), { ssr: false });
 import { ElevenLabsAttribution } from '@/components/voice/ElevenLabsAttribution';
 import { ELEVENLABS_MODELS, elevenLabsModelLabel, isRetryableVoiceError, voiceErrorMessage } from '@/lib/elevenlabs/voiceEngine';
 import { useSession } from '@/lib/session';
@@ -720,6 +725,8 @@ export default function LiveMonitoringCenter() {
     audioElementRef.current.play().catch(() => {});
 
     setActiveListeningSession(session);
+    // Demo deployment: the docked panel plays the scripted call instead (no voice service).
+    if (DEMO_UI) return;
     setIsAudioPlaying(true);
     playTurn(session, 0);
   };
@@ -1171,8 +1178,30 @@ export default function LiveMonitoringCenter() {
         </div>
       </div>
 
+      {/* Demo deployment: listen in on the scripted call (pre-recorded buyer, scripted rep). */}
+      {DEMO_UI && activeListeningSession && (
+        <div className="space-y-3 rounded-xl border border-line bg-surface p-3 sm:p-4" data-testid="demo-listen-panel">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-small text-fg-secondary">Listening on <span className="font-mono text-fg">{activeListeningSession.line}</span></p>
+              <h2 className="truncate text-h3 text-fg">{activeListeningSession.repName} with {activeListeningSession.personaName}</h2>
+            </div>
+            <Button variant="secondary" size="lg" className="min-h-11 shrink-0" onClick={handleDisconnect}>
+              Stop listening
+            </Button>
+          </div>
+          <DemoScriptedCall
+            key={`${activeListeningSession.id}-${activeListeningSession.countryAccent}`}
+            kind="dialer"
+            mode="listen"
+            accent={activeListeningSession.countryAccent}
+            prospectName={activeListeningSession.personaName}
+          />
+        </div>
+      )}
+
       {/* Docked supervisor audio player and whisper console (dark focus surface) */}
-      {activeListeningSession && (
+      {!DEMO_UI && activeListeningSession && (
         <div className="rounded-xl bg-ink-950 p-6 text-ink-50 shadow-lg space-y-5 animate-in fade-in slide-in-from-bottom-4 duration-200">
           {/* Player header */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-ink-800 pb-4">

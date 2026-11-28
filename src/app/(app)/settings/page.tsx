@@ -7,6 +7,7 @@ import { AgentLinkSettings } from '@/components/telephony/AgentLinkSettings';
 import { PasswordSettings } from '@/components/account/PasswordSettings';
 import { DEMO_LOGIN } from '@/lib/demoMode';
 import { startTour } from '@/components/tour/tourStorage';
+import { DEMO_UI } from '@/lib/demoDeployment';
 
 const MODES: { value: ColorMode; label: string; icon: React.ReactNode }[] = [
   { value: 'light', label: 'Light', icon: <Sun className="size-4" aria-hidden /> },
@@ -28,7 +29,7 @@ export default function SettingsPage() {
     <div className="w-full max-w-[880px] px-4 py-6 md:px-8">
       <PageHeader title="Settings" description="Your sign-in and personal preferences." />
       <div className="flex flex-col divide-y divide-line border-t border-line">
-        {!DEMO_LOGIN && (
+        {!DEMO_LOGIN && !DEMO_UI && (
           <SettingsSection
             title="Password"
             description="Sign in with a password, or with a link we email you. If you forget it, use “Forgot password?” on the sign-in page."
@@ -60,12 +61,14 @@ export default function SettingsPage() {
             </p>
           </div>
         </SettingsSection>
-        <SettingsSection
-          title="Phone system"
-          description="Dial through your company's VICIdial from the Dialer."
-        >
-          <AgentLinkSettings />
-        </SettingsSection>
+        {!DEMO_UI && (
+          <SettingsSection
+            title="Phone system"
+            description="Dial through your company's VICIdial from the Dialer."
+          >
+            <AgentLinkSettings />
+          </SettingsSection>
+        )}
         <SettingsSection
           title="Product tour"
           description="A one-minute look at where everything lives. Handy if you’re new or want a refresher."
