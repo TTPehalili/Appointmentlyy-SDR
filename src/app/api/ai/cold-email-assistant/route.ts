@@ -797,7 +797,7 @@ async function demoAssistant(r: AssistantRequest): Promise<AssistantResponse> {
     return { stage: 'plan', message: 'Here is the plan:', plan, framework: { id: plan.frameworkId, name: plan.frameworkName }, source: 'fallback' };
   }
   if (r.stage === 'linkedin') {
-    const { text } = pickLinkedIn('posts', { topic: free, tone: wanted.tone }, fill);
+    const { text } = pickLinkedIn('posts', { topic: free, pillar: free, audience: free, industry: wanted.industry, tone: wanted.tone }, fill);
     const parts = splitPost(text);
     const post: AssistantLinkedInPost = { ...parts, hashtags: [], wordCount: words(text) };
     return { stage: 'linkedin', message: 'Here is a demo sample post that tells the same story.', framework: fw(f), post, source: 'fallback' };

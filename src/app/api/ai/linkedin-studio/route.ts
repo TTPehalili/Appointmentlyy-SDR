@@ -32,7 +32,7 @@ import {
 import { isLocalTestServer } from '@/lib/server/agreements/mail';
 import { isDemoMode, liveKey } from '@/lib/demoDeployment';
 import { demoChokepoint } from '@/lib/server/demoGuard';
-import { pickLinkedIn, pickLinkedInMany, splitPost, words } from '@/demo/server/writers';
+import { industryIn, pickLinkedIn, pickLinkedInMany, splitPost, words } from '@/demo/server/writers';
 
 interface LinkedInStudioPayload {
   action: 'generate_series' | 'generate_viral_comment' | 'generate_thread_reply';
@@ -299,7 +299,8 @@ function demoLinkedInStudio(payload: LinkedInStudioPayload, senderName: string):
     });
   }
   const summary: CsvIntelligenceSummary = payload.csvSummary || summarizeCsvLeads(payload.leads);
-  const picks = pickLinkedInMany('posts', { topic: payload.customTopicInstruction || undefined }, fill, 5);
+  const topic = payload.customTopicInstruction || undefined;
+  const picks = pickLinkedInMany('posts', { topic, pillar: topic, audience: topic, industry: industryIn(topic) }, fill, 5);
   const posts: LinkedInPost[] = picks.map((p, i) => {
     const parts = splitPost(p.text);
     const wordCount = words(p.text);

@@ -10,6 +10,7 @@ import {
 import { isDemoMode, liveKey } from '@/lib/demoDeployment';
 import { demoChokepoint } from '@/lib/server/demoGuard';
 import { industryIn, phoneOpener, pickColdEmail, pickLinkedInMany, toneIn } from '@/demo/server/writers';
+import { personaOf } from '@/demo/match';
 
 interface OutboundWriterPayload {
   channel: OutboundChannel;
@@ -93,7 +94,7 @@ export async function POST(req: NextRequest) {
         body = p.body;
       } else if (channel === 'LinkedIn') {
         const kind = /connect|invite|request/i.test(touchType) || touchType === 'Outreach' ? 'connectionNotes' : 'dms';
-        const many = pickLinkedInMany(kind, { stage: stepOf > 1 ? 'follow-up' : 'first', reason: customPromptInstruction || 'same industry' }, fill, 3);
+        const many = pickLinkedInMany(kind, { stage: stepOf > 1 ? 'follow-up' : 'first', reason: customPromptInstruction || 'same industry', persona: personaOf(lead.title), context: customPromptInstruction || lead.department }, fill, 3);
         body = many[0].text;
         alternativeHooks = many.slice(1).map((m) => m.text);
       } else {

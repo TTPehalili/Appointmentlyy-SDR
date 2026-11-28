@@ -79,6 +79,7 @@ import {
   StatTile,
   StatusDot,
 } from '@/components/ui';
+import { DEMO_UI } from '@/lib/demoDeployment';
 
 /* Brand table styling (matches DataTable). */
 const TH_ROW = 'h-9 bg-subtle';
@@ -135,7 +136,7 @@ export type AdminControlSection = 'jobradar' | 'tenants' | 'dispositions' | 'byo
 export default function AdminControlCentre({ section }: { section: AdminControlSection }) {
   const { role, isAdmin, updateSession } = useSession();
   // Sample roster, leads, QA reviews and audit events are for the demo workspace only.
-  const isDemo = useDemoWorkspace();
+  const isDemo = useDemoWorkspace() && !DEMO_UI;
   // Which section to show is now chosen by the Admin / Platform Console sub-nav (redesign Phase 3).
   const activeTab = section;
 

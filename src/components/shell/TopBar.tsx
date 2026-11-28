@@ -89,7 +89,7 @@ function Notifications() {
   const [seen, setSeen] = React.useState(false);
   const ref = React.useRef<HTMLDivElement>(null);
   const isDemo = useDemoWorkspace();
-  const notifications = isDemo ? DEMO_NOTIFICATIONS : [];
+  const notifications = isDemo && !DEMO_UI ? DEMO_NOTIFICATIONS : [];
 
   React.useEffect(() => {
     if (!open) return;
