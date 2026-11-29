@@ -1,102 +1,64 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireApiSession } from '@/lib/server/apiSession';
-import { getServiceSupabase } from '@/lib/supabase';
-import { certificateMetadataOf, type CertificateMetadata } from '@/lib/certificateRenderer';
-import { CERT_PASS_MARK, DEFAULT_CERT_CAMPAIGN, DEFAULT_CERT_TRACK } from '@/lib/certificates';
-import { buildCertificate, getCertificateStore, toPublicCertificate } from '@/lib/server/certificateStore';
-import { displayNameFor } from '@/lib/server/tenancy';
+import { apiError, requireApiSession } from '@/lib/server/apiSession';
+import { getTenantStore } from '@/lib/server/tenantStore';
 import { limitPerUser } from '@/lib/server/userRateLimit';
 
+const SUBMITTED_MESSAGE = 'Submitted for review. Your manager issues certificates.';
+
+/**
+ * POST /api/certification/attempt { rep_response, boris_objection }   (any signed-in member, 10 per day)
+ *
+ * There is no server-side grading yet, so an attempt can never pass itself or create a certificate: it is
+ * recorded for the rep's managers (workspace audit log, "certification.submit") and answered "submitted for
+ * review". Certificates are issued by a supervisor or above (POST /api/certificate/generate, Admin ›
+ * Certification). A score sent by the browser is refused, never used.
+ */
 export async function POST(req: NextRequest) {
   const auth = await requireApiSession(req);
   if (auth instanceof NextResponse) return auth;
   const limited = limitPerUser('certification.attempt', auth, { maxRequests: 10, windowMs: 24 * 60 * 60_000 });
   if (limited) return limited;
+  let body: Record<string, unknown>;
   try {
-    const body = await req.json();
-    // An attempt is always the signed-in rep's own: the rep comes from the session, never the body.
-    const member = auth.identity.member && auth.identity.member.tenantCode === auth.tenantCode ? auth.identity.member : null;
-    const repId: string = member?.id || '00000000-0000-0000-0000-000000000000';
-    const repName: string = member ? displayNameFor(auth.email, member.name, auth.name) : auth.name || displayNameFor(auth.email);
-    const campaignId: string = body.campaignId || '00000000-0000-0000-0000-000000000001';
-    const score: number = Number(body.score || 88);
-    if (!Number.isFinite(score) || score < 0 || score > 100) {
-      return NextResponse.json({ success: false, error: 'Score must be from 0 to 100.' }, { status: 400 });
-    }
-    const notes: string = body.notes || 'Completed live Boris certification simulation';
-
-    const supabase = getServiceSupabase();
-
-    // 1. Fetch previous attempts count
-    let attemptNumber = 1;
-    try {
-      const { data: attempts } = await supabase
-        .from('certification_attempts')
-        .select('id, attempt_number')
-        .eq('rep_id', repId)
-        .eq('campaign_id', campaignId);
-
-      if (attempts && attempts.length > 0) {
-        attemptNumber = attempts.length + 1;
-      }
-    } catch {}
-
-    const passed = score >= CERT_PASS_MARK;
-    const readiness = passed ? 'Readiness for Live Floor' : 'Needs Remediation';
-
-    // 2. Insert attempt record
-    try {
-      await supabase.from('certification_attempts').insert({
-        rep_id: repId,
-        campaign_id: campaignId,
-        attempt_number: attemptNumber,
-        score,
-        passed,
-        notes: `${notes} - Evaluation: ${readiness}`
-      });
-    } catch {}
-
-    // 3. If passed, issue a certificate and record it (the link shows this record). Not stored = no certificate.
-    let certificateData: CertificateMetadata | null = null;
-    let certificateError: string | undefined;
-    if (passed) {
-      const record = buildCertificate({
-        tenantCode: auth.tenantCode,
-        repMemberId: member?.id ?? null,
-        repName,
-        campaignName: DEFAULT_CERT_CAMPAIGN,
-        trackName: DEFAULT_CERT_TRACK,
-        score,
-        issuedByEmail: auth.email,
-        issuedByName: '',
-        source: 'attempt',
-      });
-      try {
-        await getCertificateStore().insert(record);
-        certificateData = certificateMetadataOf(toPublicCertificate(record));
-      } catch (err) {
-        console.error('[Certification Attempt API] certificate not stored:', (err as Error).message);
-        certificateError = 'You passed, but your certificate could not be saved. Please try again later.';
-      }
-    }
-
-    return NextResponse.json({
-      success: true,
-      attemptNumber,
-      score,
-      passed,
-      readiness,
-      minAttemptsRequired: 3,
-      maxAttemptsAllowed: 5,
-      certificate: certificateData,
-      ...(certificateError ? { certificateError } : {})
-    });
-
-  } catch (error: any) {
-    console.error('[Certification Attempt API] Error logging attempt:', error);
-    return NextResponse.json(
-      { error: error.message || 'Failed to process certification attempt' },
-      { status: 500 }
-    );
+    const parsed: unknown = await req.json();
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('not an object');
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return apiError(400, 'Send your answer as JSON.');
   }
+  if ('score' in body || 'passed' in body) return apiError(400, 'Scores are set by your manager.');
+  const answer = typeof body.rep_response === 'string' ? body.rep_response.trim() : '';
+  if (!answer) return apiError(400, 'Write your answer first.');
+
+  // An attempt is always the signed-in person's own, in the session's workspace.
+  const store = getTenantStore();
+  let attemptNumber = 1;
+  try {
+    const earlier = await store.listAudit({ tenantCode: auth.tenantCode, limit: 200 });
+    attemptNumber = earlier.filter((e) => e.action === 'certification.submit' && e.actorEmail === auth.email).length + 1;
+    await store.addAudit({
+      actorEmail: auth.email,
+      tenantCode: auth.tenantCode,
+      action: 'certification.submit',
+      target: auth.email,
+      detail: { attemptNumber, answerLength: Math.min(answer.length, 100_000) },
+    });
+  } catch (err) {
+    console.error('[Certification Attempt API] not recorded:', (err as Error).message);
+    return apiError(503, 'Your answer could not be submitted right now. Please try again later.');
+  }
+
+  return NextResponse.json(
+    {
+      success: true,
+      status: 'submitted',
+      attemptNumber,
+      score: null,
+      passed: false,
+      readiness: 'Submitted for review',
+      message: SUBMITTED_MESSAGE,
+      certificate: null,
+    },
+    { headers: { 'Cache-Control': 'no-store' } },
+  );
 }

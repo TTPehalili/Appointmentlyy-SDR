@@ -1,43 +1,34 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
   Award,
   Info,
   Sparkles,
-  ArrowRight,
   Send,
-  Trophy
 } from 'lucide-react';
-import { Badge, Button, Card, PageHeader, Textarea, Tooltip, buttonClasses } from '@/components/ui';
+import { Badge, Button, Card, PageHeader, Textarea, Tooltip } from '@/components/ui';
 import { useSession } from '@/lib/session';
 import { CERT_PASS_MARK } from '@/lib/certificates';
 
 export default function CertificationGatePage() {
-  const router = useRouter();
   const { repName: sessionRep } = useSession();
   // The signed-in rep (the server records the attempt under the session's own name anyway).
   const repName = sessionRep || '';
-  // Attempts made on this page (from the server's replies); there is no stored history to show yet.
-  const [attempts, setAttempts] = useState<Array<{ number: number; score: number; passed: boolean; date: string }>>([]);
-  const [isSimulating, setIsSimulating] = useState(false);
-  const [currentScore, setCurrentScore] = useState<number | null>(null);
-  const [evaluationFeedback, setEvaluationFeedback] = useState<string | null>(null);
+  // Answers submitted on this page (from the server's replies); there is no stored history to show yet.
+  const [attempts, setAttempts] = useState<Array<{ number: number }>>([]);
+  // What the server said about the last submission, or why it could not be sent.
+  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [isEvaluating, setIsEvaluating] = useState(false);
-  const [certificateId, setCertificateId] = useState<string | null>(null);
 
   const [repResponse, setRepResponse] = useState('');
-  const [borisPrompt, setBorisPrompt] = useState(
-    'I see your cold call, but we are under strict executive orders to cut 20% of outsourced spend this quarter. Why should I not hang up immediately?'
-  );
+  const borisPrompt =
+    'I see your cold call, but we are under strict executive orders to cut 20% of outsourced spend this quarter. Why should I not hang up immediately?';
 
-  const attemptCount = attempts.length;
   const maxAttemptsPerDay = 10;
-  const minRequired = 3;
 
-  const handleSimulateCall = async () => {
+  // There is no automatic grading yet: an answer is submitted for review, and a manager issues certificates.
+  const handleSubmit = async () => {
     if (!repResponse.trim()) return;
     setIsEvaluating(true);
 
@@ -52,29 +43,13 @@ export default function CertificationGatePage() {
         })
       });
 
-      const data = await res.json();
-      if (!res.ok || typeof data.score !== 'number') throw new Error(data.error || 'not graded');
-      const score: number = data.score;
-      const passed = data.passed === true;
-
-      setCurrentScore(score);
-      setEvaluationFeedback(data.certificateError ?? data.feedback ?? 'Excellent use of ARM methodology to de-escalate buyer spend pushback.');
-
-      const newAttempts = [...attempts, {
-        number: attempts.length + 1,
-        score,
-        passed,
-        date: `Attempt ${attempts.length + 1} - ${passed ? 'PASSED' : 'Remediate'}`
-      }];
-      setAttempts(newAttempts);
-
-      // The link opens the certificate the server issued and recorded; no record, no link.
-      if (passed && typeof data.certificate?.certificateId === 'string') {
-        setCertificateId(data.certificate.certificateId);
-      }
-    } catch {
-      setCurrentScore(null);
-      setEvaluationFeedback('Your answer could not be graded. Please try again.');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.status !== 'submitted') throw new Error(data.error || 'not submitted');
+      setAttempts((prev) => [...prev, { number: prev.length + 1 }]);
+      setResult({ ok: true, message: data.message || 'Submitted for review. Your manager issues certificates.' });
+    } catch (e) {
+      const msg = e instanceof Error && e.message && e.message !== 'not submitted' ? e.message : 'Your answer could not be submitted. Please try again.';
+      setResult({ ok: false, message: msg });
     } finally {
       setIsEvaluating(false);
     }
@@ -89,19 +64,7 @@ export default function CertificationGatePage() {
           <PageHeader
             className="pb-0"
             title="Certification"
-            description={`Score ${CERT_PASS_MARK}% or more to earn your certificate.`}
-            secondaryActions={
-              certificateId ? (
-                <Link
-                  href={`/certificate/${certificateId}`}
-                  className={buttonClasses('primary', 'md')}
-                >
-                  <Trophy aria-hidden />
-                  <span>View certificate</span>
-                  <ArrowRight aria-hidden />
-                </Link>
-              ) : undefined
-            }
+            description={`Answer the scenario and submit it for review. Your manager issues your certificate when you reach ${CERT_PASS_MARK}%.`}
           />
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -137,12 +100,7 @@ export default function CertificationGatePage() {
                     {attempts.map((att, idx) => (
                       <li key={idx} className="flex items-center justify-between py-2 text-body">
                         <span className="text-fg">Attempt {att.number}</span>
-                        <span className="flex items-center gap-2">
-                          <span className="tabular-nums text-fg-secondary">{att.score}%</span>
-                          <Badge tone={att.score >= CERT_PASS_MARK ? 'success' : 'danger'}>
-                            {att.score >= CERT_PASS_MARK ? 'Passed' : 'Needs work'}
-                          </Badge>
-                        </span>
+                        <Badge tone="neutral">Submitted for review</Badge>
                       </li>
                     ))}
                   </ul>
@@ -205,34 +163,27 @@ export default function CertificationGatePage() {
 
                   <Button
                     variant="brand"
-                    onClick={handleSimulateCall}
+                    onClick={handleSubmit}
                     disabled={isEvaluating || !repResponse.trim()}
                     loading={isEvaluating}
                     icon={<Send aria-hidden />}
                   >
-                    {isEvaluating ? 'Grading your answer...' : 'Submit for grading'}
+                    {isEvaluating ? 'Submitting...' : 'Submit for review'}
                   </Button>
                 </div>
 
-                {/* Score result */}
-                {currentScore !== null && (
-                  <div className="rounded-lg border border-line bg-subtle p-4 space-y-2">
+                {/* Result: submitted for a manager's review (no automatic score) */}
+                {result?.ok && (
+                  <div data-testid="cert-submitted" className="rounded-lg border border-line bg-subtle p-4 space-y-1">
                     <div className="flex items-center justify-between gap-3">
-                      <span className="text-body-strong text-fg">Your score</span>
-                      <span className="flex items-center gap-2">
-                        <span className="text-h2 tabular-nums text-fg">{currentScore}%</span>
-                        <Badge tone={currentScore >= CERT_PASS_MARK ? 'success' : 'danger'}>
-                          {currentScore >= CERT_PASS_MARK ? 'Certification passed' : 'Needs another attempt'}
-                        </Badge>
-                      </span>
+                      <span className="text-body-strong text-fg">Answer submitted</span>
+                      <Badge tone="neutral">Submitted for review</Badge>
                     </div>
-                    <p className="text-body text-fg-secondary">
-                      {evaluationFeedback}
-                    </p>
+                    <p className="text-body text-fg-secondary">{result.message}</p>
                   </div>
                 )}
-                {currentScore === null && evaluationFeedback && (
-                  <p role="alert" className="text-small text-danger-fg">{evaluationFeedback}</p>
+                {result && !result.ok && (
+                  <p role="alert" className="text-small text-danger-fg">{result.message}</p>
                 )}
               </Card>
             </div>

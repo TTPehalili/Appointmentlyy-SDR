@@ -6,7 +6,6 @@ import { buildCertificate, getCertificateStore, toPublicCertificate } from '@/li
 import { displayNameFor } from '@/lib/server/tenancy';
 import { getTenantStore } from '@/lib/server/tenantStore';
 import { limitPerUser } from '@/lib/server/userRateLimit';
-import { demoRouteBlocked } from '@/demo/server/http';
 
 /** A finite number, or a plain numeric string ("87", "87.5"), from 0 to 100; anything else is null. */
 function parseScore(v: unknown): number | null {
@@ -19,12 +18,12 @@ function parseScore(v: unknown): number | null {
 
 /**
  * POST /api/certificate/generate { repId?, score }   (Supervisor+, 60 per person per hour)
+ * Works in the demo too: the demo writes to its own file store (Supabase is refused there), nothing leaves the
+ * machine, and "Reset demo data" removes the records.
  * Issues a certificate to a member of the signed-in workspace (defaults to the signer) and records it, so
  * /certificate/<id> shows exactly this record. Nothing is returned unless the record was stored.
  */
 export async function POST(req: NextRequest) {
-  const demoOff = demoRouteBlocked('certificate.generate', 404);
-  if (demoOff) return demoOff;
   const auth = await requireApiSession(req, 'Supervisor', 'Only supervisors and above can issue certificates.');
   if (auth instanceof NextResponse) return auth;
   const limited = limitPerUser('certificate.generate', auth, { maxRequests: 60, windowMs: 60 * 60_000 });

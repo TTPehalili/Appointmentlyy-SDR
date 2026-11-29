@@ -90,7 +90,6 @@ export const DEMO_HIDDEN_API_PREFIXES = [
   '/api/tenant/profile/draft',
   '/api/frameworks/parse',
   '/api/leads/import-csv',
-  '/api/certificate/generate',
   '/api/ai/invoice-text',
   '/api/ai/workflow-assistant',
 ];

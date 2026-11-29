@@ -3,8 +3,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Award } from 'lucide-react';
-import { buttonClasses, EmptyState, InlineError, PageHeader, SearchInput, Skeleton } from '@/components/ui';
+import { Button, buttonClasses, EmptyState, InlineError, PageHeader, SearchInput, Skeleton } from '@/components/ui';
+import { IssueCertificateDialog } from '@/components/admin/IssueCertificateDialog';
 import { apiJson } from '@/lib/authClient';
+import { useSession } from '@/lib/session';
+import { parseRole, ROLE_RANK } from '@/lib/roles';
 import { CERT_PASS_MARK, formatIssueDate, type CertificateListRow } from '@/lib/certificates';
 
 /** Admin › Certification: the certificates issued in this workspace (GET /api/certificates), never sample reps. */
@@ -12,6 +15,16 @@ export default function AdminRepsPage() {
   const [rows, setRows] = useState<CertificateListRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [issueOpen, setIssueOpen] = useState(false);
+  const { role } = useSession();
+  // The issue API checks the rank again on the server; this only decides whether to show the button.
+  const parsedRole = parseRole(role);
+  const canIssue = parsedRole ? ROLE_RANK[parsedRole] >= ROLE_RANK.Supervisor : false;
+  const issueButton = canIssue ? (
+    <Button variant="brand" onClick={() => setIssueOpen(true)} icon={<Award aria-hidden />}>
+      Issue certificate
+    </Button>
+  ) : undefined;
 
   const load = useCallback(async () => {
     const res = await apiJson<{ certificates: CertificateListRow[] }>('/api/certificates');
@@ -37,7 +50,9 @@ export default function AdminRepsPage() {
         title="Certification"
         count={rows ? reps.length : undefined}
         description="Certificates issued in this workspace. Each one opens its own certificate page."
+        primaryAction={issueButton}
       />
+      <IssueCertificateDialog open={issueOpen} onClose={() => setIssueOpen(false)} onIssued={load} />
 
       <div className="flex flex-col gap-4">
         {error ? (
@@ -49,11 +64,17 @@ export default function AdminRepsPage() {
             <EmptyState
               icon={<Award />}
               title="No certificates yet"
-              description="When a rep passes certification, their certificate appears here."
+              description="Reps submit their answers in Certification. Issue a certificate when a rep is ready, and it appears here."
               action={
-                <Link href="/certification" className={buttonClasses('secondary', 'sm')}>
-                  Open certification
-                </Link>
+                canIssue ? (
+                  <Button variant="secondary" size="sm" onClick={() => setIssueOpen(true)}>
+                    Issue certificate
+                  </Button>
+                ) : (
+                  <Link href="/certification" className={buttonClasses('secondary', 'sm')}>
+                    Open certification
+                  </Link>
+                )
               }
             />
           </div>
