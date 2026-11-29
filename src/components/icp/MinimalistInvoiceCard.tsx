@@ -77,7 +77,7 @@ export default function MinimalistInvoiceCard({
             alt="Appointmentlyy"
             className="h-7 w-auto object-contain mb-1.5"
           />
-          <div className="text-small text-ink-400">emil@appointmentlyy.com</div>
+          <div className="text-small text-ink-400">admin@appointmentlyy.com</div>
         </div>
         <div className="text-right">
           <div className="text-caption text-ink-400">

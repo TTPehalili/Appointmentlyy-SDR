@@ -332,10 +332,10 @@ export default function QuotaTopUpModal({
                 <div className="text-small text-fg-secondary">
                   Need a custom enterprise volume? Email{' '}
                   <a
-                    href="mailto:emil@appointmentlyy.com"
+                    href="mailto:admin@appointmentlyy.com"
                     className="focus-ring rounded-sm font-medium text-fg underline underline-offset-2 decoration-line-strong"
                   >
-                    emil@appointmentlyy.com
+                    admin@appointmentlyy.com
                   </a>
                 </div>
                 <div className="flex items-center gap-2">

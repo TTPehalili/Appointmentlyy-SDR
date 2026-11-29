@@ -29,7 +29,7 @@ export const DEFAULT_REFUND_POLICY =
 
 export const DEFAULT_PAYMENT_INSTRUCTIONS = 'Transfer via Wise using the link below.';
 
-export const DEFAULT_INQUIRIES_EMAIL = 'support@appointmentlyy.com';
+export const DEFAULT_INQUIRIES_EMAIL = 'admin@appointmentlyy.com';
 
 /** Built-in text for a new invoice (and for client self-serve top-ups, which cannot set their own). */
 export const DEFAULT_INVOICE_TEXT: InvoiceTextBlocks = {
