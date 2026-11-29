@@ -10,14 +10,17 @@ import {
 } from 'lucide-react';
 import { Button, buttonClasses } from '@/components/ui';
 import { CertificateMetadata } from '@/lib/certificateRenderer';
+import { useSession } from '@/lib/session';
 
 function CertificateContent() {
   const params = useParams();
   const certId = (params?.certId as string) || 'CERT-BORIS-2026-X981F';
+  // The certified rep is the signed-in person, never a sample name.
+  const { repName: sessionRep } = useSession();
 
   const [certData, setCertData] = useState<CertificateMetadata>({
     certificateId: certId,
-    repName: 'Emil Halili',
+    repName: '',
     campaignName: 'Enterprise Outbound BDR Mastery',
     trackName: 'ARM (Acknowledge, Respond, Move) Objection Interception Framework',
     score: 92,
@@ -81,7 +84,7 @@ function CertificateContent() {
         {/* Candidate name */}
         <div className="text-center my-6 relative z-10">
           <h2 className="text-[40px] leading-[48px] font-semibold tracking-tight text-fg">
-            {certData.repName}
+            {sessionRep || certData.repName || 'Certified rep'}
           </h2>
           <div className="mx-auto mt-4 h-0.5 w-24 rounded-full bg-brand-500" aria-hidden />
           <p className="text-body text-fg-secondary mt-6 max-w-2xl mx-auto">

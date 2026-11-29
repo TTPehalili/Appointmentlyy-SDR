@@ -80,6 +80,7 @@ import { useTelephony } from '@/lib/telephony/useTelephony';
 import ColdEmailAssistant, { type AssistantAutoStart } from '@/components/email/ColdEmailAssistant';
 import { showBundledSamples } from '@/lib/demoMode';
 import { DEMO_UI } from '@/lib/demoDeployment';
+import { useEmailSender } from '@/lib/useEmailSender';
 import type { AssistantCallContext } from '@/lib/coldEmailAssistant';
 import TemplatePicker from '@/components/outreach/TemplatePicker';
 import BookingHandoffDialog from '@/components/meetings/BookingHandoffDialog';
@@ -282,6 +283,8 @@ export default function BorisCallingCockpit({
   // The demo deployment never dials: every call is the scripted AI demo call.
   const simulatedCall = practiceMode || (isDemo && (DEMO_UI || demoCallMode === 'ai'));
   const repName = sessionRep || '';
+  // Who the follow-up email goes out as: decided by the server (GET /api/auth/me), shown in the dialog.
+  const followUpSender = useEmailSender();
   const adminClearance = isRoleAdmin(role);
 
   // Tab State for Right Column: 'notes' | 'footprint' | 'callbacks'
@@ -1538,8 +1541,8 @@ export default function BorisCallingCockpit({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          // No `from`: the server decides the sender (sendingPolicy.ts); the dialog shows it (useEmailSender).
           to: directEmail,
-          from: `${repName} <${DEMO_UI ? session.email : 'emil@appointmentlyy.com'}>`,
           subject: quickEmailSubject,
           body: quickEmailBody,
           prospectName: customerName,
@@ -3236,6 +3239,13 @@ export default function BorisCallingCockpit({
                   setQuickEmailBody(body);
                 }}
               />
+
+              {followUpSender.from && (
+                <p data-testid="followup-sender" className="break-words text-small text-fg-secondary">
+                  From <span className="break-all font-mono">{followUpSender.from}</span>
+                  {followUpSender.sendsAs && <span> (on their behalf)</span>}
+                </p>
+              )}
 
               <div>
                 <label className="mb-1.5 block text-caption text-fg-secondary">

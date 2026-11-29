@@ -1233,7 +1233,7 @@ export function recordContactTouch(
     type: touch.type,
     title: touch.title,
     summary: touch.summary,
-    repName: touch.repName || 'Emil Halili',
+    repName: touch.repName || 'Rep',
     disposition: touch.disposition,
     ...(touch.activityKey ? { activityKey: touch.activityKey } : {})
   };

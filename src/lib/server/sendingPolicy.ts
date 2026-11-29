@@ -15,6 +15,7 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { getServerSession, type ServerSession } from '@/lib/server/session';
 import { isDemoSession } from '@/lib/demoMode';
+import { isDemoMode } from '@/lib/demoDeployment';
 import { getResendFromEmail, getResendInboundEmail } from '@/lib/resendConfig';
 import { activeDelegation, auditDelegatedSend, type ActiveDelegation } from '@/lib/server/emailDelegation';
 
@@ -98,6 +99,25 @@ export async function senderFor(session: ServerSession): Promise<{ sender: Serve
 export async function sendsAsFor(session: ServerSession): Promise<{ name: string; address: string } | null> {
   const { sender, onBehalf } = await senderFor(session);
   return onBehalf ? { name: sender.name, address: sender.address } : null;
+}
+
+/**
+ * Who this person's email is shown as coming from in the Inbox, Cold Email and Dialer (GET
+ * /api/auth/me). Server-decided, by the same rules as the send, for EVERY signed-in person:
+ * - an owner's email delegate: the owner (the same value as sendsAsFor);
+ * - a workspace that may send (the owner workspace): exactly serverSender's name and address;
+ * - a client workspace (sending paused until its own mailbox is connected) and the demo
+ *   deployment (nothing is ever sent): the person's own name and address. Nothing goes out under
+ *   the platform's configured sender for them, so it is never shown to them either.
+ */
+export async function emailSenderFor(session: ServerSession): Promise<{ name: string; address: string }> {
+  const { sender, onBehalf } = await senderFor(session);
+  if (onBehalf) return { name: sender.name, address: sender.address };
+  if (isDemoMode() || !isDemoSession(session)) {
+    const address = (session.email || '').trim().toLowerCase();
+    return { name: cleanDisplayName(session.name || '') || address, address };
+  }
+  return { name: sender.name, address: sender.address };
 }
 
 /**

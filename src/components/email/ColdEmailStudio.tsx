@@ -53,8 +53,7 @@ import MergeFieldGaps, { unfilledMergeFields } from '@/components/outreach/Merge
 import { useSession } from '@/lib/session';
 import { showBundledSamples } from '@/lib/demoMode';
 import { useDemoWorkspace } from '@/lib/useDemoWorkspace';
-import { useServerAuth } from '@/lib/authClient';
-import { DEMO_UI } from '@/lib/demoDeployment';
+import { useEmailSender } from '@/lib/useEmailSender';
 
 // B2B spam trigger words list
 const COMMON_SPAM_WORDS = [
@@ -69,20 +68,13 @@ export default function ColdEmailStudio() {
   const isDemo = useDemoWorkspace();
   const [demoAtMount] = useState<boolean>(() => showBundledSamples());
 
-  // Dynamic verified sender from session
-  // Demo workspace sends from the platform's verified domain. Client workspaces show the rep's own
-  // name and address (their sending is paused until their email is connected in Admin › Integrations).
-  // An owner's email delegate sends as the owner: the server decides (GET /api/auth/me), this only shows it.
-  const sendsAs = useServerAuth().identity?.sendsAs ?? null;
-  const senderDisplayName = sendsAs?.name || session?.repName || (isDemo ? 'Emil Halili' : 'You');
-  const senderEmailRaw = session?.email || (isDemo ? 'emil@appointmentlyy.com' : '');
-  const verifiedSenderEmail = sendsAs
-    ? sendsAs.address
-    : !isDemo || DEMO_UI
-    ? senderEmailRaw
-    : senderEmailRaw.toLowerCase().endsWith('@appointmentlyy.com')
-      ? senderEmailRaw
-      : 'emil@appointmentlyy.com';
+  // The sender the server really uses (GET /api/auth/me): the owner workspace's verified sender, or a
+  // client workspace member's own name and address (their sending is paused until their email is
+  // connected in Admin › Integrations). An owner's email delegate sends as the owner; this only shows it.
+  const emailSender = useEmailSender();
+  const sendsAs = emailSender.sendsAs;
+  const senderDisplayName = emailSender.name || 'You';
+  const verifiedSenderEmail = emailSender.address;
   const senderFrom = verifiedSenderEmail ? `${senderDisplayName} <${verifiedSenderEmail}>` : senderDisplayName;
 
   // Recipient / Prospect Free-Hand Inputs
@@ -326,8 +318,8 @@ export default function ColdEmailStudio() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          // No `from`: the server decides the sender (sendingPolicy.ts) and returns it on the stored copy.
           to: prospectEmail.trim(),
-          from: senderFrom,
           subject: activeSubject,
           body: bodyToSend,
           leadName: effectiveName,
@@ -343,7 +335,7 @@ export default function ColdEmailStudio() {
           saveEmailToStore(data.email);
         }
         setSendButtonState('sent');
-        setDirectSendStatus(`Dispatched from ${senderFrom} to ${prospectEmail.trim()}`);
+        setDirectSendStatus(`Dispatched from ${data.email?.from || senderFrom} to ${prospectEmail.trim()}`);
       } else {
         const errData = await res.json().catch(() => ({}));
         const errMsg = errData.error || `Send failed (${res.status} ${res.statusText})`;

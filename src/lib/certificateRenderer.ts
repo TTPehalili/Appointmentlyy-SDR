@@ -48,7 +48,7 @@ export class CertificateRenderer {
 
     return {
       certificateId: certId,
-      repName: repName || 'Emil Halili',
+      repName: repName || 'Certified rep',
       campaignName,
       trackName: 'ARM (Acknowledge, Respond, Move) Conversational Objection Interception',
       score,

@@ -343,7 +343,7 @@ export default function ScriptViewer({
               <p>Noticed {lead.company} is currently running {lead.techStack} with {lead.currentBpo}. Typically, demand generation leaders in your space mention that {lead.painPoint} holds back outbound pipeline quotas.</p>
               <p>We built AI Boris to feed SDRs live objection talk tracks during live calls with zero hesitation.</p>
               <p>Would you be open to a 10-minute diagnostic session next Tuesday or Wednesday?</p>
-              <p>Best,<br />{session?.repName || 'Emil Halili'}</p>
+              <p>Best,<br />{session?.repName || 'Your name'}</p>
             </div>
           </div>
         )}

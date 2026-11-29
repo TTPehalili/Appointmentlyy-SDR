@@ -53,7 +53,7 @@ import { useSession } from '@/lib/session';
 import { useDemoWorkspace } from '@/lib/useDemoWorkspace';
 import { DEMO_UI } from '@/lib/demoDeployment';
 import { DEMO_SEEDED_EVENT } from '@/lib/leadStore';
-import { useServerAuth } from '@/lib/authClient';
+import { useEmailSender } from '@/lib/useEmailSender';
 import { ReportThisProblem } from '@/components/support/ReportProblem';
 import type { InboxReplyAction, InboxReplyMove, InboxReplyTone } from '@/lib/inboxReply';
 import { DemoSampleTag } from '@/demo/ui/DemoSampleTag';
@@ -76,17 +76,9 @@ export default function UnifiedEmailInbox() {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeFilter, setActiveFilter] = useState<'all' | 'inbound' | 'outbound' | 'unread'>('all');
   
-  // Dynamic sender based on authenticated session
-  // An owner's email delegate sends as the owner: the server decides (GET /api/auth/me), this only shows it.
-  const sendsAs = useServerAuth().identity?.sendsAs ?? null;
-  const senderDisplayName = sendsAs?.name || session?.repName || 'Emil Halili';
-  const senderEmailRaw = session?.email || 'emil@appointmentlyy.com';
-  const verifiedSenderEmail = sendsAs
-    ? sendsAs.address
-    : DEMO_UI || senderEmailRaw.toLowerCase().endsWith('@appointmentlyy.com')
-    ? senderEmailRaw
-    : 'emil@appointmentlyy.com';
-  const senderFrom = `${senderDisplayName} <${verifiedSenderEmail}>`;
+  // The sender the server really uses (GET /api/auth/me): never the platform owner's mailbox for a
+  // client workspace. An owner's email delegate sends as the owner; this only shows it.
+  const { sendsAs, address: verifiedSenderEmail, from: senderFrom } = useEmailSender();
 
   // Compose / Reply State
   const [replyText, setReplyText] = useState<string>('');
@@ -253,8 +245,8 @@ export default function UnifiedEmailInbox() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          // No `from`: the server decides the sender (sendingPolicy.ts) and returns it on the stored copy.
           to: targetTo,
-          from: senderFrom,
           subject: activeThreadLead.subject.startsWith('Re:') ? activeThreadLead.subject : `Re: ${activeThreadLead.subject}`,
           body: replyText.trim(),
           leadName: activeThreadLead.leadName,
@@ -351,7 +343,8 @@ export default function UnifiedEmailInbox() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           from: fromAddress,
-          to: 'emil@appointmentlyy.com',
+          // The reply was sent to this person's own sender address (the server fills it in if empty).
+          to: verifiedSenderEmail || undefined,
           subject: activeThreadLead.subject.startsWith('Re:') ? activeThreadLead.subject : `Re: ${activeThreadLead.subject}`,
           body: textToIngest.trim(),
           leadName: leadName,

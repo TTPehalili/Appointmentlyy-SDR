@@ -11,6 +11,7 @@ import { refuseSuppressedEmail } from '@/lib/server/suppressionApi';
 import { RESEND_UNREACHABLE_MESSAGE, describeResendFailure, readResendFailure, resendRefusedMessage } from '@/lib/server/resendFailure';
 import { isDemoMode } from '@/lib/demoDeployment';
 import { demoChokepoint } from '@/lib/server/demoGuard';
+import { isDemoSession } from '@/lib/demoMode';
 
 type ResendAttachment = { filename: string; content: string };
 
@@ -161,7 +162,8 @@ export async function POST(req: NextRequest) {
     let finalLeadCompany = leadCompany;
     let finalLeadTitle = leadTitle;
 
-    if (cleanTo.includes('callview.ai')) {
+    // The owner workspace's own sample prospect (its founder's other company). Never in a client workspace.
+    if (isDemoSession(gate.session) && cleanTo.includes('callview.ai')) {
       if (finalLeadName === 'Julian Vance' || finalLeadName === 'Prospect') {
         finalLeadName = 'Emil Halili';
       }

@@ -189,7 +189,7 @@ export default function TicketDeskHub({ perspective }: { perspective?: 'admin' |
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           status: newStatus,
-          updatedBy: repName || 'Emil Halili',
+          updatedBy: repName || email || '',
         }),
       });
       if (res.ok) {
@@ -210,7 +210,7 @@ export default function TicketDeskHub({ perspective }: { perspective?: 'admin' |
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           priority: newPriority,
-          updatedBy: repName || 'Emil Halili',
+          updatedBy: repName || email || '',
         }),
       });
       if (res.ok) {

@@ -33,6 +33,8 @@ export interface ServerIdentity {
   logoUrl?: string | null;
   /** Set only for an owner's email delegate: the name and address their email goes out under. */
   sendsAs?: { name: string; address: string } | null;
+  /** Everyone: the name and address their email is shown as coming from, decided by the server like the send. */
+  sender?: { name: string; address: string } | null;
 }
 
 export interface WorkspaceOption {

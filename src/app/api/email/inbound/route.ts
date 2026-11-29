@@ -13,8 +13,13 @@ import {
   webhookSecret,
 } from '@/lib/server/webhookSignatures';
 import { demoRouteBlocked } from '@/demo/server/http';
+import { isDemoSession } from '@/lib/demoMode';
+import { emailSenderFor } from '@/lib/server/sendingPolicy';
 
 const INBOUND_STORE_FILE = path.join(process.cwd(), '.inbound_emails.json');
+
+/** A stored reply in the owner's shared mailbox: untagged (provider-synced) or tagged with the platform workspace. */
+const ownerMailbox = (tenantCode?: string) => !tenantCode || tenantCode === PLATFORM_TENANT_CODE;
 
 function readStoredInboundEmails(): any[] {
   try {
@@ -168,7 +173,8 @@ export async function GET(req: NextRequest) {
       let updatedLeadName = m.leadName;
       let updatedLeadCompany = m.leadCompany;
       const cleanFrom = extractCleanEmailAddress(m.from);
-      if (cleanFrom.includes('callview.ai')) {
+      // The owner mailbox's own sample prospect: untagged (provider-synced) or platform replies only, never a client's.
+      if (ownerMailbox(m.tenantCode) && cleanFrom.includes('callview.ai')) {
         if (!updatedLeadName || updatedLeadName === 'emil' || updatedLeadName === 'Prospect') {
           updatedLeadName = 'Emil Halili';
         }
@@ -280,9 +286,14 @@ export async function POST(req: NextRequest) {
     }
 
     // Standard webhook extraction (supporting Resend, SendGrid, or custom relay)
-    const from = payload.from || payload.sender || payload.headers?.from || 'emil@callview.ai';
-    const to = payload.to || payload.recipient || 'emil@appointmentlyy.com';
-    const subject = payload.subject || 'Re: apex lead burn';
+    // The owner mailbox's sample defaults apply only to the platform's shared inbound mailbox (the
+    // webhook, no session) and the owner workspace. A client workspace member's reply never gets the
+    // owner's address or sample prospect: it was sent to their own sender address.
+    const ownerDefaults = !session || isDemoSession(session);
+    const from = payload.from || payload.sender || payload.headers?.from || (ownerDefaults ? 'emil@callview.ai' : '');
+    if (!from) return NextResponse.json({ error: 'Missing the reply sender (from).' }, { status: 400 });
+    const to = payload.to || payload.recipient || (session && !ownerDefaults ? (await emailSenderFor(session)).address : 'emil@appointmentlyy.com');
+    const subject = payload.subject || (ownerDefaults ? 'Re: apex lead burn' : 'Re: (no subject)');
     const body = payload.body || payload.text || payload.plain_text || payload.html || 'Thank you for reaching out.';
     
     // Extract lead name from "Name <email>" format if present
@@ -292,7 +303,7 @@ export async function POST(req: NextRequest) {
     const companyDomain = from.includes('@') ? from.split('@')[1].split('.')[0] : 'Prospect Company';
     let leadCompany = payload.leadCompany || (companyDomain.charAt(0).toUpperCase() + companyDomain.slice(1));
 
-    if (cleanFrom.includes('callview.ai')) {
+    if (ownerDefaults && cleanFrom.includes('callview.ai')) {
       leadName = 'Emil Halili';
       leadCompany = 'Callview AI';
     } else if (leadName.length > 0) {

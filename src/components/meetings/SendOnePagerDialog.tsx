@@ -9,11 +9,9 @@ import TemplatePicker from '@/components/outreach/TemplatePicker';
 import MergeFieldGaps, { unfilledMergeFields } from '@/components/outreach/MergeFieldGaps';
 import { recordContactTouch } from '@/lib/leadStore';
 import { useSession } from '@/lib/session';
-import { useDemoWorkspace } from '@/lib/useDemoWorkspace';
 import type { MeetingPlan } from '@/lib/meetingPlan';
 import { onePagerFileName } from '@/lib/onePagerRender';
 import { formatMeetingAt, meetingPlansApi } from './meetingPlanClient';
-import { DEMO_UI } from '@/lib/demoDeployment';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -54,15 +52,7 @@ export default function SendOnePagerDialog({
   onSent: (plan: MeetingPlan) => void;
   onDownloadPdf: () => Promise<void> | void;
 }) {
-  const { session, repName, tenantName } = useSession();
-  const isDemo = useDemoWorkspace();
-  // Demo workspace mail goes out through the platform's verified domain; anything else is rejected.
-  const ownEmail = session?.email || '';
-  const senderEmail = !isDemo || DEMO_UI
-    ? ownEmail || 'emil@appointmentlyy.com'
-    : ownEmail.toLowerCase().endsWith('@appointmentlyy.com')
-      ? ownEmail
-      : 'emil@appointmentlyy.com';
+  const { repName, tenantName } = useSession();
   const senderFirst = (repName || '').trim().split(/\s+/)[0] || repName || '';
   const [initial] = React.useState(() => starterDraft(plan, senderFirst));
   const [to, setTo] = React.useState(plan.lead.email || '');
@@ -119,8 +109,8 @@ export default function SendOnePagerDialog({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          // No `from`: the server decides the sender (sendingPolicy.ts).
           to: to.trim(),
-          from: `${repName} <${senderEmail}>`,
           subject: subject.trim(),
           body,
           prospectName: plan.lead.name,

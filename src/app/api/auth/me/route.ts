@@ -4,7 +4,7 @@ import { listWorkspacesFor } from '@/lib/server/tenancy';
 import { getTenantStore } from '@/lib/server/tenantStore';
 import { tenantLogoMeta } from '@/lib/server/tenantLogos';
 import { logoSrc } from '@/lib/tenantLogo';
-import { sendsAsFor } from '@/lib/server/sendingPolicy';
+import { emailSenderFor, sendsAsFor } from '@/lib/server/sendingPolicy';
 import { isDemoMode } from '@/lib/demoDeployment';
 
 /**
@@ -33,9 +33,12 @@ export async function GET(req: NextRequest) {
   const hasPassword = Boolean(cred) || isDemoMode();
   // An owner's email delegate: whose name and address their email goes out under (null for everyone else).
   const sendsAs = await sendsAsFor(session).catch(() => null);
+  // Everyone: the name and address their email is shown as coming from (decided like the send; never
+  // the platform's own mailbox for a client workspace). If it can't be decided, their own identity.
+  const sender = await emailSenderFor(session).catch(() => ({ name: session.name || session.email, address: session.email }));
   return NextResponse.json(
     // logoUrl: the current workspace's logo for the shell's workspace tile (null = its initials).
-    { success: true, identity: { ...publicIdentity(session.identity), logoUrl: logo ? logoSrc(logo.version) : null, sendsAs }, workspaces, hasPassword, sendsAs },
+    { success: true, identity: { ...publicIdentity(session.identity), logoUrl: logo ? logoSrc(logo.version) : null, sendsAs, sender }, workspaces, hasPassword, sendsAs, sender },
     { headers: { 'Cache-Control': 'no-store' } },
   );
 }

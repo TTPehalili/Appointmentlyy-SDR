@@ -17,7 +17,8 @@ import { useSession } from '@/lib/session';
 export default function CertificationGatePage() {
   const router = useRouter();
   const { repName: sessionRep } = useSession();
-  const [repName, setRepName] = useState(sessionRep || 'Emil Halili');
+  // The signed-in rep (the server records the attempt under the session's own name anyway).
+  const repName = sessionRep || '';
   const [attempts, setAttempts] = useState<Array<{ number: number; score: number; passed: boolean; date: string }>>([
     { number: 1, score: 76, passed: false, date: 'Attempt 1 - Needs Remediation' },
     { number: 2, score: 81, passed: false, date: 'Attempt 2 - Needs Remediation' }

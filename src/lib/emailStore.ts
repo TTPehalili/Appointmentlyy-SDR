@@ -217,14 +217,17 @@ export function getStoredEmails(): EmailMessage[] {
     if (!Array.isArray(parsed)) return initialSeedEmails();
 
     let hasChanges = false;
+    // The legacy sample-name migration and the callview.ai sample prospect belong to the owner's
+    // demo workspace only: a client workspace's emails are never renamed to the owner.
+    const ownerSamples = isDemoWorkspace();
     const migrated = parsed.map((m: EmailMessage) => {
       let updatedFrom = m.from;
       let updatedTo = m.to;
-      if (m.from && (m.from.includes('Emil Vance') || m.from.includes('Alex Mercer'))) {
+      if (ownerSamples && m.from && (m.from.includes('Emil Vance') || m.from.includes('Alex Mercer'))) {
         updatedFrom = m.from.replace('Emil Vance', 'Emil Halili').replace('Alex Mercer', 'Emil Halili');
         hasChanges = true;
       }
-      if (m.to && (m.to.includes('Emil Vance') || m.to.includes('Alex Mercer'))) {
+      if (ownerSamples && m.to && (m.to.includes('Emil Vance') || m.to.includes('Alex Mercer'))) {
         updatedTo = m.to.replace('Emil Vance', 'Emil Halili').replace('Alex Mercer', 'Emil Halili');
         hasChanges = true;
       }
@@ -248,7 +251,7 @@ export function getStoredEmails(): EmailMessage[] {
 
       // Smart enrichment for callview.ai prospect
       const counterpart = getCounterpartEmail({ direction: m.direction, to: updatedTo, from: updatedFrom });
-      if (counterpart.includes('callview.ai')) {
+      if (ownerSamples && counterpart.includes('callview.ai')) {
         if (!updatedLeadName || updatedLeadName === 'emil' || updatedLeadName === 'Julian Vance' || updatedLeadName === 'Prospect') {
           updatedLeadName = 'Emil Halili';
           hasChanges = true;
@@ -294,7 +297,8 @@ export function saveEmailToStore(email: EmailMessage): EmailMessage[] {
     };
 
     const cleanCounterpart = getCounterpartEmail(enrichedEmail);
-    if (cleanCounterpart.includes('callview.ai')) {
+    // The owner's demo workspace sample prospect only (see getStoredEmails).
+    if (isDemoWorkspace() && cleanCounterpart.includes('callview.ai')) {
       if (!enrichedEmail.leadName || enrichedEmail.leadName === 'emil' || enrichedEmail.leadName === 'Julian Vance' || enrichedEmail.leadName === 'Prospect') {
         enrichedEmail.leadName = 'Emil Halili';
       }
