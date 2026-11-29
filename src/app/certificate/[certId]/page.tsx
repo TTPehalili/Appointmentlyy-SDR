@@ -30,8 +30,8 @@ function CertificateContent() {
       day: 'numeric'
     }),
     verificationHash: '84F7A9C2',
-    supervisorName: 'Emil H. (VP of Sales Enablement)',
-    directorName: 'Marcus Vance (Director of Operations)',
+    supervisorName: 'Appointmentlyy Certification',
+    directorName: '',
     endorsementNotes: 'Candidate achieved mastery score exceeding 85% across 5 multi-archetype stress trials.'
   });
 
@@ -124,13 +124,13 @@ function CertificateContent() {
 
         {/* Signatures and verification */}
         <div className="pt-6 border-t border-line grid grid-cols-3 items-end relative z-10">
-          {/* Supervisor signature */}
+          {/* Issuer (no personal signature) */}
           <div className="text-left">
-            <div className="italic text-h3 text-fg pb-1 border-b border-line-strong inline-block pr-6">
-              Emil Halili
+            <div className="text-h3 text-fg pb-1 border-b border-line-strong inline-block pr-6">
+              Appointmentlyy Certification
             </div>
             <span className="text-caption text-fg-tertiary block mt-1">
-              VP of Sales Enablement
+              Issued by
             </span>
           </div>
 
@@ -147,15 +147,8 @@ function CertificateContent() {
             </span>
           </div>
 
-          {/* Director signature */}
-          <div className="text-right">
-            <div className="italic text-h3 text-fg pb-1 border-b border-line-strong inline-block pl-6">
-              Marcus Vance
-            </div>
-            <span className="text-caption text-fg-tertiary block mt-1">
-              Director of Operations
-            </span>
-          </div>
+          {/* Keeps the seal centred */}
+          <div aria-hidden />
         </div>
       </div>
     </div>

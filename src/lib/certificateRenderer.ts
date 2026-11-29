@@ -41,7 +41,7 @@ export class CertificateRenderer {
     repName: string,
     campaignName = 'Enterprise Outbound SDR Mastery',
     score = 92,
-    supervisorName = 'Emil H. (VP of Sales Enablement)'
+    supervisorName = 'Appointmentlyy Certification'
   ): CertificateMetadata {
     const certId = this.generateVerificationId();
     const verificationHash = this.generateVerificationHash(repName, score, certId);
@@ -59,7 +59,7 @@ export class CertificateRenderer {
       }),
       verificationHash,
       supervisorName,
-      directorName: 'Marcus Vance (Director of Operations)',
+      directorName: '',
       endorsementNotes: 'Completed rigorous 5-stage sparring trials against advanced buyer archetypes with score exceeding 85% benchmark.'
     };
   }
