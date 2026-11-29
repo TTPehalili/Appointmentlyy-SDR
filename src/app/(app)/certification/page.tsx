@@ -154,7 +154,7 @@ export default function CertificationGatePage() {
                     variant="ghost"
                     size="sm"
                     onClick={() => {
-                      setRepResponse('Completely understand the mandate to cut 20% in outsourced spend. The reason demand gen teams run our copilot is that it doubles booked meetings on existing headcount rather than adding agency seats. If we could show you a 5-minute diagnostic of how this eliminates rep ramp latency next Tuesday, would that be worth a quick look?');
+                      setRepResponse('Completely understand the mandate to cut 20% in outsourced spend. The reason demand gen teams run our copilot is that it helps existing reps book more meetings instead of adding agency seats. If I showed you in 5 minutes how it shortens rep ramp-up, next Tuesday, would that be worth a quick look?');
                     }}
                     icon={<Sparkles aria-hidden />}
                   >

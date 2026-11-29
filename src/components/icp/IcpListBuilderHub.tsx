@@ -314,7 +314,7 @@ const TRAINING_MODULES: TrainingModuleItem[] = [
     duration: '60 sec read',
     title: 'Pinpointing Your ICP (Zero-Cost Market Sizing)',
     summary:
-      'Learn how to filter 690M+ decision-makers by Role, Seniority, Industry, and Geography without spending a single credit during exploration.',
+      'Learn how to filter decision-makers by Role, Seniority, Industry, and Geography without spending a single credit during exploration.',
     keyTakeaways: [
       'Market sizing & audience previews cost 0 credits—experiment with filters as much as you want.',
       'Use "1-Click Blueprints" at the top of Step 1 to auto-fill proven targeting combinations.',
