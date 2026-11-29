@@ -6,7 +6,7 @@
 export const SLOW_REQUEST_MS = 2000;
 
 /** Path prefixes whose next segment is a secret link token: always masked, whatever it looks like. */
-const TOKEN_PREFIXES = ['/s/', '/b/', '/api/sign/', '/api/board/', '/certificate/'];
+const TOKEN_PREFIXES = ['/s/', '/b/', '/api/sign/', '/api/board/', '/certificate/', '/api/certificates/verify/'];
 
 /**
  * Turn a pathname into a route pattern. Only short, lowercase, word-like segments (the fixed parts

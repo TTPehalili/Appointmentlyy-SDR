@@ -110,6 +110,8 @@ function isPublicApi(pathname: string, method: string): boolean {
   if (pathname === '/api/tickets/releases') return true;
   // Resend delivers inbound mail here.
   if (pathname === '/api/email/inbound' && method === 'POST') return true;
+  // The check behind the public /certificate/<id> page: read-only, rate-limited there.
+  if (pathname.startsWith('/api/certificates/verify/') && (method === 'GET' || method === 'HEAD')) return true;
   return false;
 }
 

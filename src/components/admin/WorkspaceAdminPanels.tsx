@@ -1,9 +1,8 @@
 'use client';
 
 /**
- * Admin panels for real (client) workspaces: they show the workspace's own people, activity and
- * audit trail, or a clean empty state. The demo workspace keeps its sample panels in
- * AdminControlCentre.
+ * Admin panels for every workspace, the platform's own included: they show the workspace's own
+ * people, activity and audit trail, or a clean empty state. Never sample people.
  */
 import * as React from 'react';
 import Link from 'next/link';

@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireApiSession } from '@/lib/server/apiSession';
 import { getServiceSupabase } from '@/lib/supabase';
-import { CertificateRenderer } from '@/lib/certificateRenderer';
+import { certificateMetadataOf, type CertificateMetadata } from '@/lib/certificateRenderer';
+import { CERT_PASS_MARK, DEFAULT_CERT_CAMPAIGN, DEFAULT_CERT_TRACK } from '@/lib/certificates';
+import { buildCertificate, getCertificateStore, toPublicCertificate } from '@/lib/server/certificateStore';
+import { displayNameFor } from '@/lib/server/tenancy';
 
 export async function POST(req: NextRequest) {
   const auth = await requireApiSession(req);
@@ -10,9 +13,12 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     // An attempt is always the signed-in rep's own: the rep comes from the session, never the body.
     const repId: string = auth.identity.member?.id || '00000000-0000-0000-0000-000000000000';
-    const repName: string = auth.name || auth.email;
+    const repName: string = auth.identity.member ? displayNameFor(auth.email, auth.identity.member.name, auth.name) : auth.name || displayNameFor(auth.email);
     const campaignId: string = body.campaignId || '00000000-0000-0000-0000-000000000001';
     const score: number = Number(body.score || 88);
+    if (!Number.isFinite(score) || score < 0 || score > 100) {
+      return NextResponse.json({ success: false, error: 'Score must be from 0 to 100.' }, { status: 400 });
+    }
     const notes: string = body.notes || 'Completed live Boris certification simulation';
 
     const supabase = getServiceSupabase();
@@ -31,8 +37,7 @@ export async function POST(req: NextRequest) {
       }
     } catch {}
 
-    const PASSING_THRESHOLD = 85;
-    const passed = score >= PASSING_THRESHOLD;
+    const passed = score >= CERT_PASS_MARK;
     const readiness = passed ? 'Readiness for Live Floor' : 'Needs Remediation';
 
     // 2. Insert attempt record
@@ -47,28 +52,28 @@ export async function POST(req: NextRequest) {
       });
     } catch {}
 
-    // 3. If passed, issue or update rep certification
-    let certificateData = null;
+    // 3. If passed, issue a certificate and record it (the link shows this record). Not stored = no certificate.
+    let certificateData: CertificateMetadata | null = null;
+    let certificateError: string | undefined;
     if (passed) {
-      certificateData = CertificateRenderer.createCertificateData(
+      const record = buildCertificate({
+        tenantCode: auth.tenantCode,
+        repMemberId: auth.identity.member?.id ?? null,
         repName,
-        'Enterprise Outbound SDR Mastery',
-        score
-      );
-
+        campaignName: DEFAULT_CERT_CAMPAIGN,
+        trackName: DEFAULT_CERT_TRACK,
+        score,
+        issuedByEmail: auth.email,
+        issuedByName: '',
+        source: 'attempt',
+      });
       try {
-        await supabase.from('rep_certifications').upsert({
-          rep_id: repId,
-          campaign_id: campaignId,
-          certified: true,
-          score,
-          badge_level: score >= 95 ? 'Mastery Elite' : 'Certified BDR',
-          certificate_id: certificateData.certificateId,
-          supervisor_name: certificateData.supervisorName,
-          verification_hash: certificateData.verificationHash,
-          endorsement_notes: readiness
-        }, { onConflict: 'rep_id, campaign_id' });
-      } catch {}
+        await getCertificateStore().insert(record);
+        certificateData = certificateMetadataOf(toPublicCertificate(record));
+      } catch (err) {
+        console.error('[Certification Attempt API] certificate not stored:', (err as Error).message);
+        certificateError = 'You passed, but your certificate could not be saved. Please try again later.';
+      }
     }
 
     return NextResponse.json({
@@ -79,7 +84,8 @@ export async function POST(req: NextRequest) {
       readiness,
       minAttemptsRequired: 3,
       maxAttemptsAllowed: 5,
-      certificate: certificateData
+      certificate: certificateData,
+      ...(certificateError ? { certificateError } : {})
     });
 
   } catch (error: any) {

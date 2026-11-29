@@ -58,7 +58,6 @@ import JobRadarManager from './admin/JobRadarManager';
 import { TenantDirectory } from './admin/TenantDirectory';
 import { MembersManager } from './admin/MembersManager';
 import { DEMO_LOGIN } from '@/lib/demoMode';
-import { useDemoWorkspace } from '@/lib/useDemoWorkspace';
 import { WorkspaceAuditLog, WorkspaceLeadsEmpty, WorkspaceQaEmpty, WorkspaceRepRoster } from './admin/WorkspaceAdminPanels';
 import {
   Badge,
@@ -79,7 +78,6 @@ import {
   StatTile,
   StatusDot,
 } from '@/components/ui';
-import { DEMO_UI } from '@/lib/demoDeployment';
 
 /* Brand table styling (matches DataTable). */
 const TH_ROW = 'h-9 bg-subtle';
@@ -94,20 +92,6 @@ interface UserRecord {
   tenants: string;
   status: string;
   lastLogin: string;
-}
-
-interface AdminLead {
-  id: string;
-  name: string;
-  company: string;
-  title: string;
-  email: string;
-  phone: string;
-  techStack: string;
-  outsourcer: string;
-  painPoint: string;
-  status: 'new' | 'contacted' | 'booked' | 'disqualified';
-  assignedRep: string;
 }
 
 interface TenantRecord {
@@ -135,8 +119,6 @@ export type AdminControlSection = 'jobradar' | 'tenants' | 'dispositions' | 'byo
 
 export default function AdminControlCentre({ section }: { section: AdminControlSection }) {
   const { role, isAdmin, updateSession } = useSession();
-  // Sample roster, leads, QA reviews and audit events are for the demo workspace only.
-  const isDemo = useDemoWorkspace() && !DEMO_UI;
   // Which section to show is now chosen by the Admin / Platform Console sub-nav (redesign Phase 3).
   const activeTab = section;
 
@@ -372,67 +354,6 @@ export default function AdminControlCentre({ section }: { section: AdminControlS
     }
   ]);
 
-  // Leads & Cadence CRM Data (Implemented directly in Super Admin)
-  const [leads, setLeads] = useState<AdminLead[]>([
-    {
-      id: 'lead-1',
-      name: 'Jonathan Duarte',
-      company: 'OmniCloud Technologies',
-      title: 'VP of Demand Generation',
-      email: 'jduarte@omnicloud.io',
-      phone: '+1 (415) 890-1284',
-      techStack: 'HubSpot & Apollo',
-      outsourcer: 'Titan BPO Solutions',
-      painPoint: 'outbound hold rate and objection hesitation',
-      status: 'new',
-      assignedRep: 'Alex Mercer'
-    },
-    {
-      id: 'lead-2',
-      name: 'Elena Rostova',
-      company: 'FinLeap Payments',
-      title: 'Head of Sales Development',
-      email: 'elena.rostova@finleap.com',
-      phone: '+1 (212) 440-9921',
-      techStack: 'Salesforce & Salesloft',
-      outsourcer: 'Internal 6-person team',
-      painPoint: 'rep ramp time and objection handling',
-      status: 'new',
-      assignedRep: 'Alex Mercer'
-    },
-    {
-      id: 'lead-3',
-      name: 'Marcus Brody',
-      company: 'LogixWare Supply',
-      title: 'Director of Business Development',
-      email: 'mbrody@logixware.com',
-      phone: '+1 (312) 555-0199',
-      techStack: 'Outreach & ZoomInfo',
-      outsourcer: 'Agency Partner',
-      painPoint: 'qualified discovery conversions',
-      status: 'contacted',
-      assignedRep: 'Elena Rostova'
-    },
-    {
-      id: 'lead-4',
-      name: 'Samantha Cross',
-      company: 'CyberShield Scaleup',
-      title: 'VP of Marketing & Growth',
-      email: 'scross@cybershield.tech',
-      phone: '+1 (650) 819-3301',
-      techStack: 'Apollo & Outreach',
-      outsourcer: 'Burned domain previous vendor',
-      painPoint: 'acoustic compliance and deliverability',
-      status: 'booked',
-      assignedRep: 'Alex Mercer'
-    }
-  ]);
-
-  const [selectedLeadForCadence, setSelectedLeadForCadence] = useState<AdminLead | null>(leads[0]);
-  const [leadSearchTerm, setLeadSearchTerm] = useState('');
-  const [isUploadingCsv, setIsUploadingCsv] = useState(false);
-  const [csvUploadSuccess, setCsvUploadSuccess] = useState(false);
-
   // Copy helper
   const copyToClipboard = (text: string, key: string) => {
     navigator.clipboard.writeText(text);
@@ -467,10 +388,6 @@ export default function AdminControlCentre({ section }: { section: AdminControlS
     const matchTenant = tenantFilter === 'all' || u.tenants.toLowerCase().includes(tenantFilter.toLowerCase());
     return matchSearch && matchRole && matchTenant;
   });
-
-  const filteredLeads = leads.filter(l => 
-    `${l.name} ${l.company} ${l.title} ${l.email} ${l.techStack}`.toLowerCase().includes(leadSearchTerm.toLowerCase())
-  );
 
   if (!isAdmin) {
     return (
@@ -1007,348 +924,16 @@ export default function AdminControlCentre({ section }: { section: AdminControlS
           )}
 
           {/* TAB 4: LEADS & CADENCE CRM (Integrated Directly Inside Super Admin) */}
-          {activeTab === 'leads' && !isDemo && <WorkspaceLeadsEmpty />}
-          {activeTab === 'leads' && isDemo && (
-            <div>
-              <PageHeader
-                title="Leads & cadences"
-                count={leads.length}
-                description="Import prospect lists by CSV and review each lead's multichannel cadence."
-                primaryAction={
-                  <label className={buttonClasses('brand', 'md', 'cursor-pointer focus-within:shadow-[var(--focus-ring)]')}>
-                    <UploadCloud className="h-4 w-4" aria-hidden />
-                    <span>{isUploadingCsv ? 'Importing CSV...' : 'Import lead CSV'}</span>
-                    <input
-                      type="file"
-                      accept=".csv"
-                      className="sr-only"
-                      onChange={(e) => {
-                        if (e.target.files && e.target.files[0]) {
-                          setIsUploadingCsv(true);
-                          setTimeout(() => {
-                            setIsUploadingCsv(false);
-                            setCsvUploadSuccess(true);
-                            setTimeout(() => setCsvUploadSuccess(false), 3000);
-                          }, 1200);
-                        }
-                      }}
-                    />
-                  </label>
-                }
-              />
-
-              <div className="space-y-6">
-                {csvUploadSuccess && (
-                  <div role="status" className="px-4 py-3 rounded-md bg-success-bg border border-success-500/40 text-success-fg text-body flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4" aria-hidden />
-                    <span>Imported 14 new accounts into the current campaign.</span>
-                  </div>
-                )}
-
-                {/* Grid: Leads roster (7 cols) + cadence viewer (5 cols) */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                  {/* Left: accounts list */}
-                  <div className="lg:col-span-7">
-                    <div className="rounded-lg border border-line bg-surface shadow-xs overflow-hidden">
-                      {/* Search bar */}
-                      <div className="p-3 border-b border-line flex items-center justify-between gap-3">
-                        <div className="flex-1">
-                          <SearchInput
-                            type="text"
-                            value={leadSearchTerm}
-                            onChange={(e) => setLeadSearchTerm(e.target.value)}
-                            placeholder="Search lead, company or tech stack"
-                            aria-label="Search leads"
-                          />
-                        </div>
-                        <span className="text-small text-fg-secondary shrink-0 tabular-nums">
-                          {filteredLeads.length} accounts
-                        </span>
-                      </div>
-
-                      {/* Leads table */}
-                      <div className="overflow-x-auto">
-                        <table className="w-full border-collapse text-left text-body">
-                          <thead>
-                            <tr className={TH_ROW}>
-                              <th scope="col" className={TH}>Prospect</th>
-                              <th scope="col" className={TH}>Tech stack</th>
-                              <th scope="col" className={TH}>Status</th>
-                              <th scope="col" className={`${TH} text-right`}><span className="sr-only">Action</span></th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {filteredLeads.map((lead) => {
-                              const isSelected = selectedLeadForCadence?.id === lead.id;
-                              return (
-                                <tr
-                                  key={lead.id}
-                                  onClick={() => setSelectedLeadForCadence(lead)}
-                                  className={`border-t border-line cursor-pointer transition-colors duration-150 ${
-                                    isSelected ? 'bg-selected-soft' : 'hover:bg-subtle'
-                                  }`}
-                                >
-                                  <td className="px-4 py-2.5">
-                                    <div className="text-body-strong text-fg">{lead.name}</div>
-                                    <div className="text-small text-fg-secondary">{lead.company} &middot; {lead.title}</div>
-                                  </td>
-                                  <td className="px-4 py-2.5 text-small text-fg-secondary">
-                                    {lead.techStack}
-                                  </td>
-                                  <td className="px-4 py-2.5">
-                                    <Badge
-                                      tone={lead.status === 'booked' ? 'success' : lead.status === 'contacted' ? 'neutral' : 'warning'}
-                                      className="capitalize"
-                                    >
-                                      {lead.status}
-                                    </Badge>
-                                  </td>
-                                  <td className="px-4 py-2.5 text-right">
-                                    <Button variant={isSelected ? 'primary' : 'secondary'} size="sm">
-                                      View cadence
-                                    </Button>
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Right: cadence package viewer */}
-                  <div className="lg:col-span-5">
-                    {selectedLeadForCadence ? (
-                      <Card className="p-5 space-y-4">
-                        {/* Cadence header */}
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <span className="text-caption text-fg-tertiary block">
-                              Multichannel cadence
-                            </span>
-                            <h4 className="text-h3 text-fg mt-0.5">
-                              {selectedLeadForCadence.name} ({selectedLeadForCadence.company})
-                            </h4>
-                            <p className="text-small text-fg-secondary">
-                              Assigned rep: <span className="text-fg">{selectedLeadForCadence.assignedRep}</span>
-                            </p>
-                          </div>
-
-                          <Link
-                            href="/dialer"
-                            className={buttonClasses('primary', 'sm', 'shrink-0')}
-                          >
-                            <Phone className="h-3.5 w-3.5" aria-hidden />
-                            <span>Send to dialer</span>
-                          </Link>
-                        </div>
-
-                        {/* Cadence steps */}
-                        <div className="space-y-3">
-                          {/* Step 1: Cold call opener */}
-                          <div className="p-3.5 rounded-md bg-subtle border border-line space-y-2">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-body-strong text-fg flex items-center gap-1.5">
-                                <Phone className="h-4 w-4 text-fg-secondary" aria-hidden />
-                                <span>Day 1: Cold call and pattern interrupt</span>
-                              </span>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                icon={copiedKey === 'c1' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                                onClick={() => copyToClipboard(`Hi ${selectedLeadForCadence.name.split(' ')[0]} ... Alex from Appointmentlyy regarding outbound sales intelligence for ${selectedLeadForCadence.company}. I noticed you are running ${selectedLeadForCadence.techStack}. Do you have 20 seconds?`, 'c1')}
-                              >
-                                {copiedKey === 'c1' ? 'Copied' : 'Copy talk track'}
-                              </Button>
-                            </div>
-                            <p className="text-small text-fg bg-surface p-2.5 rounded-sm border border-line">
-                              "Hi {selectedLeadForCadence.name.split(' ')[0]} ... Alex from Appointmentlyy regarding outbound sales intelligence for {selectedLeadForCadence.company}. I noticed your floor is running {selectedLeadForCadence.techStack}."
-                            </p>
-                          </div>
-
-                          {/* Step 2: Pain point email */}
-                          <div className="p-3.5 rounded-md bg-subtle border border-line space-y-2">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-body-strong text-fg flex items-center gap-1.5">
-                                <Mail className="h-4 w-4 text-fg-secondary" aria-hidden />
-                                <span>Day 2: Pain point email</span>
-                              </span>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                icon={copiedKey === 'c2' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                                onClick={() => copyToClipboard(`Subject: ${selectedLeadForCadence.company} outbound objection drop-off\n\nHi ${selectedLeadForCadence.name.split(' ')[0]},\n\nMost Demand Gen leaders running ${selectedLeadForCadence.techStack} notice rep hesitation accounts for 40% of drop-off.\n\nWorth a 5-minute diagnostic next Tuesday?`, 'c2')}
-                              >
-                                {copiedKey === 'c2' ? 'Copied' : 'Copy email'}
-                              </Button>
-                            </div>
-                            <div className="text-small text-fg bg-surface p-2.5 rounded-sm border border-line space-y-1">
-                              <div className="text-fg-secondary">Subject: {selectedLeadForCadence.company} outbound objection drop-off</div>
-                              <div>Hi {selectedLeadForCadence.name.split(' ')[0]}, most demand gen teams running {selectedLeadForCadence.techStack} lose 40% of pipeline from rep objection freeze...</div>
-                            </div>
-                          </div>
-
-                          {/* Step 3: LinkedIn voice note */}
-                          <div className="p-3.5 rounded-md bg-subtle border border-line space-y-2">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-body-strong text-fg flex items-center gap-1.5">
-                                <Share2 className="h-4 w-4 text-fg-secondary" aria-hidden />
-                                <span>Day 5: LinkedIn voice note</span>
-                              </span>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                icon={copiedKey === 'c3' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                                onClick={() => copyToClipboard(`Hey ${selectedLeadForCadence.name.split(' ')[0]} - shot you a quick note on Tuesday regarding ${selectedLeadForCadence.company}'s outbound hold rates. Hope the week is wrapping up well!`, 'c3')}
-                              >
-                                {copiedKey === 'c3' ? 'Copied' : 'Copy script'}
-                              </Button>
-                            </div>
-                            <p className="text-small text-fg bg-surface p-2.5 rounded-sm border border-line">
-                              "Hey {selectedLeadForCadence.name.split(' ')[0]} - shot you a quick note regarding {selectedLeadForCadence.company}'s SDR hold rates. Hope the week wraps up well!"
-                            </p>
-                          </div>
-                        </div>
-                      </Card>
-                    ) : (
-                      <Card>
-                        <EmptyState
-                          icon={<Users />}
-                          title="No lead selected"
-                          description="Select an account from the list to view its cadence."
-                        />
-                      </Card>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
+          {activeTab === 'leads' && <WorkspaceLeadsEmpty />}
 
           {/* TAB 5: SALES REPS (Floor Roster & Performance) */}
-          {activeTab === 'reps' && !isDemo && <WorkspaceRepRoster />}
-          {activeTab === 'reps' && isDemo && (
-            <div>
-              <PageHeader
-                title="Rep roster"
-                description="Today's dials, bookings, objection win rate and certification for each rep."
-                primaryAction={
-                  <Button variant="brand" icon={<Plus className="h-4 w-4" />}>
-                    Assign rep to campaign
-                  </Button>
-                }
-              />
-
-              <div className="rounded-lg border border-line bg-surface shadow-xs overflow-x-auto">
-                <table className="w-full border-collapse text-left text-body tabular-nums">
-                  <thead>
-                    <tr className={TH_ROW}>
-                      <th scope="col" className={TH}>Rep</th>
-                      <th scope="col" className={TH}>Campaign</th>
-                      <th scope="col" className={`${TH} text-right`}>Dials today</th>
-                      <th scope="col" className={`${TH} text-right`}>Bookings</th>
-                      <th scope="col" className={`${TH} text-right`}>Objection win rate</th>
-                      <th scope="col" className={`${TH} text-right`}>Quality score</th>
-                      <th scope="col" className={TH}>Certification</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[
-                      { name: 'Alex Mercer', camp: 'Enterprise Outbound Q4', dials: 94, booked: 6, win: '68%', gpa: '92.5%', status: 'Certified Floor Ready' },
-                      { name: 'Elena Rostova', camp: 'Fintech Scaleups', dials: 82, booked: 5, win: '64%', gpa: '89.0%', status: 'Certified Floor Ready' },
-                      { name: 'Marcus Brody', camp: 'Enterprise Outbound Q4', dials: 65, booked: 2, win: '42%', gpa: '78.5%', status: 'In Remediation' },
-                      { name: 'Sarah Jenkins', camp: 'SaaS SMB Pipeline', dials: 88, booked: 4, win: '58%', gpa: '84.2%', status: 'Certified Floor Ready' },
-                    ].map(rep => (
-                      <tr key={rep.name} className={TR}>
-                        <td className="px-4 py-3 text-body-strong text-fg">{rep.name}</td>
-                        <td className="px-4 py-3 text-fg-secondary">{rep.camp}</td>
-                        <td className="px-4 py-3 text-right text-fg">{rep.dials}</td>
-                        <td className="px-4 py-3 text-right text-success-fg">{rep.booked}</td>
-                        <td className="px-4 py-3 text-right text-fg">{rep.win}</td>
-                        <td className="px-4 py-3 text-right text-fg">{rep.gpa}</td>
-                        <td className="px-4 py-3">
-                          <StatusDot
-                            tone={rep.status === 'Certified Floor Ready' ? 'success' : 'danger'}
-                            label={rep.status}
-                          />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
+          {activeTab === 'reps' && <WorkspaceRepRoster />}
 
           {/* TAB 6: REP FEEDBACK & AUDIO QA */}
-          {activeTab === 'feedback' && !isDemo && <WorkspaceQaEmpty />}
-          {activeTab === 'feedback' && isDemo && (
-            <div>
-              <PageHeader
-                title="Call QA reviews"
-                description="Scored calls with transcripts and coaching notes."
-              />
-
-              <div className="space-y-3">
-                {[
-                  { rep: 'Alex Mercer', buyer: 'Samantha Cross (Director of Demand Gen)', score: 92, note: 'Superb tactical empathy when buyer cited burned domain history. Reframed acoustic compliance in 140ms.' },
-                  { rep: 'Marcus Brody', buyer: 'Vikram Patel (Head of Sales Engineering)', score: 76, note: 'Hesitated on API webhook latency question. Needs remediation on technical infrastructure rubric.' }
-                ].map((fb, idx) => (
-                  <Card key={idx} className="p-4 space-y-2">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="text-body-strong text-fg">{fb.rep} vs {fb.buyer}</div>
-                      <Badge tone={fb.score >= 80 ? 'success' : 'danger'}>
-                        {fb.score}% score
-                      </Badge>
-                    </div>
-                    <p className="text-body text-fg-secondary">
-                      "{fb.note}"
-                    </p>
-                  </Card>
-                ))}
-              </div>
-            </div>
-          )}
+          {activeTab === 'feedback' && <WorkspaceQaEmpty />}
 
           {/* TAB 7: AUDIT LOG */}
-          {activeTab === 'audit' && !isDemo && <WorkspaceAuditLog />}
-          {activeTab === 'audit' && isDemo && (
-            <div>
-              <PageHeader
-                title="Audit log"
-                description="A tamper-evident record of tenant changes, CSV imports and certificates issued."
-              />
-
-              <div className="rounded-lg border border-line bg-surface shadow-xs overflow-x-auto">
-                <table className="w-full border-collapse text-left text-body">
-                  <thead>
-                    <tr className={TH_ROW}>
-                      <th scope="col" className={TH}>Event</th>
-                      <th scope="col" className={TH}>Actor</th>
-                      <th scope="col" className={TH}>IP address</th>
-                      <th scope="col" className={`${TH} text-right`}>Time</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {[
-                      { time: '20/10/2026, 3:24 pm', actor: 'Emil Halili', action: 'Ingested 14 B2B leads via CSV into Enterprise Outbound Q4', ip: '192.168.100.10' },
-                      { time: '20/10/2026, 2:15 pm', actor: 'Marcus Vance', action: 'Issued Sales Mastery Certificate #CERT-8849-BPO-Q4 to Alex Mercer', ip: '192.168.100.14' },
-                      { time: '20/10/2026, 11:30 am', actor: 'System AI Boris', action: 'Automated rubric grading evaluated Session #session-179248', ip: 'internal-cluster' },
-                      { time: '19/10/2026, 5:02 pm', actor: 'Emil Halili', action: 'Updated Role Permission Matrix: enabled softphone dialer for SDRs', ip: '192.168.100.10' }
-                    ].map((item, idx) => (
-                      <tr key={idx} className={TR}>
-                        <td className="px-4 py-3 text-fg">{item.action}</td>
-                        <td className="px-4 py-3 text-fg-secondary whitespace-nowrap">{item.actor}</td>
-                        <td className="px-4 py-3 font-mono text-small text-fg-secondary whitespace-nowrap">{item.ip}</td>
-                        <td className="px-4 py-3 text-right text-small tabular-nums text-fg-secondary whitespace-nowrap">{item.time}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
+          {activeTab === 'audit' && <WorkspaceAuditLog />}
 
           {/* TAB 8: BYOK AI VAULT */}
           {activeTab === 'byok' && (

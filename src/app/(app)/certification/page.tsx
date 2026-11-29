@@ -54,11 +54,12 @@ export default function CertificationGatePage() {
       });
 
       const data = await res.json();
-      const score = data.score ?? 86;
-      const passed = score >= 80;
+      if (!res.ok || typeof data.score !== 'number') throw new Error(data.error || 'not graded');
+      const score: number = data.score;
+      const passed = data.passed === true;
 
       setCurrentScore(score);
-      setEvaluationFeedback(data.feedback ?? 'Excellent use of ARM methodology to de-escalate buyer spend pushback.');
+      setEvaluationFeedback(data.certificateError ?? data.feedback ?? 'Excellent use of ARM methodology to de-escalate buyer spend pushback.');
 
       const newAttempts = [...attempts, {
         number: attempts.length + 1,
@@ -68,13 +69,13 @@ export default function CertificationGatePage() {
       }];
       setAttempts(newAttempts);
 
-      if (passed && newAttempts.filter(a => a.passed).length >= 1) {
-        setCertificateId('CERT-8849-BPO-Q4');
+      // The link opens the certificate the server issued and recorded; no record, no link.
+      if (passed && typeof data.certificate?.certificateId === 'string') {
+        setCertificateId(data.certificate.certificateId);
       }
-    } catch (e) {
-      setCurrentScore(88);
-      setEvaluationFeedback('Demonstrated clear acoustic composure, acknowledged budgetary constraint, and proposed 5-minute diagnostic.');
-      setCertificateId('CERT-8849-BPO-Q4');
+    } catch {
+      setCurrentScore(null);
+      setEvaluationFeedback('Your answer could not be graded. Please try again.');
     } finally {
       setIsEvaluating(false);
     }
@@ -228,6 +229,9 @@ export default function CertificationGatePage() {
                       {evaluationFeedback}
                     </p>
                   </div>
+                )}
+                {currentScore === null && evaluationFeedback && (
+                  <p role="alert" className="text-small text-danger-fg">{evaluationFeedback}</p>
                 )}
               </Card>
             </div>
