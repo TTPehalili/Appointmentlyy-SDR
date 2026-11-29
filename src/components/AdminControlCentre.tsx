@@ -806,10 +806,10 @@ export default function AdminControlCentre({ section }: { section: AdminControlS
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {[
-                  { num: '01', title: 'Outbound Cold Calling Fundamentals', desc: 'Pattern interrupts, tonal pacing, and 20-second permission openers.', reps: '18 reps certified', pass: '80%', status: 'Published' },
-                  { num: '02', title: 'AI Boris Live Calling Cockpit', desc: 'Real-time objection interception and sub-second ARM script execution.', reps: '24 reps active', pass: '85%', status: 'Published' },
-                  { num: '03', title: 'AI Sparring Arena (10 Buyer Personas)', desc: 'Acoustic practice against skeptical VPs, burned directors, and gatekeepers.', reps: '15 reps certified', pass: '80%', status: 'Published' },
-                  { num: '04', title: 'Enterprise Certification Gate', desc: 'Standardized 80% passing evaluation with tamper-evident digital certificates.', reps: '12 certificates issued', pass: '80%', status: 'Active Gate' },
+                  { num: '01', title: 'Outbound Cold Calling Fundamentals', desc: 'Pattern interrupts, tonal pacing, and 20-second permission openers.', pass: '80%', status: 'Published' },
+                  { num: '02', title: 'AI Boris Live Calling Cockpit', desc: 'Real-time objection interception and sub-second ARM script execution.', pass: '85%', status: 'Published' },
+                  { num: '03', title: 'AI Sparring Arena (10 Buyer Personas)', desc: 'Acoustic practice against skeptical VPs, burned directors, and gatekeepers.', pass: '80%', status: 'Published' },
+                  { num: '04', title: 'Enterprise Certification Gate', desc: 'A set pass mark, with a digital certificate for each rep who passes.', pass: '85%', status: 'Active Gate' },
                 ].map(mod => (
                   <Card key={mod.num} className="p-5 flex flex-col gap-3">
                     <div className="flex items-center justify-between">

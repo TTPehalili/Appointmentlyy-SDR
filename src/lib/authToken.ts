@@ -97,8 +97,18 @@ export function getAdminEmails(): string[] {
 
 /** Simple in-memory limiter (per server instance) to stop the endpoint being used to spam inboxes. */
 const hits = new Map<string, number[]>();
+/** Longest window any caller uses (24 h); entries with no hit inside it are swept. */
+const HITS_MAX_WINDOW_MS = 24 * 60 * 60_000;
+let lastHitsSweep = 0;
+function sweepHits(now: number) {
+  // Some keys come from public routes (per address), so the map is pruned at most once a minute.
+  if (now - lastHitsSweep < 60_000) return;
+  lastHitsSweep = now;
+  for (const [k, ts] of hits) if (!ts.length || now - ts[ts.length - 1] >= HITS_MAX_WINDOW_MS) hits.delete(k);
+}
 export function rateLimit(key: string, max: number, windowMs: number): boolean {
   const now = Date.now();
+  sweepHits(now);
   const recent = (hits.get(key) || []).filter((t) => now - t < windowMs);
   if (recent.length >= max) {
     hits.set(key, recent);

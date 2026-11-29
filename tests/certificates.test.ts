@@ -3,7 +3,7 @@ import assert from 'node:assert';
 // Run with: node --test tests/certificates.test.ts (Node 22.18+ strips the types itself).
 // Imported by URL so Node gets the .ts extension it needs while tsc keeps checking the types.
 type CertModule = typeof import('../src/lib/certificates');
-const { isCertificateId, CERT_ID_RE, LEGACY_CERT_ID_RE, formatIssueDate } = (await import(
+const { isCertificateId, CERT_ID_RE, formatIssueDate } = (await import(
   new URL('../src/lib/certificates.ts', import.meta.url).href
 )) as CertModule;
 
@@ -12,9 +12,9 @@ describe('certificate ids', () => {
     assert.ok(CERT_ID_RE.test('CERT-2026-WDJ6F-9MHPT-BFMQH-7KLSZ'));
     assert.ok(isCertificateId('CERT-2027-AAAAA-22222-ZZZZZ-99999'));
   });
-  it('still accepts old links (CERT-BORIS-<year>-XXXXXX)', () => {
-    assert.ok(LEGACY_CERT_ID_RE.test('CERT-BORIS-2026-X98HF2'));
-    assert.ok(isCertificateId('CERT-BORIS-2026-P5HHXV'));
+  it('rejects the old short CERT-BORIS format (never stored)', () => {
+    assert.equal(isCertificateId('CERT-BORIS-2026-X98HF2'), false);
+    assert.equal(isCertificateId('CERT-BORIS-2026-P5HHXV'), false);
   });
   it('rejects malformed ids and look-alike letters (I, O, 0, 1)', () => {
     for (const bad of [

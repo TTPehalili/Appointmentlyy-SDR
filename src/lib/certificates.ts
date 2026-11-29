@@ -13,9 +13,8 @@ export const CERT_PASS_MARK = 85;
 const C = '[A-HJ-NP-Z2-9]';
 /** New ids: CERT-<year>-XXXXX-XXXXX-XXXXX-XXXXX, 20 characters from a 32-letter alphabet (100 random bits). */
 export const CERT_ID_RE = new RegExp(`^CERT-\\d{4}-${C}{5}(?:-${C}{5}){3}$`);
-/** Ids issued before records were kept (CERT-BORIS-<year>-XXXXXX): still accepted by the lookup. */
-export const LEGACY_CERT_ID_RE = new RegExp(`^CERT-BORIS-\\d{4}-${C}{6}$`);
-export const isCertificateId = (id: string): boolean => CERT_ID_RE.test(id) || LEGACY_CERT_ID_RE.test(id);
+/** Older CERT-BORIS-<year>-XXXXXX ids were never stored, so they are not accepted (they would only ever miss). */
+export const isCertificateId = (id: string): boolean => CERT_ID_RE.test(id);
 
 /** Everything the certificate page shows, and nothing else (no email, no workspace). */
 export interface PublicCertificate {

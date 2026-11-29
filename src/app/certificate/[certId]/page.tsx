@@ -49,19 +49,21 @@ function CertificateContent() {
   return (
     <div className="min-h-screen bg-app font-sans antialiased text-fg flex flex-col items-center py-10 px-4">
       {/* Top controls bar (hidden during print) */}
-      <div className="w-full max-w-4xl flex items-center justify-between gap-3 mb-6 no-print">
+      <div className="w-full max-w-4xl flex flex-wrap items-center justify-between gap-3 mb-6 no-print">
         {signedIn ? (
-          <Link href="/certification" className={buttonClasses('ghost', 'md')}>
+          <Link href="/certification" className={buttonClasses('ghost', 'md', 'min-w-0 shrink')}>
             <ArrowLeft aria-hidden />
-            <span>Back to certification</span>
+            <span className="sm:hidden">Back</span>
+            <span className="hidden sm:inline">Back to certification</span>
           </Link>
         ) : (
           <span />
         )}
 
         {view.state === 'found' && (
-          <Button variant="brand" onClick={handlePrint} icon={<Printer aria-hidden />}>
-            Print or save as PDF
+          <Button variant="brand" onClick={handlePrint} icon={<Printer aria-hidden />} className="ml-auto shrink-0">
+            <span className="sm:hidden">Print or save</span>
+            <span className="hidden sm:inline">Print or save as PDF</span>
           </Button>
         )}
       </div>
@@ -135,7 +137,7 @@ function CertificateCanvas({ cert }: { cert: PublicCertificate }) {
         </h2>
         <div className="mx-auto mt-4 h-0.5 w-24 rounded-full bg-brand-500" aria-hidden />
         <p className="text-body text-fg-secondary mt-6 max-w-2xl mx-auto">
-          For showing strong skill in the <strong className="font-medium text-fg">{cert.trackName}</strong> and passing the AI Boris practice trials with an audited score of <strong className="font-medium text-fg tabular-nums">{cert.score}%</strong>.
+          For showing strong skill in the <strong className="font-medium text-fg">{cert.trackName}</strong>, with a score of <strong className="font-medium text-fg tabular-nums">{cert.score}%</strong>.
         </p>
       </div>
 
@@ -152,7 +154,7 @@ function CertificateCanvas({ cert }: { cert: PublicCertificate }) {
 
         <div>
           <span className="text-caption text-fg-tertiary block">
-            Audited score
+            Score
           </span>
           <span className="text-h2 tabular-nums text-success-fg mt-0.5 block">
             {cert.score}%

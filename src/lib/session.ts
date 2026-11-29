@@ -44,7 +44,7 @@ export const DEFAULT_ROLE_PERMISSION_MATRIX: RolePermissionMatrixItem[] = [
   {
     id: 'icp_builder',
     name: 'ICP List Builder & Folders',
-    desc: 'Filter 690M+ B2B decision-makers, pull contacts, and distribute lead folders to reps',
+    desc: 'Filter B2B decision-makers, pull contacts, and share lead folders with reps',
     sdr: false, // strictly restricted for Reps / SDRs by default
     closer: false,
     manager: true,
@@ -120,7 +120,10 @@ export function getStoredRolePermissions(): RolePermissionMatrixItem[] {
     // Ensure all default tool rows exist
     const merged = DEFAULT_ROLE_PERMISSION_MATRIX.map((def) => {
       const match = parsed.find((p: RolePermissionMatrixItem) => p.id === def.id || p.name === def.name);
-      return match ? { ...def, ...match } : def;
+      // Only the ticks come from storage; names and descriptions always come from the current code.
+      return match
+        ? { ...def, sdr: Boolean(match.sdr), closer: Boolean(match.closer), manager: Boolean(match.manager), director: Boolean(match.director) }
+        : def;
     });
     return merged;
   } catch {

@@ -25,11 +25,20 @@ function recentMisses(ip: string): number[] {
   else misses.delete(ip);
   return recent;
 }
+const MISS_KEYS_MAX = 20_000;
 function recordMiss(ip: string): void {
   const recent = recentMisses(ip);
   recent.push(Date.now());
+  // Re-insert so Map order is "least recently missed first"; over the cap, drop the oldest keys (O(1) each,
+  // never a scan of the whole map on the request path).
+  misses.delete(ip);
   misses.set(ip, recent);
-  if (misses.size > 20_000) for (const k of misses.keys()) if (!recentMisses(k).length) misses.delete(k);
+  const keys = misses.keys();
+  while (misses.size > MISS_KEYS_MAX) {
+    const oldest = keys.next();
+    if (oldest.done) break;
+    misses.delete(oldest.value);
+  }
 }
 
 /**

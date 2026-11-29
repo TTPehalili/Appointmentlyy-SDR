@@ -5,10 +5,20 @@ import { apiError, requireApiSession } from '@/lib/server/apiSession';
 import { buildCertificate, getCertificateStore, toPublicCertificate } from '@/lib/server/certificateStore';
 import { displayNameFor } from '@/lib/server/tenancy';
 import { getTenantStore } from '@/lib/server/tenantStore';
+import { limitPerUser } from '@/lib/server/userRateLimit';
 import { demoRouteBlocked } from '@/demo/server/http';
 
+/** A finite number, or a plain numeric string ("87", "87.5"), from 0 to 100; anything else is null. */
+function parseScore(v: unknown): number | null {
+  let n: number;
+  if (typeof v === 'number') n = v;
+  else if (typeof v === 'string' && /^\s*\d{1,3}(\.\d+)?\s*$/.test(v)) n = Number(v);
+  else return null;
+  return Number.isFinite(n) && n >= 0 && n <= 100 ? n : null;
+}
+
 /**
- * POST /api/certificate/generate { repId?, score, campaignName? }   (Supervisor+)
+ * POST /api/certificate/generate { repId?, score }   (Supervisor+, 60 per person per hour)
  * Issues a certificate to a member of the signed-in workspace (defaults to the signer) and records it, so
  * /certificate/<id> shows exactly this record. Nothing is returned unless the record was stored.
  */
@@ -17,23 +27,27 @@ export async function POST(req: NextRequest) {
   if (demoOff) return demoOff;
   const auth = await requireApiSession(req, 'Supervisor', 'Only supervisors and above can issue certificates.');
   if (auth instanceof NextResponse) return auth;
+  const limited = limitPerUser('certificate.generate', auth, { maxRequests: 60, windowMs: 60 * 60_000 });
+  if (limited) return limited;
   let body: Record<string, unknown>;
   try {
-    body = (await req.json()) as Record<string, unknown>;
+    const parsed: unknown = await req.json();
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('not an object');
+    body = parsed as Record<string, unknown>;
   } catch {
     return apiError(400, 'Send the certificate details as JSON.');
   }
   // The rep must be a member of the signed-in workspace (defaults to the signer); the name comes
   // from the member record, never the body.
-  const target = typeof body.repId === 'string' && body.repId ? await getTenantStore().getMember(body.repId).catch(() => null) : auth.identity.member ?? null;
+  const self = auth.identity.member && auth.identity.member.tenantCode === auth.tenantCode ? auth.identity.member : null;
+  const target = typeof body.repId === 'string' && body.repId ? await getTenantStore().getMember(body.repId).catch(() => null) : self;
   if (body.repId && (!target || target.tenantCode !== auth.tenantCode || target.status === 'removed')) {
     return NextResponse.json({ error: 'That rep is not in this workspace.' }, { status: 404 });
   }
-  const score = typeof body.score === 'number' ? body.score : Number(body.score);
-  if (body.score === undefined || body.score === null || body.score === '' || !Number.isFinite(score) || score < 0 || score > 100) {
-    return apiError(400, 'Enter a score from 0 to 100.');
-  }
-  const campaignName = typeof body.campaignName === 'string' && body.campaignName.trim() ? body.campaignName : DEFAULT_CERT_CAMPAIGN;
+  const score = parseScore(body.score);
+  if (score === null) return apiError(400, 'Enter a score from 0 to 100.');
+  // One fixed programme for now: the campaign is not taken from the request.
+  const campaignName = DEFAULT_CERT_CAMPAIGN;
   const repName = target ? displayNameFor(target.email, target.name) : auth.name || displayNameFor(auth.email);
 
   const record = buildCertificate({

@@ -66,9 +66,14 @@ export function certificateHash(r: Pick<CertificateRecord, 'certificateId' | 'te
     .toUpperCase();
 }
 
+/**
+ * Control and invisible formatting characters: C0/C1 controls, zero-width and direction marks, bidi
+ * embeddings/overrides (U+202A-202E) and isolates (U+2066-2069), so a name can't be displayed reversed or spoofed.
+ */
+const CONTROL_CHARS = new RegExp('[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]+', 'g');
 const clean = (v: unknown, max: number) =>
   String(v ?? '')
-    .replace(/[\u0000-\u001f\u007f]+/g, ' ')
+    .replace(CONTROL_CHARS, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, max);

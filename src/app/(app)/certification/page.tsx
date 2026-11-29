@@ -13,16 +13,15 @@ import {
 } from 'lucide-react';
 import { Badge, Button, Card, PageHeader, Textarea, Tooltip, buttonClasses } from '@/components/ui';
 import { useSession } from '@/lib/session';
+import { CERT_PASS_MARK } from '@/lib/certificates';
 
 export default function CertificationGatePage() {
   const router = useRouter();
   const { repName: sessionRep } = useSession();
   // The signed-in rep (the server records the attempt under the session's own name anyway).
   const repName = sessionRep || '';
-  const [attempts, setAttempts] = useState<Array<{ number: number; score: number; passed: boolean; date: string }>>([
-    { number: 1, score: 76, passed: false, date: 'Attempt 1 - Needs Remediation' },
-    { number: 2, score: 81, passed: false, date: 'Attempt 2 - Needs Remediation' }
-  ]);
+  // Attempts made on this page (from the server's replies); there is no stored history to show yet.
+  const [attempts, setAttempts] = useState<Array<{ number: number; score: number; passed: boolean; date: string }>>([]);
   const [isSimulating, setIsSimulating] = useState(false);
   const [currentScore, setCurrentScore] = useState<number | null>(null);
   const [evaluationFeedback, setEvaluationFeedback] = useState<string | null>(null);
@@ -35,7 +34,7 @@ export default function CertificationGatePage() {
   );
 
   const attemptCount = attempts.length;
-  const maxAttempts = 5;
+  const maxAttemptsPerDay = 10;
   const minRequired = 3;
 
   const handleSimulateCall = async () => {
@@ -90,7 +89,7 @@ export default function CertificationGatePage() {
           <PageHeader
             className="pb-0"
             title="Certification"
-            description="Score 80% or more across 3 practice scenarios to earn your certificate and unlock the live dialer."
+            description={`Score ${CERT_PASS_MARK}% or more to earn your certificate.`}
             secondaryActions={
               certificateId ? (
                 <Link
@@ -117,11 +116,11 @@ export default function CertificationGatePage() {
                 <dl className="divide-y divide-line text-body">
                   <div className="flex items-center justify-between py-2 first:pt-0">
                     <dt className="text-fg-secondary">Pass mark</dt>
-                    <dd className="text-fg tabular-nums">80% overall</dd>
+                    <dd className="text-fg tabular-nums">{CERT_PASS_MARK}% overall</dd>
                   </div>
                   <div className="flex items-center justify-between py-2">
                     <dt className="text-fg-secondary">Attempts allowed</dt>
-                    <dd className="text-fg tabular-nums">{maxAttempts} per quarter</dd>
+                    <dd className="text-fg tabular-nums">{maxAttemptsPerDay} per day</dd>
                   </div>
                   <div className="flex items-center justify-between py-2 last:pb-0">
                     <dt className="text-fg-secondary">AI buyer voice</dt>
@@ -129,9 +128,10 @@ export default function CertificationGatePage() {
                   </div>
                 </dl>
 
+                {attempts.length > 0 && (
                 <div className="pt-4 border-t border-line space-y-2">
                   <h3 className="text-small text-fg-tertiary">
-                    Attempt history
+                    Attempts this session
                   </h3>
                   <ul className="divide-y divide-line">
                     {attempts.map((att, idx) => (
@@ -139,14 +139,15 @@ export default function CertificationGatePage() {
                         <span className="text-fg">Attempt {att.number}</span>
                         <span className="flex items-center gap-2">
                           <span className="tabular-nums text-fg-secondary">{att.score}%</span>
-                          <Badge tone={att.score >= 80 ? 'success' : 'danger'}>
-                            {att.score >= 80 ? 'Passed' : 'Needs work'}
+                          <Badge tone={att.score >= CERT_PASS_MARK ? 'success' : 'danger'}>
+                            {att.score >= CERT_PASS_MARK ? 'Passed' : 'Needs work'}
                           </Badge>
                         </span>
                       </li>
                     ))}
                   </ul>
                 </div>
+                )}
               </Card>
             </div>
 
@@ -220,8 +221,8 @@ export default function CertificationGatePage() {
                       <span className="text-body-strong text-fg">Your score</span>
                       <span className="flex items-center gap-2">
                         <span className="text-h2 tabular-nums text-fg">{currentScore}%</span>
-                        <Badge tone={currentScore >= 80 ? 'success' : 'danger'}>
-                          {currentScore >= 80 ? 'Certification passed' : 'Needs another attempt'}
+                        <Badge tone={currentScore >= CERT_PASS_MARK ? 'success' : 'danger'}>
+                          {currentScore >= CERT_PASS_MARK ? 'Certification passed' : 'Needs another attempt'}
                         </Badge>
                       </span>
                     </div>

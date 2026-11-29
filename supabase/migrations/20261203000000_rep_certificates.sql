@@ -9,8 +9,8 @@
 
 create table if not exists public.rep_certificates (
   certificate_id     text primary key
-                     check (certificate_id ~ '^CERT-([0-9]{4}-[A-HJ-NP-Z2-9]{5}(-[A-HJ-NP-Z2-9]{5}){3}|BORIS-[0-9]{4}-[A-HJ-NP-Z2-9]{6})$'),
-  tenant_code        text not null references public.tenants(code) on update cascade,
+                     check (certificate_id ~ '^CERT-[0-9]{4}-[A-HJ-NP-Z2-9]{5}(-[A-HJ-NP-Z2-9]{5}){3}$'),
+  tenant_code        text not null references public.tenants(code) on update cascade on delete cascade,
   rep_member_id      uuid references public.tenant_members(id) on delete set null,
   rep_name           text not null check (char_length(rep_name) between 1 and 120),
   campaign_name      text not null check (char_length(campaign_name) between 1 and 120),

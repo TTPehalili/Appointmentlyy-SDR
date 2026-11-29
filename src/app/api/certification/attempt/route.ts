@@ -5,15 +5,19 @@ import { certificateMetadataOf, type CertificateMetadata } from '@/lib/certifica
 import { CERT_PASS_MARK, DEFAULT_CERT_CAMPAIGN, DEFAULT_CERT_TRACK } from '@/lib/certificates';
 import { buildCertificate, getCertificateStore, toPublicCertificate } from '@/lib/server/certificateStore';
 import { displayNameFor } from '@/lib/server/tenancy';
+import { limitPerUser } from '@/lib/server/userRateLimit';
 
 export async function POST(req: NextRequest) {
   const auth = await requireApiSession(req);
   if (auth instanceof NextResponse) return auth;
+  const limited = limitPerUser('certification.attempt', auth, { maxRequests: 10, windowMs: 24 * 60 * 60_000 });
+  if (limited) return limited;
   try {
     const body = await req.json();
     // An attempt is always the signed-in rep's own: the rep comes from the session, never the body.
-    const repId: string = auth.identity.member?.id || '00000000-0000-0000-0000-000000000000';
-    const repName: string = auth.identity.member ? displayNameFor(auth.email, auth.identity.member.name, auth.name) : auth.name || displayNameFor(auth.email);
+    const member = auth.identity.member && auth.identity.member.tenantCode === auth.tenantCode ? auth.identity.member : null;
+    const repId: string = member?.id || '00000000-0000-0000-0000-000000000000';
+    const repName: string = member ? displayNameFor(auth.email, member.name, auth.name) : auth.name || displayNameFor(auth.email);
     const campaignId: string = body.campaignId || '00000000-0000-0000-0000-000000000001';
     const score: number = Number(body.score || 88);
     if (!Number.isFinite(score) || score < 0 || score > 100) {
@@ -58,7 +62,7 @@ export async function POST(req: NextRequest) {
     if (passed) {
       const record = buildCertificate({
         tenantCode: auth.tenantCode,
-        repMemberId: auth.identity.member?.id ?? null,
+        repMemberId: member?.id ?? null,
         repName,
         campaignName: DEFAULT_CERT_CAMPAIGN,
         trackName: DEFAULT_CERT_TRACK,
