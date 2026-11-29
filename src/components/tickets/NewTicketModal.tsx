@@ -140,7 +140,7 @@ export default function NewTicketModal({
           <div>
             <h3 id="new-ticket-title" className="text-h2 text-fg">New ticket</h3>
             <p className="text-body text-fg-secondary mt-0.5">
-              Goes straight to Emil Halili and the engineering team.
+              Goes straight to the Appointmentlyy support team (support@appointmentlyy.com).
             </p>
           </div>
           <IconButton label="Close" onClick={onClose} size="sm">
@@ -172,7 +172,7 @@ export default function NewTicketModal({
               </li>
               <li className="flex items-center gap-2.5 px-4 py-2.5">
                 <ShieldAlert className="h-4 w-4 text-fg-tertiary shrink-0" aria-hidden />
-                <span>Alert sent to <strong className="font-medium text-fg">Emil Halili (CEO/Founder)</strong></span>
+                <span>Alert sent to <strong className="font-medium text-fg">support@appointmentlyy.com</strong></span>
               </li>
               <li className="flex items-center gap-2.5 px-4 py-2.5">
                 <Sparkles className="h-4 w-4 text-fg-tertiary shrink-0" aria-hidden />
@@ -301,9 +301,9 @@ export default function NewTicketModal({
                     }`}
                   />
                   <span>
-                    {priority === 'urgent' && 'Critical: engineering and Emil Halili are notified right away.'}
-                    {priority === 'high' && 'Major impact: answered within 30 minutes.'}
-                    {priority === 'medium' && 'Standard: reviewed during business hours.'}
+                    {priority === 'urgent' && 'Critical: the support team is alerted right away; target response within 1 hour.'}
+                    {priority === 'high' && 'Major impact: target response within 4 hours.'}
+                    {priority === 'medium' && 'Standard: target response within 1 business day.'}
                     {priority === 'low' && 'Minor question or workflow suggestion.'}
                   </span>
                 </p>
