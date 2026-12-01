@@ -15,6 +15,9 @@
  *   checks the rendered PDF text as well (lib/server/agreements/revise.ts). Anything else fails loudly, including a
  *   tree built outside the active window (no hits).
  * - With no edits nothing is set and `T` returns exactly the element it always did: byte for byte the same output.
+ * - VERSION PIN: the active slot relies on react-pdf building the tree synchronously inside renderToBuffer, so
+ *   @react-pdf/renderer is pinned to an exact version in package.json (with its @react-pdf/reconciler). On ANY upgrade,
+ *   re-run tools/revise/sec/sec_concurrency.mjs (plus tools/revise/unit.mjs and templates_equal.mjs) before shipping.
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { Fragment, cloneElement, isValidElement, type ReactNode } from 'react';

@@ -2,6 +2,7 @@
   "name": "appointmentlyy-sdr",
   "version": "0.1.0",
   "private": true,
+  "//": "@react-pdf/renderer is pinned to the exact version (its @react-pdf/reconciler 2.0.0 comes with it): Revise with AI (src/lib/agreements/templates/pdf/textEdits.tsx) relies on react-pdf building the element tree synchronously inside renderToBuffer. Before any upgrade, re-run tools/revise/sec/sec_concurrency.mjs (and tools/revise/unit.mjs, templates_equal.mjs).",
   "scripts": {
     "dev": "next dev -p 3001",
     "build": "next build",
@@ -11,7 +12,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.7.0",
     "@modelcontextprotocol/sdk": "^1.32.1",
-    "@react-pdf/renderer": "^4.9.0",
+    "@react-pdf/renderer": "4.9.0",
     "@supabase/supabase-js": "^2.118.0",
     "@xyflow/react": "^12.12.0",
     "clsx": "^2.1.1",
