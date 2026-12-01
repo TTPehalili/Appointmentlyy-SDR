@@ -254,20 +254,52 @@ function stubReply(t: AgreementTemplate, docText: string): Record<string, unknow
  * once, claims, UAT), then all usable ones are rendered together and each wording change is verified in the PDF.
  * Nothing is stored.
  */
-export async function proposeRevision(e: Envelope, instructionRaw: string): Promise<RevisionProposal> {
+/** One budget for the whole propose step (both AI attempts and every render); the route's maxDuration is 180 s. */
+export const PROPOSE_BUDGET_MS = 150_000;
+/** Kept back from the AI for the trial renders that follow its answer. */
+const RENDER_RESERVE_MS = 30_000;
+export const TOO_SLOW_MESSAGE = 'Revise with AI took too long. Try again, or say it in fewer words.';
+
+export async function proposeRevision(e: Envelope, instructionRaw: string, opts: { budgetMs?: number } = {}): Promise<RevisionProposal> {
+  const deadline = Date.now() + (opts.budgetMs ?? PROPOSE_BUDGET_MS);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const overtime = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new RevisionError(TOO_SLOW_MESSAGE, 504, 'timeout')), Math.max(0, deadline - Date.now()));
+  });
+  const work = proposeWithin(e, instructionRaw, deadline);
+  work.catch(() => undefined); // if the deadline wins, a later failure of the abandoned work is not an unhandled rejection
+  try {
+    return await Promise.race([work, overtime]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function proposeWithin(e: Envelope, instructionRaw: string, deadline: number): Promise<RevisionProposal> {
+  const pastDeadline = () => {
+    if (Date.now() >= deadline) throw new RevisionError(TOO_SLOW_MESSAGE, 504, 'timeout');
+  };
   const t = revisable(e);
   const instruction = cleanInstruction(instructionRaw);
   const mode = reviseAiMode();
   if (mode === 'demo') throw new RevisionError(AI_DEMO_MESSAGE, 403, 'demo');
   if (mode === 'off') throw new RevisionError(AI_OFF_MESSAGE, 503, 'ai_off');
   const { text, values } = await currentDocument(e, t);
+  pastDeadline();
 
   let lastError = '';
   for (let attempt = 0; attempt < 2; attempt++) {
+    // The AI gets what is left of the budget, minus a reserve for the renders; no time for a second try: stop.
+    const left = deadline - Date.now() - RENDER_RESERVE_MS;
+    if (left < 10_000) {
+      if (!lastError) throw new RevisionError(TOO_SLOW_MESSAGE, 504, 'timeout');
+      break;
+    }
     const raw =
       mode === 'stub'
         ? stubReply(t, text)
-        : await askModel({ system: SYSTEM_PROMPT, user: userPrompt(t, values, text, instruction, attempt ? lastError : undefined), schema: SCHEMA, maxOutputTokens: 8000, timeoutMs: 120_000, tag: 'agreements-revise' });
+        : await askModel({ system: SYSTEM_PROMPT, user: userPrompt(t, values, text, instruction, attempt ? lastError : undefined), schema: SCHEMA, maxOutputTokens: 8000, timeoutMs: Math.min(120_000, left), tag: 'agreements-revise' });
+    pastDeadline();
     if (raw === null) {
       lastError = 'the AI service did not answer';
       continue;
@@ -285,6 +317,7 @@ export async function proposeRevision(e: Envelope, instructionRaw: string): Prom
     const prior = revisionOf(e.fieldValues)?.edits ?? [];
     const revised = { ...values, ...Object.fromEntries(screened.fields.map((c) => [c.key, c.new])) };
     for (let pass = 0; pass < 3 && wording.length; pass++) {
+      pastDeadline();
       const r = await renderWithEdits(t, revised, [...prior, ...wording]);
       const bad = wording.filter((_, i) => r.problems[prior.length + i]);
       if (!bad.length) break;
