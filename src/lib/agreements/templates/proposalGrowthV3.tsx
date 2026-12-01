@@ -105,6 +105,9 @@ function compute(v: Record<string, string>) {
   const p1 = money(v.payment1Amount, '1st payment');
   const p2 = money(v.payment2Amount, '2nd payment');
   const p3 = money(v.payment3Amount, '3rd payment');
+  // Each payment's share of the build fee ("20%"), derived from the amounts so the two can never disagree.
+  const pct = (p: Money): string => (build.n && p.n !== null ? `${+((p.n / build.n) * 100).toFixed(1)}%` : blankMark('[%]'));
+  const p1Pct = pct(p1), p2Pct = pct(p2), p3Pct = pct(p3);
   // "Down from" only when an original price is set and is above the fee charged.
   const origN = parseMoney(v.originalFee);
   const original: Money | null = origN !== null && build.n !== null && origN > build.n ? { n: origN, s: usd(origN) } : null;
@@ -113,7 +116,7 @@ function compute(v: Record<string, string>) {
   const ldInput = money(v.liquidatedDamages, 'liquidated damages');
   const liquidated = ldInput.n !== null ? ldInput : derive(() => 3 * build.n!, build);
   const crmMultiple = build.n ? Math.round((45000 / build.n) * 2) / 2 : null;
-  return { build, monthly, entSetup, entMonthly, yearOne, p1, p2, p3, original, perRep, perRepExact, liquidated, crmMultiple };
+  return { build, monthly, entSetup, entMonthly, yearOne, p1, p2, p3, p1Pct, p2Pct, p3Pct, original, perRep, perRepExact, liquidated, crmMultiple };
 }
 
 /** "1 February 2027" -> "February 2027" (or a yellow placeholder). */
@@ -699,7 +702,7 @@ function PlanTerms(ctx: Ctx) {
   const due = (k: string, label: string) => valueOrMark(formatDate(v[k]), label);
   const down = m.original ? `, down from ${m.original.s}` : '';
   const terms: [string, string][] = [
-    ['Custom build fee:', `${m.build.s}${down}, in 3 payments: ${m.p1.s} due ${due('payment1Date', '1st payment date')}, ${m.p2.s} due ${due('payment2Date', '2nd payment date')} and ${m.p3.s} due ${due('payment3Date', '3rd payment date')}. The project starts on the date we confirm in writing that we have received the 1st payment.`],
+    ['Custom build fee:', `${m.build.s}${down}: ${m.p1Pct} (${m.p1.s}) due ${due('payment1Date', '1st payment date')}, ${m.p2Pct} (${m.p2.s}) due ${due('payment2Date', '2nd payment date')} and the final ${m.p3Pct} (${m.p3.s}) due ${due('payment3Date', '3rd payment date')} (full payment). Each is due on its date. The project starts when we confirm receipt of the 1st payment.`],
     ['On-time promise:', `Ready for UAT within 10 business days after the start date. If we miss it for reasons not caused by your team, you can cancel and get your build payment back. Delays on your side extend the deadline day for day (Annex A, clauses 2A and 2B).`],
     ['Monthly fee:', `${m.monthly.s} a month, billed monthly from ${due('retainerStart', 'retainer start date')}. No long-term commitment: cancel with 30 days’ notice.`],
     ['Pricing valid until:', `${valueOrMark(formatDate(v.validUntil, 'weekdayLong'), 'valid until')}.`],
@@ -728,7 +731,7 @@ function PlanTerms(ctx: Ctx) {
 function NextStepsAcceptance({ v, m, client, cs, cl }: Ctx) {
   const steps = [
     `Confirm the Growth package by ${valueOrMark(formatDate(v.validUntil, 'weekdayDayMonth'), 'valid until')}, when this pricing expires.`,
-    `We send the agreement and the invoice for the 1st payment of ${m.p1.s}.`,
+    `We send the agreement and the invoice for the 1st payment of ${m.p1.s} (${m.p1Pct}).`,
     'We hold the kickoff call within 2 business days of the start date. You name your technical point of contact and start setting up the accounts on page 9.',
     'The start date is the day we confirm your 1st payment. Weeks 1–2: our team builds your platform. Week 3: training, including 2 onsite days, UAT and go-live.',
   ];
@@ -840,7 +843,7 @@ const ANNEX_A_V3_SWAPS: [string, string][] = [
   ],
   [
     'The build fee is USD {{buildFee}}, paid in 2 equal payments. The first 50% (USD {{buildHalf}}) is payable on signing. The second 50% of the build fee (USD {{buildHalf}}) is invoiced at UAT sign-off and Go-live, or on {{secondPaymentBy}}, whichever comes first, and is payable within 3 Business Days.',
-    'The build fee is USD {{buildFee}}, paid in 3 payments on fixed dates: USD {{payment1Amount}} on {{payment1Date}}, USD {{payment2Amount}} on {{payment2Date}} and USD {{payment3Amount}} on {{payment3Date}}. Appointmentlyy invoices each payment on or before its date, and each is payable by its date or within 3 Business Days after the invoice, whichever is later. These dates do not move with the Start Date, the UAT Period or Go-live. The monthly fee is billed monthly from {{retainerStart}}.',
+    'The build fee is USD {{buildFee}}, paid in 3 payments on fixed dates: USD {{payment1Amount}} ({{payment1Pct}}) on {{payment1Date}}, USD {{payment2Amount}} ({{payment2Pct}}) on {{payment2Date}} and USD {{payment3Amount}} ({{payment3Pct}}) on {{payment3Date}} (full payment). Each payment is due on its date. These dates do not move with the Start Date, the UAT Period or Go-live. The monthly fee is billed monthly from {{retainerStart}}.',
   ],
   [
     'performed during the build in {{buildMonth}}:',
@@ -893,6 +896,9 @@ function annexVars(v: Record<string, string>, m: ReturnType<typeof compute>): Re
     payment1Amount: usdWords(m.p1),
     payment2Amount: usdWords(m.p2),
     payment3Amount: usdWords(m.p3),
+    payment1Pct: m.p1Pct,
+    payment2Pct: m.p2Pct,
+    payment3Pct: m.p3Pct,
     payment1Date: valueOrMark(formatDate(v.payment1Date), '1st payment date'),
     payment2Date: valueOrMark(formatDate(v.payment2Date), '2nd payment date'),
     payment3Date: valueOrMark(formatDate(v.payment3Date), '3rd payment date'),

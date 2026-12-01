@@ -74,7 +74,14 @@ function amountOptions(src: EnvelopeView): { label: string; line: string }[] {
   const build = n('buildFee');
   const monthly = n('monthlyFee');
   const opts: { label: string; line: string }[] = [];
-  if (build) {
+  const pays = [1, 2, 3].map((i) => ({ i, amt: n(`payment${i}Amount`), date: String(src.fieldValues[`payment${i}Date`] ?? '') }));
+  if (build && pays.every((p) => p.amt > 0)) {
+    // Contracts with a fixed payment schedule (proposal-growth-v3): one option per scheduled payment.
+    for (const p of pays) {
+      const share = `${+((p.amt / build) * 100).toFixed(1)}%`;
+      opts.push({ label: `Build fee, payment ${p.i} of 3, ${share}${p.date ? `, due ${p.date}` : ''} ($${p.amt.toLocaleString()})`, line: `Custom build fee, payment ${p.i} of 3 (${share})${p.date ? `, due ${p.date}` : ''} | 1 | ${p.amt}` });
+    }
+  } else if (build) {
     opts.push({ label: `Build fee, first 50% at signing ($${(build / 2).toLocaleString()})`, line: `Growth custom build fee, first 50% (due at signing) | 1 | ${build / 2}` });
     opts.push({ label: `Build fee, second 50% at go-live ($${(build / 2).toLocaleString()})`, line: `Growth custom build fee, second 50% (due at go-live) | 1 | ${build / 2}` });
   }
