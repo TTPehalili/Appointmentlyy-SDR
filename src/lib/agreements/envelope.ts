@@ -167,7 +167,10 @@ export type AgreementEventType =
   // The welcome / kickoff email (contracts only, once per envelope).
   | 'welcome_sent'
   | 'welcome_failed'
-  | 'welcome_no_checklist';
+  | 'welcome_no_checklist'
+  // Revise with AI: on the new draft (revised_from) and on the envelope it was made from (revised_to).
+  | 'revised_from'
+  | 'revised_to';
 
 export interface AgreementEvent {
   id: string;

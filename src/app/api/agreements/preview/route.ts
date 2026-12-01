@@ -1,13 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { rateLimit } from '@/lib/authToken';
 import { cleanFieldValues, fail, findTemplate, pdfResponse, readJson, requireOwner } from '@/lib/server/agreements/core';
+import { getAgreementStore, isEnvelopeId } from '@/lib/server/agreementStore';
+import { revisionOf, withRevision } from '@/lib/agreements/revision';
+import { RevisionError, renderEnvelopePdf } from '@/lib/server/agreements/revise';
 
 export const maxDuration = 60;
 
 /** Owners with a preview render in flight on this server (PV2-M1: one at a time; an overlap gets 429). */
 const inflight = ((globalThis as unknown as { __appyPreviewInflight?: Set<string> }).__appyPreviewInflight ??= new Set<string>());
 
-/** POST /api/agreements/preview { templateId, values } -> the client-facing PDF (owner only, nothing saved). */
+/**
+ * POST /api/agreements/preview { templateId, values, envelopeId? } -> the client-facing PDF (owner only, nothing saved).
+ * envelopeId: a revised draft (Revise with AI): its stored wording changes are applied (never ones from the request).
+ */
 export async function POST(req: NextRequest) {
   const owner = await requireOwner(req);
   if (owner instanceof NextResponse) return owner;
@@ -20,10 +26,14 @@ export async function POST(req: NextRequest) {
   if (inflight.has(key)) return fail(429, 'A preview is still being drawn. Try again in a moment.', { busy: true });
   inflight.add(key);
   try {
-    const values = cleanFieldValues(t, body.values);
-    const pdf = await t.render(values);
+    let values = cleanFieldValues(t, body.values);
+    const draft = typeof body.envelopeId === 'string' && isEnvelopeId(body.envelopeId) ? await getAgreementStore().getEnvelope(body.envelopeId) : null;
+    const rev = draft && draft.status === 'draft' && draft.templateId === t.id ? revisionOf(draft.fieldValues) : null;
+    if (rev) values = withRevision(values, rev);
+    const pdf = rev ? await renderEnvelopePdf(t, values) : await t.render(values);
     return pdfResponse(pdf, `${t.id}-preview.pdf`);
   } catch (err) {
+    if (err instanceof RevisionError) return fail(err.status, err.message);
     console.error('[agreements/preview]', err);
     return fail(500, 'Could not draw the preview. Check the values and try again.');
   } finally {

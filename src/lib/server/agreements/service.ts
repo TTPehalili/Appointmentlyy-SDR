@@ -45,6 +45,7 @@ import { EMAIL_RE } from '@/lib/roles';
 import { billingFor, isStatementTemplate, nextStatementNumber, numberField, stampPaid } from '@/lib/server/agreements/billing';
 import { balanceOf, fmtMoney, type BillingInfo } from '@/lib/agreements/envelope';
 import { welcomeEnabled } from '@/lib/agreements/welcome';
+import { RevisionError, renderEnvelopePdf, revisedSendCheck } from '@/lib/server/agreements/revise';
 import { scheduleWelcome } from '@/lib/server/agreements/welcome';
 
 export class AgreementError extends Error {
@@ -133,7 +134,7 @@ export async function expireIfDue(e: Envelope): Promise<Envelope> {
 export async function renderOriginal(e: Envelope): Promise<Uint8Array> {
   const t = findTemplate(e.templateId);
   if (!t) throw new AgreementError('This template is not available on the server any more.', 409);
-  return t.render(e.fieldValues);
+  return renderEnvelopePdf(t, e.fieldValues);
 }
 
 /**
@@ -208,7 +209,17 @@ export async function sendEnvelope(
     return { ...c, tokenHash: k.hash, tokenSealed: k.sealed };
   });
 
-  const pdf = await t.render(values);
+  // A revised draft (Revise with AI): its wording replacements are applied and verified, and its own blocking checks
+  // run (payments, no changed value left in the text, UAT terms). Other drafts render exactly as before.
+  let revised: Awaited<ReturnType<typeof revisedSendCheck>>;
+  try {
+    revised = await revisedSendCheck(t, values);
+  } catch (err) {
+    if (err instanceof RevisionError) throw new AgreementError(err.message, err.status);
+    throw err;
+  }
+  if (revised && 'problem' in revised) throw new AgreementError(revised.problem);
+  const pdf = revised ? revised.pdf : await t.render(values);
   const pageCount = await pdfPageCount(pdf);
   // Templates whose pages move with the content (custom proposals): find the pricing and terms pages in the PDF as sent.
   const watchedPages = await watchedPagesOf(t, values, pdf);

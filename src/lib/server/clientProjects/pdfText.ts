@@ -57,7 +57,8 @@ export class PdfUnsafeError extends Error {
 type Job =
   | { kind: 'count' }
   | { kind: 'text'; maxPages: number; maxChars: number }
-  | { kind: 'outline' };
+  | { kind: 'outline' }
+  | { kind: 'flow'; headPt: number; footPt: number };
 
 /**
  * The worker script (CommonJS, run with eval: true). pdf.js is resolved from the app's own node_modules
@@ -95,6 +96,25 @@ const tick = (p, ms, what) => new Promise((resolve, reject) => {
         entries.push({ title: String(o.title || ''), page: idx + 1 });
       }
       return send({ ok: true, value: { entries, pageCount: doc.numPages } });
+    }
+    if (job.kind === 'flow') {
+      // Our own rendered agreements: the running text in reading order, items joined as drawn (spaces are their own
+      // items), line ends as new lines, and the page furniture (running head and foot bands) left out.
+      let out = '';
+      for (let i = 1; i <= doc.numPages; i++) {
+        const page = await tick(doc.getPage(i), 10000, 'page');
+        const h = page.view[3];
+        const content = await tick(page.getTextContent(), 15000, 'text');
+        for (const item of content.items) {
+          if (typeof item.str !== 'string') continue;
+          const top = h - item.transform[5];
+          if (top < job.headPt || top > h - job.footPt) continue;
+          out += item.str + (item.hasEOL ? '\n' : '');
+        }
+        out += '\n';
+        page.cleanup();
+      }
+      return send({ ok: true, value: out });
     }
     const pages = [];
     let used = 0;
@@ -221,4 +241,13 @@ export async function extractPdfText(bytes: Uint8Array, maxPages: number = CP_LI
  */
 export async function pdfOutlinePages(bytes: Uint8Array): Promise<{ entries: { title: string; page: number }[]; pageCount: number }> {
   return runPdfJob(bytes, { kind: 'outline' });
+}
+
+/**
+ * The running text of one of OUR OWN rendered agreement PDFs ("Revise with AI"): every page in order, without the
+ * running head (34 pt from the top) and foot (from 53 pt above the bottom, kit.tsx), so a sentence that continues
+ * on the next page reads as one.
+ */
+export async function pdfFlowText(bytes: Uint8Array): Promise<string> {
+  return runPdfJob(bytes, { kind: 'flow', headPt: 60, footPt: 66 });
 }

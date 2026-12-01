@@ -20,6 +20,7 @@ import {
 import { AgreementError, changeAccess, expireIfDue, needsCompletion } from '@/lib/server/agreements/service';
 import { AGREEMENT_LIMITS, copyStatuses, toEnvelopeView, viewRows, type CcRecipient } from '@/lib/agreements/envelope';
 import { welcomeStatus } from '@/lib/agreements/welcome';
+import { revisionOf, withRevision } from '@/lib/agreements/revision';
 
 type Ctx = { params: Promise<{ id: string }> };
 const notFound = () => fail(404, 'Document not found.');
@@ -76,7 +77,8 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
       if (!t) return fail(409, 'This template is not available on the server any more.');
       const access = validateAccess(body.access ?? {}, e.access);
       if (!access.ok) return fail(400, access.error);
-      const values = 'values' in body ? cleanFieldValues(t, body.values) : e.fieldValues;
+      // A revised draft keeps its wording changes (stored on the server; never taken from the request).
+      const values = 'values' in body ? withRevision(cleanFieldValues(t, body.values), revisionOf(e.fieldValues)) : e.fieldValues;
       const recipient = 'recipient' in body ? cleanRecipient(body.recipient) : e.recipient;
       // Copies: the new list, or the current one checked against a changed signer email.
       const copies = validateCopies('cc' in body ? body.cc : e.cc, recipient.email);

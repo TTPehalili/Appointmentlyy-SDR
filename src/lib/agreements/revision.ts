@@ -282,3 +282,188 @@ export interface AcceptedRevision {
   fields: { key: string; new: string }[];
   wording: { old: string; new: string; checked?: boolean }[];
 }
+
+// ------------------------------------------------------------------ the AI reply: strict rebuild
+
+export interface ParsedReply {
+  summary: string;
+  fields: { key: string; new: string; why: string }[];
+  wording: { old: string; new: string; why: string }[];
+  notDone: string[];
+}
+
+const str = (v: unknown, max: number): string | null => (typeof v === 'string' ? v.slice(0, max) : null);
+
+/**
+ * Rebuild the model's reply: only `summary`, `field_changes`, `wording_changes` and `not_done` are read, each item
+ * field by field (unknown keys dropped, wrong types rejected). More than REVISE_LIMITS.maxChanges changes, or a shape
+ * that is not the schema, is an error (the caller asks once more, then gives up with a clear message).
+ */
+export function validateRevisionReply(raw: unknown): { ok: true; value: ParsedReply } | { ok: false; error: string } {
+  if (!isObj(raw) || raw.__invalid) return { ok: false, error: 'the reply is not a JSON object' };
+  const fc = raw.field_changes ?? [];
+  const wc = raw.wording_changes ?? [];
+  if (!Array.isArray(fc)) return { ok: false, error: '"field_changes" must be an array' };
+  if (!Array.isArray(wc)) return { ok: false, error: '"wording_changes" must be an array' };
+  if (fc.length + wc.length > REVISE_LIMITS.maxChanges) return { ok: false, error: `more than ${REVISE_LIMITS.maxChanges} changes` };
+  const fields: ParsedReply['fields'] = [];
+  for (const [i, x] of fc.entries()) {
+    if (!isObj(x)) return { ok: false, error: `field_changes[${i}] is not an object` };
+    const key = str(x.key, 80);
+    const nv = typeof x.new_value === 'number' && Number.isFinite(x.new_value) ? String(x.new_value) : str(x.new_value, REVISE_LIMITS.valueMax + 1);
+    if (key === null || nv === null) return { ok: false, error: `field_changes[${i}] needs "key" and "new_value" as text` };
+    fields.push({ key: key.trim(), new: nv, why: (str(x.why, 300) ?? '').trim() });
+  }
+  const wording: ParsedReply['wording'] = [];
+  for (const [i, x] of wc.entries()) {
+    if (!isObj(x)) return { ok: false, error: `wording_changes[${i}] is not an object` };
+    const o = str(x.old_text, REVISE_LIMITS.oldMax + 1);
+    const n = str(x.new_text, REVISE_LIMITS.newMax + 1);
+    if (o === null || n === null) return { ok: false, error: `wording_changes[${i}] needs "old_text" and "new_text" as text` };
+    wording.push({ old: o, new: n, why: (str(x.why, 300) ?? '').trim() });
+  }
+  const notDone = (Array.isArray(raw.not_done) ? raw.not_done : []).map((s) => str(s, 300)?.trim() ?? '').filter(Boolean).slice(0, 10);
+  return { ok: true, value: { summary: (str(raw.summary, 400) ?? '').trim(), fields, wording, notDone } };
+}
+
+/**
+ * Screen proposed (or accepted) changes against the template and the CURRENT document, before any render:
+ * - a field change must name one of the template's own fields, be valid for its type and differ from the current value;
+ * - a wording change: old text 4-800 characters, found EXACTLY ONCE in the current document text, not overlapping
+ *   another change, new text different, no formatting marks, no "proprietary" / statistics / data-volume claims,
+ *   and it may not remove UAT terms from a contract.
+ * Returns the usable changes and, for each one dropped, why.
+ */
+export function screenChanges(input: {
+  templateId: string;
+  fields: TemplateField[];
+  current: Record<string, string>;
+  docText: string;
+  instruction: string;
+  fieldChanges: { key: string; new: string; why?: string }[];
+  wording: { old: string; new: string; why?: string }[];
+}): { fields: FieldChangeView[]; wording: WordingChangeView[]; rejected: RejectedChange[] } {
+  const rejected: RejectedChange[] = [];
+  const out: FieldChangeView[] = [];
+  const seen = new Set<string>();
+  for (const c of input.fieldChanges) {
+    const f = input.fields.find((x) => x.key === c.key);
+    if (!f) {
+      rejected.push({ kind: 'field', what: c.key.slice(0, 80) || '(no name)', reason: 'Not a field of this template.' });
+      continue;
+    }
+    if (seen.has(f.key)) continue;
+    const nv = f.type === 'money' || f.type === 'number' ? c.new.trim().replace(/,/g, '') : f.type === 'textarea' ? c.new.replace(/\r\n/g, '\n').trim() : c.new.trim();
+    const problem = fieldValueProblem(f, nv);
+    if (problem) {
+      rejected.push({ kind: 'field', what: f.label, reason: problem });
+      continue;
+    }
+    const old = input.current[f.key] ?? f.default ?? '';
+    if (nv === old.trim()) continue;
+    seen.add(f.key);
+    out.push({ key: f.key, label: f.label, type: f.type, old, new: nv, oldText: displayValue(f, old), newText: displayValue(f, nv), why: c.why ?? '' });
+  }
+
+  const doc = normText(input.docText);
+  const wording: WordingChangeView[] = [];
+  const contract = CONTRACT_TEMPLATE_IDS.includes(input.templateId);
+  const newValues = out.map((c) => c.new);
+  for (const w of input.wording) {
+    const old = normText(w.old);
+    const nw = w.new.replace(/\r\n?/g, '\n').replace(/[ \t ]+/g, ' ').trim();
+    const what = old.length > 90 ? `${old.slice(0, 87)}…` : old || '(empty)';
+    const reject = (reason: string) => rejected.push({ kind: 'wording', what, reason });
+    if (old.length < REVISE_LIMITS.oldMin) { reject('The old text is too short to find safely.'); continue; }
+    if (old.length > REVISE_LIMITS.oldMax) { reject('The old text is too long: change one sentence at a time.'); continue; }
+    if (nw.length > REVISE_LIMITS.newMax) { reject('The new text is too long.'); continue; }
+    if (/[⟦⟧]|\*\*/.test(nw)) { reject('The new text has formatting marks.'); continue; }
+    if (normText(nw) === old) continue;
+    const n = countIn(doc, old);
+    if (n === 0) { reject('This text is not in the document word for word.'); continue; }
+    if (n > 1) { reject(`This text appears ${n} times in the document. Pick a longer, unique passage.`); continue; }
+    const clash = wording.find((x) => x.old.includes(old) || old.includes(x.old) || overlaps(doc, x.old, old));
+    if (clash) { reject('It overlaps another change.'); continue; }
+    if (wording.some((x) => normText(x.new).includes(old))) { reject('It changes text another change adds.'); continue; }
+    const claim = claimProblem(nw, old, input.instruction);
+    if (claim) { reject(`${claim} The AI may not add claims.`); continue; }
+    if (contract && uatMentions(nw) < uatMentions(old)) { reject('It removes UAT terms, which every client contract must keep.'); continue; }
+    wording.push({ id: `w${wording.length + 1}`, old, new: nw, why: w.why ?? '', check: checkReasons(nw, [input.instruction, old, ...newValues]) });
+  }
+  return { fields: out, wording, rejected };
+}
+
+/** Two unique passages of the document overlap (one starts inside the other). */
+function overlaps(doc: string, a: string, b: string): boolean {
+  const ia = doc.indexOf(a);
+  const ib = doc.indexOf(b);
+  if (ia < 0 || ib < 0) return false;
+  return ia < ib + b.length && ib < ia + a.length;
+}
+
+const uatMentions = (s: string) => (s.match(/\bUAT\b|user acceptance|acceptance test/gi) ?? []).length;
+
+// ------------------------------------------------------------------ blocking checks for revised drafts (before send)
+
+/** Numbered build payments (`payment1Amount`, `payment1Date`, ...): they add up to `buildFee`, and the dates are in order. */
+export function paymentScheduleProblem(fields: TemplateField[], values: Record<string, string>): string | null {
+  const nums = fields.map((f) => /^payment(\d+)Amount$/.exec(f.key)?.[1]).filter((x): x is string => !!x).map(Number).sort((a, b) => a - b);
+  if (!nums.length || !fields.some((f) => f.key === 'buildFee')) return null;
+  const money = (k: string) => {
+    const v = (values[k] ?? fields.find((f) => f.key === k)?.default ?? '').replace(/[^0-9.]/g, '');
+    return v && /^\d*\.?\d*$/.test(v) ? Number(v) : null;
+  };
+  const build = money('buildFee');
+  const amounts = nums.map((n) => money(`payment${n}Amount`));
+  if (build === null || amounts.some((a) => a === null)) return 'Fill in the build fee and every payment amount.';
+  const sum = (amounts as number[]).reduce((s, a) => s + a, 0);
+  if (Math.round(sum * 100) !== Math.round(build * 100)) return `The payments add up to $${groupAmount(sum)}, but the build fee is $${groupAmount(build)}. They must match.`;
+  const dates = nums.filter((n) => fields.some((f) => f.key === `payment${n}Date`)).map((n) => (values[`payment${n}Date`] ?? fields.find((f) => f.key === `payment${n}Date`)?.default ?? '').trim());
+  if (dates.some((d) => !isIsoDate(d))) return 'Every payment needs a valid due date.';
+  for (let i = 1; i < dates.length; i++) if (!(dates[i - 1] < dates[i])) return 'The payment dates must be in order (1st before 2nd, 2nd before 3rd).';
+  return null;
+}
+
+/** The ways a field value is printed in a document ("2 December 2026", "$2,000", "USD 2,000", ...). */
+export function printedForms(f: Pick<TemplateField, 'type'>, value: string): string[] {
+  const v = (value ?? '').trim();
+  if (!v) return [];
+  if (f.type === 'date') return isIsoDate(v) ? [longDate(v), v] : [];
+  if (f.type === 'money') {
+    const n = Number(v.replace(/,/g, ''));
+    if (!Number.isFinite(n) || n <= 0) return [];
+    const a = groupAmount(n);
+    return [`$${a}`, `USD ${a}`, `PHP ${a}`, `₱${a}`, ...(n >= 1000 ? [a] : [])];
+  }
+  return [];
+}
+
+const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const bounded = (text: string, form: string) => new RegExp(`(?<![\\d.,])${escRe(form)}(?![\\d]|[.,]\\d)`).test(text);
+
+/**
+ * A date or amount the revision changed in a field that is still printed somewhere (hard-coded wording that did not
+ * follow the field). A form that is also the current value of any field is not counted (it is still right there).
+ */
+export function leftoverValueProblems(fields: TemplateField[], values: Record<string, string>, changed: Record<string, string>, docText: string): string[] {
+  const text = normText(docText);
+  const legit = new Set<string>();
+  for (const f of fields) for (const form of printedForms(f, values[f.key] ?? f.default ?? '')) legit.add(form);
+  const out: string[] = [];
+  for (const [key, oldValue] of Object.entries(changed)) {
+    const f = fields.find((x) => x.key === key);
+    if (!f) continue;
+    const now = values[key] ?? f.default ?? '';
+    if (now.trim() === oldValue.trim()) continue;
+    const left = printedForms(f, oldValue).filter((form) => !legit.has(form) && bounded(text, form));
+    if (left.length) out.push(`“${f.label}” changed from ${left[0]}, but ${left[0]} still appears in the document. Change that wording too.`);
+  }
+  return out;
+}
+
+/** Client contracts keep their UAT terms: the document still has its User Acceptance Testing annex and certificate. */
+export function uatProblem(templateId: string, docText: string): string | null {
+  if (!CONTRACT_TEMPLATE_IDS.includes(templateId)) return null;
+  const t = normText(docText);
+  return /User Acceptance Testing/.test(t) && /UAT Sign-off Certificate/.test(t) ? null : 'The UAT terms are missing. Every client contract must keep them.';
+}
