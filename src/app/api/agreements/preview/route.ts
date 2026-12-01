@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { rateLimit } from '@/lib/authToken';
 import { cleanFieldValues, fail, findTemplate, pdfResponse, readJson, requireOwner } from '@/lib/server/agreements/core';
 import { getAgreementStore, isEnvelopeId } from '@/lib/server/agreementStore';
-import { revisionOf, withRevision } from '@/lib/agreements/revision';
+import { carryRevision, hasRevisionKey } from '@/lib/agreements/revision';
 import { RevisionError, renderEnvelopePdf } from '@/lib/server/agreements/revise';
 
 export const maxDuration = 60;
@@ -28,9 +28,10 @@ export async function POST(req: NextRequest) {
   try {
     let values = cleanFieldValues(t, body.values);
     const draft = typeof body.envelopeId === 'string' && isEnvelopeId(body.envelopeId) ? await getAgreementStore().getEnvelope(body.envelopeId) : null;
-    const rev = draft && draft.status === 'draft' && draft.templateId === t.id ? revisionOf(draft.fieldValues) : null;
-    if (rev) values = withRevision(values, rev);
-    const pdf = rev ? await renderEnvelopePdf(t, values) : await t.render(values);
+    // The stored revision as stored: an unreadable one makes renderEnvelopePdf fail loudly (never a plain render).
+    const revised = !!draft && draft.status === 'draft' && draft.templateId === t.id && hasRevisionKey(draft.fieldValues);
+    if (revised) values = carryRevision(values, draft.fieldValues);
+    const pdf = revised ? await renderEnvelopePdf(t, values) : await t.render(values);
     return pdfResponse(pdf, `${t.id}-preview.pdf`);
   } catch (err) {
     if (err instanceof RevisionError) return fail(err.status, err.message);

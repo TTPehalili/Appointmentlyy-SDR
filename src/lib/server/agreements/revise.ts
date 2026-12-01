@@ -34,6 +34,7 @@ import {
   screenChanges,
   uatProblem,
   validateRevisionReply,
+  hasRevisionKey,
   withRevision,
   withoutRevision,
   type AcceptedRevision,
@@ -88,8 +89,12 @@ const quote = (s: string) => `“${normText(s).length > 60 ? `${normText(s).slic
  * THE render for an envelope's PDF (preview, send). No revision: exactly the template's own render. A revision: its
  * wording replacements are applied and verified, or this throws (never a half-revised PDF).
  */
+/** A stored revision that does not parse: never rendered or sent as the plain document. */
+export const UNREADABLE = 'This draft’s revision can’t be read, so it can’t be previewed or sent. Delete it and make a new revision from the original.';
+
 export async function renderEnvelopePdf(t: AgreementTemplate, values: Record<string, string>): Promise<Uint8Array> {
   const rev = revisionOf(values);
+  if (!rev && hasRevisionKey(values)) throw new RevisionError(UNREADABLE, 409, 'revision_unreadable');
   if (!rev || !rev.edits.length) return t.render(withoutRevision(values));
   const r = await renderWithEdits(t, values, rev.edits);
   const bad = r.problems.findIndex(Boolean);
@@ -103,6 +108,7 @@ export async function renderEnvelopePdf(t: AgreementTemplate, values: Record<str
  */
 export async function revisedSendCheck(t: AgreementTemplate, values: Record<string, string>): Promise<{ pdf: Uint8Array } | { problem: string } | null> {
   const rev = revisionOf(values);
+  if (!rev && hasRevisionKey(values)) return { problem: UNREADABLE };
   if (!rev) return null;
   const r = await renderWithEdits(t, values, rev.edits);
   const bad = r.problems.findIndex(Boolean);

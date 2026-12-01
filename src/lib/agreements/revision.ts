@@ -99,6 +99,15 @@ export function revisionOf(values: Record<string, string> | null | undefined): R
   return typeof raw === 'string' ? parseRevision(raw) : null;
 }
 
+/** The field values carry a revision key (readable or not). */
+export const hasRevisionKey = (values: Record<string, string> | null | undefined): boolean => !!values && Object.prototype.hasOwnProperty.call(values, REVISION_KEY);
+
+/** Keep `from`'s stored revision exactly as stored (even unreadable: it must then fail loudly, never vanish). */
+export function carryRevision(values: Record<string, string>, from: Record<string, string> | null | undefined): Record<string, string> {
+  const base = withoutRevision(values);
+  return from && hasRevisionKey(from) ? { ...base, [REVISION_KEY]: String(from[REVISION_KEY]) } : base;
+}
+
 export function withoutRevision(values: Record<string, string>): Record<string, string> {
   if (!(REVISION_KEY in values)) return values;
   const { [REVISION_KEY]: _r, ...rest } = values;
