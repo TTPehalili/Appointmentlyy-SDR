@@ -22,6 +22,9 @@ import { isDemoMode } from '@/lib/demoDeployment';
 import { newEditRun, runWithTextEdits, type EditRun } from '@/lib/agreements/templates/pdf/textEdits';
 import type { AgreementTemplate } from '@/lib/agreements/templates/types';
 import type { Envelope } from '@/lib/agreements/envelope';
+import path from 'node:path';
+import { writeFileSync } from 'node:fs';
+import { REDACTED_FIELD_KEYS, buildRedactionMap, instructionMentions, redact, redactValues, restore, type RedactionMap } from '@/lib/agreements/redact';
 import {
   REVISE_LIMITS,
   canRevise,
@@ -38,6 +41,8 @@ import {
   withRevision,
   withoutRevision,
   type AcceptedRevision,
+  type ParsedReply,
+  type RejectedChange,
   type Revision,
   type RevisionProposal,
   type TextEdit,
@@ -239,14 +244,73 @@ function stubReply(t: AgreementTemplate, docText: string): Record<string, unknow
   }
   if (has('Fees exclude VAT and other taxes.')) wording.push({ old_text: 'Fees exclude VAT and other taxes.', new_text: 'Fees exclude VAT and other taxes, which the client pays.', why: 'Clarity.' });
   if (has('Custom build fee: $10,000, down from')) wording.push({ old_text: 'Custom build fee: $10,000, down from', new_text: 'Custom build fee: $10,000, reduced from', why: 'Wording.' });
+  // The stub sees the REDACTED text, like the real AI: a change that keeps a client placeholder (restored before
+  // screening), and one that invents a placeholder that is not in the map (must be refused).
+  const uat = 'For [CLIENT_NAME], UAT means you see the platform working for your team before you sign it off.';
+  if (has(uat)) wording.push({ old_text: uat, new_text: 'For [CLIENT_NAME], UAT means your team sees the platform working before you sign it off.', why: 'Plainer.' });
+  if (has('Late amounts carry interest at 1% per month.')) wording.push({ old_text: 'Late amounts carry interest at 1% per month.', new_text: 'Late amounts carry interest at 1% per month, paid to [CLIENT_BANK].', why: 'Stub: unknown placeholder.' });
   wording.push({ old_text: 'This sentence is not in the document at all.', new_text: 'Nor is this one.', why: 'Stub: a change that must be rejected.' });
   const keys = new Set(t.fields.map((f) => f.key));
   const field_changes = [
     ...(keys.has('payment2Date') ? [{ key: 'payment2Date', new_value: '2026-12-21', why: 'Moved a week earlier.' }] : []),
     ...(keys.has('payment3Date') ? [{ key: 'payment3Date', new_value: '2027-01-18', why: 'Moved a week earlier.' }] : []),
     { key: 'notAField', new_value: 'x', why: 'Stub: must be rejected.' },
+    // A client detail the instruction does not mention: must be refused.
+    ...(keys.has('clientLegal') ? [{ key: 'clientLegal', new_value: '[CLIENT_LEGAL_NAME] Holdings', why: 'Stub: unasked client change.' }] : []),
   ];
   return { summary: 'Stub revision: 2nd and 3rd payments a week earlier, no grace period.', field_changes, wording_changes: wording, not_done: [] };
+}
+
+/**
+ * Test-only: on a local test server with AGR_REVISE_PROMPT_CAPTURE=1, the outgoing prompt (exactly what the AI provider
+ * would receive) is kept for tests: in memory and in <data dir>/revise_last_prompt.txt. Anywhere else it does nothing.
+ */
+function capturePrompt(system: string, user: string): void {
+  if (process.env.AGR_REVISE_PROMPT_CAPTURE !== '1' || !isLocalTestServer()) return;
+  const text = `${system}\n\n-----\n\n${user}`;
+  (globalThis as unknown as { __appyReviseLastPrompt?: string }).__appyReviseLastPrompt = text;
+  try {
+    writeFileSync(path.join(String(process.env.TENANCY_DATA_DIR), 'revise_last_prompt.txt'), text);
+  } catch {
+    /* test aid only */
+  }
+}
+
+/**
+ * The model's reply with the client placeholders put back (before any screening). A change that uses a placeholder
+ * not in the map, or changes a client field the owner's instruction does not mention, is refused.
+ */
+function restoreReply(p: ParsedReply, map: RedactionMap, t: AgreementTemplate, instruction: string): { reply: ParsedReply; rejected: RejectedChange[] } {
+  const rejected: RejectedChange[] = [];
+  const lenient = (s: string) => restore(s, map).text;
+  const unknownReason = (ph: string) => `It uses ${ph}, which is not one of this document’s client details.`;
+  const fields: ParsedReply['fields'] = [];
+  for (const c of p.fields) {
+    const f = t.fields.find((x) => x.key === c.key);
+    const r = restore(c.new, map);
+    if (r.unknown.length) {
+      rejected.push({ kind: 'field', what: f?.label ?? c.key.slice(0, 80), reason: unknownReason(r.unknown[0]) });
+      continue;
+    }
+    if (f && REDACTED_FIELD_KEYS.includes(f.key) && !instructionMentions(instruction, f, r.text)) {
+      rejected.push({ kind: 'field', what: f.label, reason: 'It changes a client detail your instruction does not mention.' });
+      continue;
+    }
+    fields.push({ ...c, new: r.text, why: lenient(c.why) });
+  }
+  const wording: ParsedReply['wording'] = [];
+  for (const w of p.wording) {
+    const o = restore(w.old, map);
+    const n = restore(w.new, map);
+    const unknown = [...o.unknown, ...n.unknown];
+    if (unknown.length) {
+      const what = normText(o.text);
+      rejected.push({ kind: 'wording', what: what.length > 90 ? `${what.slice(0, 87)}…` : what || '(empty)', reason: unknownReason(unknown[0]) });
+      continue;
+    }
+    wording.push({ old: o.text, new: n.text, why: lenient(w.why) });
+  }
+  return { reply: { summary: lenient(p.summary), fields, wording, notDone: p.notDone.map(lenient) }, rejected };
 }
 
 /**
@@ -286,6 +350,12 @@ async function proposeWithin(e: Envelope, instructionRaw: string, deadline: numb
   if (mode === 'off') throw new RevisionError(AI_OFF_MESSAGE, 503, 'ai_off');
   const { text, values } = await currentDocument(e, t);
   pastDeadline();
+  // Client details never reach the AI provider: the document text and the field values are redacted (names,
+  // registration numbers, addresses, the signer and copy recipients' names and emails). The owner's own instruction is
+  // sent as written: it is their words. Our own company details stay. Screening below always runs on the real text.
+  const map = buildRedactionMap({ fields: t.fields, values, recipient: e.recipient, cc: e.cc });
+  const aiText = redact(text, map);
+  const aiValues = redactValues(values, map);
 
   let lastError = '';
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -295,10 +365,12 @@ async function proposeWithin(e: Envelope, instructionRaw: string, deadline: numb
       if (!lastError) throw new RevisionError(TOO_SLOW_MESSAGE, 504, 'timeout');
       break;
     }
+    const user = userPrompt(t, aiValues, aiText, instruction, attempt ? lastError : undefined);
+    capturePrompt(SYSTEM_PROMPT, user);
     const raw =
       mode === 'stub'
-        ? stubReply(t, text)
-        : await askModel({ system: SYSTEM_PROMPT, user: userPrompt(t, values, text, instruction, attempt ? lastError : undefined), schema: SCHEMA, maxOutputTokens: 8000, timeoutMs: Math.min(120_000, left), tag: 'agreements-revise' });
+        ? stubReply(t, aiText)
+        : await askModel({ system: SYSTEM_PROMPT, user, schema: SCHEMA, maxOutputTokens: 8000, timeoutMs: Math.min(120_000, left), tag: 'agreements-revise' });
     pastDeadline();
     if (raw === null) {
       lastError = 'the AI service did not answer';
@@ -309,11 +381,12 @@ async function proposeWithin(e: Envelope, instructionRaw: string, deadline: numb
       lastError = parsed.error;
       continue;
     }
-    const p = parsed.value;
+    const restored = restoreReply(parsed.value, map, t, instruction);
+    const p = restored.reply;
     const screened = screenChanges({ templateId: t.id, fields: t.fields, current: values, docText: text, instruction, fieldChanges: p.fields, wording: p.wording });
     // Render everything usable together; a wording change that does not land safely is dropped and the rest re-rendered.
     let wording = screened.wording;
-    const rejected = [...screened.rejected];
+    const rejected = [...restored.rejected, ...screened.rejected];
     const prior = revisionOf(e.fieldValues)?.edits ?? [];
     const revised = { ...values, ...Object.fromEntries(screened.fields.map((c) => [c.key, c.new])) };
     for (let pass = 0; pass < 3 && wording.length; pass++) {

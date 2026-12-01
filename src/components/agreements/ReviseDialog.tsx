@@ -155,6 +155,9 @@ export function ReviseDialog({ open, onClose, e, onDone }: { open: boolean; onCl
               placeholder="For example: the 2nd payment is now due 21 December and the 3rd on 18 January. No grace period."
               data-testid="revise-instruction"
             />
+            <p className="text-small text-fg-tertiary" data-testid="revise-privacy">
+              Client names, contact details, addresses and registration numbers are removed before the AI sees the text.
+            </p>
           </Field>
         )}
 
