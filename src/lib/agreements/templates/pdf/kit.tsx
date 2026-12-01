@@ -9,6 +9,7 @@ import type { Styles } from '@react-pdf/renderer';
 import { MARK_PNG_BASE64 } from '../assets/mark';
 import { FONT_FAMILY, registerAgreementFonts } from './fonts';
 import { MARK_CLOSE, MARK_OPEN, parseIsoDate } from './format';
+import { TextEditsContext, currentEditRun, resetEditRun, useEditedChildren } from './textEdits';
 
 export type Style = Styles[string];
 
@@ -45,7 +46,15 @@ const noHyphenation = (word: string) => [word];
 type S = Style | Style[];
 
 export function T(props: { style?: S; children?: ReactNode; wrap?: boolean; minPresenceAhead?: number; orphans?: number; widows?: number }) {
-  return <Text hyphenationCallback={noHyphenation} {...props} />;
+  // "Revise with AI" wording replacements (textEdits.tsx). With none, the children come back unchanged and the
+  // element is exactly the one it always was.
+  const children = useEditedChildren(props.children);
+  if (children === props.children) return <Text hyphenationCallback={noHyphenation} {...props} />;
+  return (
+    <Text hyphenationCallback={noHyphenation} {...props}>
+      {children}
+    </Text>
+  );
 }
 
 /** Insert zero-width spaces after URL separators so long links can wrap without a hyphen. */
@@ -240,6 +249,10 @@ export function AgreementDocument({ title, subject, date, children }: { title: s
 
 export async function renderPdf(doc: ReactElement<DocumentProps>): Promise<Uint8Array> {
   registerAgreementFonts();
-  const buf = await renderToBuffer(doc);
+  // Wording replacements of a revised draft, if this render runs with any (textEdits.tsx). None: the plain document.
+  const run = currentEditRun();
+  if (run) resetEditRun(run);
+  const root = run ? ((<TextEditsContext.Provider value={run}>{doc}</TextEditsContext.Provider>) as unknown as ReactElement<DocumentProps>) : doc;
+  const buf = await renderToBuffer(root);
   return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
 }
