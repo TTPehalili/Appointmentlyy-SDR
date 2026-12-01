@@ -45,7 +45,7 @@ import { SignaturePad, type SignatureValue } from '@/components/agreements/Signa
 import { OwnerGate, StatusChip, copyText, fetchPdf, fromLocalInput, toLocalInput, trackingSummary, type TemplateSummary } from '@/components/agreements/ownerShared';
 import { ReviseDialog } from '@/components/agreements/ReviseDialog';
 import { canRevise, revisionOf } from '@/lib/agreements/revision';
-import { isDemoWorkspace } from '@/lib/demoMode';
+import { DEMO_UI } from '@/lib/demoDeployment';
 
 interface Detail {
   envelope: EnvelopeView;
@@ -269,8 +269,9 @@ function DetailInner({ id }: { id: string }) {
 
   const isProposal = e.templateMeta?.action === 'sign' && /proposal/i.test(e.templateId);
   const revision = revisionOf(e.fieldValues);
-  // Zero AI spend on the demo site: the button shows, switched off, with a short note.
-  const demo = isDemoWorkspace() || reviseAi?.ai === 'demo';
+  // Zero AI spend on the demo site (demo.appointmentlyy.com: the demo build, or the server in demo mode): the button
+  // shows, switched off, with a short note. (Not isDemoWorkspace: that is also the owner's own workspace.)
+  const demo = DEMO_UI || reviseAi?.ai === 'demo';
   const reviseNote = demo ? 'Revise with AI is off on the demo site.' : reviseAi?.ai === 'off' ? reviseAi.message : null;
 
   return (
