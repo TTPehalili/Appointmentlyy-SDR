@@ -9,7 +9,7 @@
  * Templates that are a client contract. Only these ever send the welcome email: billing statements, delivery
  * reports and UAT certificates never do. The dev ids exist only on local test servers (AGREEMENTS_DEV_TEMPLATE).
  */
-export const WELCOME_TEMPLATE_IDS: readonly string[] = ['proposal-growth-v1', 'proposal-growth-v2', 'service-agreement-v1', 'dev-simple-v1', 'dev-contract-v1'];
+export const WELCOME_TEMPLATE_IDS: readonly string[] = ['proposal-growth-v1', 'proposal-growth-v2', 'proposal-growth-v3', 'service-agreement-v1', 'dev-simple-v1', 'dev-contract-v1'];
 
 /**
  * Signable custom proposals (v2): the welcome email is OPT-IN per send (a checkbox, default off). A view-only
