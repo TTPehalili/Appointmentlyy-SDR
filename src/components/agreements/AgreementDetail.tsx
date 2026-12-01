@@ -554,7 +554,8 @@ function DetailInner({ id }: { id: string }) {
         </aside>
       </div>
 
-      {revisable && reviseOpen && <ReviseDialog open={reviseOpen} onClose={() => setReviseOpen(false)} e={e} onDone={load} />}
+      {/* Stays mounted once opened, even when the document stops being revisable (the owner revoked its link). */}
+      {reviseOpen && <ReviseDialog open={reviseOpen} onClose={() => setReviseOpen(false)} e={e} onDone={load} />}
       <CountersignDialog open={counterOpen} onClose={() => setCounterOpen(false)} id={e.id} onDone={() => { setCounterOpen(false); void load(); }} />
       {e.billing && <PayDialog open={payOpen} onClose={() => setPayOpen(false)} e={e} onDone={() => { setPayOpen(false); void load(); }} />}
       <ConfirmDialog
