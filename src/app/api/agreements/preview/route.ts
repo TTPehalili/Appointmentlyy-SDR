@@ -4,6 +4,7 @@ import { cleanFieldValues, fail, findTemplate, pdfResponse, readJson, requireOwn
 import { getAgreementStore, isEnvelopeId } from '@/lib/server/agreementStore';
 import { carryRevision, hasRevisionKey } from '@/lib/agreements/revision';
 import { RevisionError, renderEnvelopePdf } from '@/lib/server/agreements/revise';
+import { PDF_BUSY_RETRY_MESSAGE, isPdfBusy } from '@/lib/server/clientProjects/pdfText';
 
 export const maxDuration = 60;
 
@@ -35,6 +36,7 @@ export async function POST(req: NextRequest) {
     return pdfResponse(pdf, `${t.id}-preview.pdf`);
   } catch (err) {
     if (err instanceof RevisionError) return fail(err.status, err.message);
+    if (isPdfBusy(err)) return fail(503, PDF_BUSY_RETRY_MESSAGE, { busy: true });
     console.error('[agreements/preview]', err);
     return fail(500, 'Could not draw the preview. Check the values and try again.');
   } finally {

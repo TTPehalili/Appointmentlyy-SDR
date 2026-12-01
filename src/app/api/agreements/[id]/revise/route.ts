@@ -6,6 +6,7 @@ import { AgreementError, newEnvelopeRecord } from '@/lib/server/agreements/servi
 import { AI_DEMO_MESSAGE, AI_OFF_MESSAGE, RevisionError, buildRevision, proposeRevision, readAccepted, reviseAiMode } from '@/lib/server/agreements/revise';
 import { AGREEMENT_LIMITS, activeCopies, toEnvelopeView, type CcRecipient } from '@/lib/agreements/envelope';
 import { REVISE_LIMITS, canRevise } from '@/lib/agreements/revision';
+import { PDF_BUSY_RETRY_MESSAGE, isPdfBusy } from '@/lib/server/clientProjects/pdfText';
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -100,6 +101,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   } catch (err) {
     if (err instanceof RevisionError) return fail(err.status, err.message, { code: err.code });
     if (err instanceof AgreementError) return fail(err.status, err.message);
+    if (isPdfBusy(err)) return fail(503, PDF_BUSY_RETRY_MESSAGE, { busy: true });
     console.error('[agreements/:id/revise]', err instanceof Error ? err.message : 'error');
     return fail(500, 'Something went wrong. Try again.');
   } finally {

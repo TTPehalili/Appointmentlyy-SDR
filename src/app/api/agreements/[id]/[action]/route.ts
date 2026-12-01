@@ -18,6 +18,7 @@ import {
 } from '@/lib/server/agreements/service';
 import { toEnvelopeView } from '@/lib/agreements/envelope';
 import { WelcomeError, sendWelcome } from '@/lib/server/agreements/welcome';
+import { PDF_BUSY_RETRY_MESSAGE, isPdfBusy } from '@/lib/server/clientProjects/pdfText';
 
 type Ctx = { params: Promise<{ id: string; action: string }> };
 
@@ -128,6 +129,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     }
   } catch (err) {
     if (err instanceof AgreementError || err instanceof WelcomeError) return fail(err.status, err.message);
+    if (isPdfBusy(err)) return fail(503, PDF_BUSY_RETRY_MESSAGE, { busy: true });
     console.error(`[agreements/:id/${action}]`, err instanceof Error ? err.message : 'error');
     return fail(500, 'Something went wrong. Try again.');
   }

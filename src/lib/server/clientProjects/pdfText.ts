@@ -54,6 +54,15 @@ export class PdfUnsafeError extends Error {
   }
 }
 
+export const PDF_BUSY_RETRY_MESSAGE = 'The PDF checker is busy. Try again in a moment.';
+
+/** The parse queue was full (pdf_busy): callers answer 503 with PDF_BUSY_RETRY_MESSAGE. Also matches a copy of the class loaded twice. */
+export function isPdfBusy(err: unknown): boolean {
+  if (err instanceof PdfUnsafeError) return err.code === 'pdf_busy';
+  const e = err as { name?: unknown; code?: unknown } | null;
+  return !!e && typeof e === 'object' && e.name === 'PdfUnsafeError' && e.code === 'pdf_busy';
+}
+
 type Job =
   | { kind: 'count' }
   | { kind: 'text'; maxPages: number; maxChars: number }

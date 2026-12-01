@@ -24,6 +24,7 @@ import {
 } from '@/lib/server/agreements/core';
 import { AgreementError, newEnvelopeRecord, sendEnvelope, sweep, sweepDue } from '@/lib/server/agreements/service';
 import { mailStatus } from '@/lib/server/agreements/mail';
+import { PDF_BUSY_RETRY_MESSAGE, isPdfBusy } from '@/lib/server/clientProjects/pdfText';
 import { AGREEMENT_LIMITS, toEnvelopeView, type CcRecipient } from '@/lib/agreements/envelope';
 import { BANK_KEYS, PAYMENT_DEFAULT_KEYS, hasBank } from '@/lib/agreements/paymentOptions';
 
@@ -126,6 +127,7 @@ export async function POST(req: NextRequest) {
     } catch (err) {
       // The draft is saved; tell the owner why it was not sent.
       if (err instanceof AgreementError) return json({ success: true, envelope: toEnvelopeView(created), sendError: err.message });
+      if (isPdfBusy(err)) return json({ success: true, envelope: toEnvelopeView(created), sendError: PDF_BUSY_RETRY_MESSAGE });
       throw err;
     }
   } catch (err) {
