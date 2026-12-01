@@ -4,7 +4,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, RotateCcw, Ban, Copy, Download, Eye, FilePlus2, FileSignature, Mail, Pencil, Receipt, Send, Trash2, X } from 'lucide-react';
+import { ArrowLeft, RotateCcw, Ban, Copy, Download, Eye, FilePlus2, FileSignature, Mail, Pencil, Receipt, Send, Sparkles, Trash2, X } from 'lucide-react';
 import {
   Badge,
   Button,
@@ -43,6 +43,9 @@ import type { WelcomeStatus } from '@/lib/agreements/welcome';
 import { PdfViewer } from '@/components/agreements/PdfViewer';
 import { SignaturePad, type SignatureValue } from '@/components/agreements/SignaturePad';
 import { OwnerGate, StatusChip, copyText, fetchPdf, fromLocalInput, toLocalInput, trackingSummary, type TemplateSummary } from '@/components/agreements/ownerShared';
+import { ReviseDialog } from '@/components/agreements/ReviseDialog';
+import { canRevise, revisionOf } from '@/lib/agreements/revision';
+import { isDemoWorkspace } from '@/lib/demoMode';
 
 interface Detail {
   envelope: EnvelopeView;
@@ -93,6 +96,8 @@ const EVENT_TEXT: Record<string, string> = {
   welcome_sent: 'Welcome email sent',
   welcome_failed: 'Welcome email not sent',
   welcome_no_checklist: 'Welcome email sent without a checklist link: create or share the client’s onboarding board.',
+  revised_from: 'Made with Revise with AI from an earlier document',
+  revised_to: 'Revised with AI: a new draft was made',
 };
 
 const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
@@ -138,6 +143,9 @@ function DetailInner({ id }: { id: string }) {
   const [retrying, setRetrying] = React.useState(false);
   const [removeCc, setRemoveCc] = React.useState<CopyStatus | null>(null);
   const [ccBusy, setCcBusy] = React.useState(false);
+  const [reviseOpen, setReviseOpen] = React.useState(false);
+  // Revise with AI: is the AI on here ('live' | 'stub' | 'off' | 'demo'), asked once per document.
+  const [reviseAi, setReviseAi] = React.useState<{ ai: string; message: string | null } | null>(null);
 
   const load = React.useCallback(async () => {
     const r = await apiJson<Detail>(`/api/agreements/${id}`);
@@ -156,6 +164,18 @@ function DetailInner({ id }: { id: string }) {
 
   const e = d?.envelope;
   const status = e?.status;
+  const revisable = e ? canRevise(e) : false;
+  React.useEffect(() => {
+    if (!revisable) return;
+    let alive = true;
+    (async () => {
+      const r = await apiJson<{ ai: string; message: string | null }>(`/api/agreements/${id}/revise`);
+      if (alive && r.success) setReviseAi({ ai: r.ai, message: r.message });
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [id, revisable]);
   React.useEffect(() => {
     if (status === 'completed') setWhich((w) => (w === 'original' ? 'final' : w));
   }, [status]);
@@ -170,7 +190,7 @@ function DetailInner({ id }: { id: string }) {
       setPdfError(null);
       const r =
         e.status === 'draft'
-          ? await fetchPdf('/api/agreements/preview', { body: { templateId: e.templateId, values: e.fieldValues } })
+          ? await fetchPdf('/api/agreements/preview', { body: { templateId: e.templateId, values: e.fieldValues, envelopeId: e.id } })
           : await fetchPdf(`/api/agreements/${e.id}/file/${which}`);
       if (!alive) return;
       if (r instanceof ArrayBuffer) setPdf(r);
@@ -248,6 +268,10 @@ function DetailInner({ id }: { id: string }) {
   };
 
   const isProposal = e.templateMeta?.action === 'sign' && /proposal/i.test(e.templateId);
+  const revision = revisionOf(e.fieldValues);
+  // Zero AI spend on the demo site: the button shows, switched off, with a short note.
+  const demo = isDemoWorkspace() || reviseAi?.ai === 'demo';
+  const reviseNote = demo ? 'Revise with AI is off on the demo site.' : reviseAi?.ai === 'off' ? reviseAi.message : null;
 
   return (
     <div className="px-4 py-6 md:px-8">
@@ -264,6 +288,11 @@ function DetailInner({ id }: { id: string }) {
           <p className="mt-1 text-body text-fg-secondary" data-testid="tracking-summary">
             {trackingSummary(e)}
           </p>
+          {revisable && reviseNote && (
+            <p className="mt-1 text-small text-fg-tertiary" data-testid="revise-note">
+              {reviseNote}
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {e.status === 'draft' && (
@@ -278,6 +307,11 @@ function DetailInner({ id }: { id: string }) {
                 Send
               </Button>
             </>
+          )}
+          {revisable && (
+            <Button variant="secondary" icon={<Sparkles />} onClick={() => setReviseOpen(true)} disabled={demo || !reviseAi || reviseAi.ai === 'off'} data-testid="revise-open">
+              Revise with AI
+            </Button>
           )}
           {e.hasLink && (
             <Button variant="secondary" icon={<Copy />} onClick={copyLink}>
@@ -364,6 +398,7 @@ function DetailInner({ id }: { id: string }) {
 
         <aside className="flex flex-col gap-4">
           {e.billing && <BillingCard e={e} />}
+          {revision && <RevisionCard fromId={revision.from} edits={revision.edits} />}
           <Card>
             <CardHeader title="Recipient" />
             <CardBody className="flex flex-col gap-1 text-body">
@@ -509,6 +544,7 @@ function DetailInner({ id }: { id: string }) {
                       {ev.userAgent ? ` · ${describeDevice(ev.userAgent)}` : ''}
                     </span>
                     {(ev.type === 'email_failed' || ev.type === 'cc_email_failed') && typeof ev.data.error === 'string' && <span className="text-small text-danger-fg">{ev.data.error}</span>}
+                    {(ev.type === 'revised_from' || ev.type === 'revised_to') && <RevisedEventLine ev={ev} />}
                   </li>
                 ))}
               </ol>
@@ -517,6 +553,7 @@ function DetailInner({ id }: { id: string }) {
         </aside>
       </div>
 
+      {revisable && reviseOpen && <ReviseDialog open={reviseOpen} onClose={() => setReviseOpen(false)} e={e} onDone={load} />}
       <CountersignDialog open={counterOpen} onClose={() => setCounterOpen(false)} id={e.id} onDone={() => { setCounterOpen(false); void load(); }} />
       {e.billing && <PayDialog open={payOpen} onClose={() => setPayOpen(false)} e={e} onDone={() => { setPayOpen(false); void load(); }} />}
       <ConfirmDialog
@@ -554,6 +591,51 @@ function DetailInner({ id }: { id: string }) {
         }}
       />
     </div>
+  );
+}
+
+/** A revised draft (Revise with AI): where it came from and its wording changes. */
+function RevisionCard({ fromId, edits }: { fromId: string; edits: { old: string; new: string }[] }) {
+  return (
+    <Card data-testid="revision-card">
+      <CardHeader title="Revised with AI" description="Field changes are in the document values. Wording changes are listed here." />
+      <CardBody className="flex flex-col gap-3">
+        <Link href={`/platform/agreements/${fromId}`} className="focus-ring w-fit rounded-sm text-small font-medium text-fg underline underline-offset-2">
+          Open the document it came from
+        </Link>
+        {edits.length ? (
+          <ul className="flex flex-col gap-2">
+            {edits.map((x, i) => (
+              <li key={i} className="flex flex-col gap-0.5 text-small">
+                <span className="text-fg-tertiary line-through">{x.old}</span>
+                <span className="text-fg">{x.new || '(removed)'}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-small text-fg-secondary">No wording changes.</p>
+        )}
+      </CardBody>
+    </Card>
+  );
+}
+
+/** Timeline detail for revised_from / revised_to: the owner's words and a link to the other document. */
+function RevisedEventLine({ ev }: { ev: AgreementEvent }) {
+  const other = typeof ev.data.to === 'string' ? ev.data.to : typeof ev.data.from === 'string' ? ev.data.from : null;
+  const n = (Array.isArray(ev.data.fields) ? ev.data.fields.length : 0) + (Array.isArray(ev.data.wording) ? ev.data.wording.length : 0);
+  return (
+    <span className="flex flex-col gap-0.5 text-small text-fg-secondary">
+      {typeof ev.data.instruction === 'string' && <span className="whitespace-pre-line">“{ev.data.instruction}”</span>}
+      <span>
+        {n} {n === 1 ? 'change' : 'changes'} accepted.{' '}
+        {other && (
+          <Link href={`/platform/agreements/${other}`} className="focus-ring rounded-sm font-medium text-fg underline underline-offset-2">
+            {ev.type === 'revised_to' ? 'Open the new draft' : 'Open the earlier document'}
+          </Link>
+        )}
+      </span>
+    </span>
   );
 }
 

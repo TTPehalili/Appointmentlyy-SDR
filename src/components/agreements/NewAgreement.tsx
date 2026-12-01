@@ -386,7 +386,8 @@ function Wizard() {
     (async () => {
       setPdf(null);
       setPdfError(null);
-      const r = await fetchPdf('/api/agreements/preview', { body: { templateId: t.id, values: effValues } });
+      // A revised draft's wording changes are stored on the server: the preview asks for them by the draft's id.
+      const r = await fetchPdf('/api/agreements/preview', { body: { templateId: t.id, values: effValues, ...(draft ? { envelopeId: draft.id } : {}) } });
       if (!alive) return;
       if (r instanceof ArrayBuffer) setPdf(r);
       else setPdfError(r.error);
@@ -394,7 +395,7 @@ function Wizard() {
     return () => {
       alive = false;
     };
-  }, [step, t, effValues]);
+  }, [step, t, effValues, draft]);
 
   const access = () => ({
     expiresAt: fromLocalInput(expiresAt),

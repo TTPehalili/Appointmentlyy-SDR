@@ -9,7 +9,7 @@ import type { Styles } from '@react-pdf/renderer';
 import { MARK_PNG_BASE64 } from '../assets/mark';
 import { FONT_FAMILY, registerAgreementFonts } from './fonts';
 import { MARK_CLOSE, MARK_OPEN, parseIsoDate } from './format';
-import { TextEditsContext, currentEditRun, resetEditRun, useEditedChildren } from './textEdits';
+import { currentEditRun, editedChildren, resetEditRun, withActiveRun } from './textEdits';
 
 export type Style = Styles[string];
 
@@ -48,7 +48,7 @@ type S = Style | Style[];
 export function T(props: { style?: S; children?: ReactNode; wrap?: boolean; minPresenceAhead?: number; orphans?: number; widows?: number }) {
   // "Revise with AI" wording replacements (textEdits.tsx). With none, the children come back unchanged and the
   // element is exactly the one it always was.
-  const children = useEditedChildren(props.children);
+  const children = editedChildren(props.children);
   if (children === props.children) return <Text hyphenationCallback={noHyphenation} {...props} />;
   return (
     <Text hyphenationCallback={noHyphenation} {...props}>
@@ -252,7 +252,8 @@ export async function renderPdf(doc: ReactElement<DocumentProps>): Promise<Uint8
   // Wording replacements of a revised draft, if this render runs with any (textEdits.tsx). None: the plain document.
   const run = currentEditRun();
   if (run) resetEditRun(run);
-  const root = run ? ((<TextEditsContext.Provider value={run}>{doc}</TextEditsContext.Provider>) as unknown as ReactElement<DocumentProps>) : doc;
-  const buf = await renderToBuffer(root);
+  // react-pdf builds the element tree synchronously inside renderToBuffer (before its first await): the run is active
+  // for exactly that part, so no other render can see it. Hits are verified afterwards in any case.
+  const buf = await (run ? withActiveRun(run, () => renderToBuffer(doc)) : renderToBuffer(doc));
   return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
 }

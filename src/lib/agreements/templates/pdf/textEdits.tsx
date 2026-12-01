@@ -2,19 +2,22 @@
  * Server only. Wording replacements ("Revise with AI") applied at render time by the shared text primitive `T`
  * (kit.tsx), so every template built on it gets them without per-template code.
  *
- * - A render runs inside runWithTextEdits(...): renderPdf (kit.tsx) reads the edits from AsyncLocalStorage and
- *   wraps the document in a React context; `T` replaces text in its own string children and in the inline <Text>
- *   runs of rich text (bold, marks) under it. Nested `T` elements handle their own text.
+ * - A render runs inside runWithTextEdits(...) (AsyncLocalStorage carries the edits through the template's own
+ *   awaits to renderPdf). renderPdf makes them the ACTIVE run only while react-pdf builds the element tree, which it
+ *   does synchronously inside renderToBuffer; `T` reads the active run. No React context or hooks: route handlers
+ *   bundle React's server build, which has neither, and react-pdf's reconciler is a separate React.
+ * - `T` replaces text in its own string children and in the inline <Text> runs of rich text (bold, marks) under it.
+ *   Nested `T` elements handle their own text.
  * - An edit is applied only where its old text sits, exactly once, inside ONE string (a sentence split across bold
  *   and plain runs, or across two text nodes, is never half-applied: it is not applied at all). White space may
  *   differ (wrapping, no-break spaces, zero-width break points); everything else must match exactly.
- * - Every match is recorded (hits / multi per edit), so the caller can verify each edit landed exactly once, and
- *   then checks the rendered PDF text as well (lib/server/agreements/revise.ts). It fails loudly otherwise.
- * - With no edits (no runWithTextEdits, or an empty list) nothing is wrapped and `T` returns exactly the element
- *   it always did: the output is byte for byte the same as before.
+ * - Every match is recorded (hits / multi per edit), so the caller verifies each edit landed exactly once, and then
+ *   checks the rendered PDF text as well (lib/server/agreements/revise.ts). Anything else fails loudly, including a
+ *   tree built outside the active window (no hits).
+ * - With no edits nothing is set and `T` returns exactly the element it always did: byte for byte the same output.
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { Fragment, cloneElement, createContext, isValidElement, useContext, type Context, type ReactNode } from 'react';
+import { Fragment, cloneElement, isValidElement, type ReactNode } from 'react';
 import { Text } from '@react-pdf/renderer';
 import { normText, type TextEdit } from '@/lib/agreements/revision';
 
@@ -26,12 +29,9 @@ export interface EditRun {
   multi: boolean[];
 }
 
-// One store and one context per process, even if this module is loaded twice (bundler chunks, path aliases):
-// the caller sets the edits and `T` reads them through the same objects.
-const shared = globalThis as unknown as { __appyTextEditsAls?: AsyncLocalStorage<EditRun>; __appyTextEditsCtx?: Context<EditRun | null> };
+// One store and one active slot per process, even if this module is loaded twice (bundler chunks, path aliases).
+const shared = globalThis as unknown as { __appyTextEditsAls?: AsyncLocalStorage<EditRun>; __appyTextEditsActive?: EditRun | null };
 const als = (shared.__appyTextEditsAls ??= new AsyncLocalStorage<EditRun>());
-
-export const TextEditsContext = (shared.__appyTextEditsCtx ??= createContext<EditRun | null>(null));
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -57,9 +57,21 @@ export function runWithTextEdits<R>(run: EditRun | null, fn: () => Promise<R>): 
   return run && run.edits.length ? als.run(run, fn) : fn();
 }
 
+/** The edits of the render in progress (from runWithTextEdits), or null. */
 export function currentEditRun(): EditRun | null {
   const r = als.getStore();
   return r && r.edits.length ? r : null;
+}
+
+/** Make `run` the active one for the SYNCHRONOUS part of `fn` only (react-pdf builds its tree there). */
+export function withActiveRun<R>(run: EditRun, fn: () => R): R {
+  const prev = shared.__appyTextEditsActive ?? null;
+  shared.__appyTextEditsActive = run;
+  try {
+    return fn();
+  } finally {
+    shared.__appyTextEditsActive = prev;
+  }
 }
 
 function applyToString(s: string, run: EditRun): string {
@@ -90,9 +102,9 @@ function mapChildren(children: ReactNode, run: EditRun): ReactNode {
   return children;
 }
 
-/** `T`'s children with the current render's edits applied (unchanged when there are none). */
-export function useEditedChildren(children: ReactNode): ReactNode {
-  const run = useContext(TextEditsContext);
+/** `T`'s children with the active render's edits applied (the same value when there are none). */
+export function editedChildren(children: ReactNode): ReactNode {
+  const run = shared.__appyTextEditsActive;
   if (!run || !run.edits.length || children === undefined || children === null) return children;
   return mapChildren(children, run);
 }
