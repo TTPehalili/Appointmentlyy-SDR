@@ -14,7 +14,7 @@
  *   it always did: the output is byte for byte the same as before.
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { Fragment, cloneElement, createContext, isValidElement, useContext, type ReactNode } from 'react';
+import { Fragment, cloneElement, createContext, isValidElement, useContext, type Context, type ReactNode } from 'react';
 import { Text } from '@react-pdf/renderer';
 import { normText, type TextEdit } from '@/lib/agreements/revision';
 
@@ -26,9 +26,12 @@ export interface EditRun {
   multi: boolean[];
 }
 
-const als = new AsyncLocalStorage<EditRun>();
+// One store and one context per process, even if this module is loaded twice (bundler chunks, path aliases):
+// the caller sets the edits and `T` reads them through the same objects.
+const shared = globalThis as unknown as { __appyTextEditsAls?: AsyncLocalStorage<EditRun>; __appyTextEditsCtx?: Context<EditRun | null> };
+const als = (shared.__appyTextEditsAls ??= new AsyncLocalStorage<EditRun>());
 
-export const TextEditsContext = createContext<EditRun | null>(null);
+export const TextEditsContext = (shared.__appyTextEditsCtx ??= createContext<EditRun | null>(null));
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
