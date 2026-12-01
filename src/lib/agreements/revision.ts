@@ -137,10 +137,44 @@ export function isIsoDate(s: string): boolean {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-/** Why `value` is not a valid value for this field (its declared type), or null when it is. */
-export function fieldValueProblem(f: TemplateField, value: string): string | null {
+/**
+ * New text as stored: bidi overrides / isolates (U+202A-202E, U+2066-2069) and control characters (C0 except the new
+ * line, and DEL) removed, so nothing invisible can reorder or hide what the signer reads.
+ */
+export const cleanNewText = (s: string): string => s.replace(/[\u202A-\u202E\u2066-\u2069]/g, '').replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, '');
+
+const squash = (s: string) => s.toLowerCase().replace(/[\s\u00A0]+/g, '');
+const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"')\]]+/gi;
+const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+const TAG_RE = /<\/?[A-Za-z!][^>]*>|<\/?[A-Za-z][A-Za-z0-9-]*\b/g;
+const BANK_WORD_RE = /\b(?:iban|swift|bic|routing(?: number)?|sort code|account (?:no|number|name|#)|acct|bank account|bank details|beneficiary|gcash|paypal|wise\.com)\b/gi;
+const DIGIT_RUN_RE = /\d(?:[ -]?\d){7,}/g;
+
+/**
+ * A web address, email address, HTML / markup, or bank / account-looking details in `newText` that is not already in
+ * one of the sources (the old text, the owner's instruction). The AI may never add these. Null when there is none.
+ */
+export function addedUnsafeContent(newText: string, sources: string[]): string | null {
+  const src = squash(sources.join('\n'));
+  const fresh = (re: RegExp) => [...newText.matchAll(re)].map((m) => m[0]).filter((t) => !src.includes(squash(t)));
+  if (fresh(URL_RE).length) return 'It adds a web address.';
+  if (fresh(EMAIL_RE).length) return 'It adds an email address.';
+  if (fresh(TAG_RE).length) return 'It adds HTML or other markup.';
+  if (fresh(BANK_WORD_RE).length || fresh(DIGIT_RUN_RE).length) return 'It adds bank or account details.';
+  return null;
+}
+
+/**
+ * Why `value` is not a valid value for this field (its declared type), or null when it is. Text fields may not add a
+ * web address, email address, markup or bank details that are not in `sources` (the old value, the instruction).
+ */
+export function fieldValueProblem(f: TemplateField, value: string, sources: string[] = []): string | null {
   if (value.length > REVISE_LIMITS.valueMax) return 'The value is too long.';
   if (/[⟦⟧]|\*\*/.test(value)) return 'The value has formatting marks.';
+  if ((f.type === 'text' || f.type === 'textarea') && value.trim()) {
+    const unsafe = addedUnsafeContent(value, sources);
+    if (unsafe) return unsafe;
+  }
   const v = value.trim();
   if (!v) return f.required ? 'This field cannot be empty.' : null;
   switch (f.type) {
@@ -207,7 +241,8 @@ const wordsIn = (s: string, list: string[]) => list.filter((w) => new RegExp(`(^
  * number words or claim words in `newText` that are in none of the sources (the owner's instruction, the new field
  * values, the old text). Empty when there is nothing to check.
  */
-export function checkReasons(newText: string, sources: string[]): string[] {
+export function checkReasons(newTextRaw: string, sources: string[]): string[] {
+  const newText = cleanNewText(newTextRaw);
   const src = sources.join('\n');
   const srcNumbers = numbersIn(src);
   // A date field value (YYYY-MM-DD) also gives its month name and day as the document prints them.
@@ -353,8 +388,9 @@ export function screenChanges(input: {
       continue;
     }
     if (seen.has(f.key)) continue;
-    const nv = f.type === 'money' || f.type === 'number' ? c.new.trim().replace(/,/g, '') : f.type === 'textarea' ? c.new.replace(/\r\n/g, '\n').trim() : c.new.trim();
-    const problem = fieldValueProblem(f, nv);
+    const raw = cleanNewText(c.new.replace(/\r\n?/g, '\n'));
+    const nv = f.type === 'money' || f.type === 'number' ? raw.trim().replace(/,/g, '') : raw.trim();
+    const problem = fieldValueProblem(f, nv, [input.current[f.key] ?? f.default ?? '', input.instruction]);
     if (problem) {
       rejected.push({ kind: 'field', what: f.label, reason: problem });
       continue;
@@ -371,7 +407,7 @@ export function screenChanges(input: {
   const newValues = out.map((c) => c.new);
   for (const w of input.wording) {
     const old = normText(w.old);
-    const nw = w.new.replace(/\r\n?/g, '\n').replace(/[ \t ]+/g, ' ').trim();
+    const nw = cleanNewText(w.new.replace(/\r\n?/g, '\n')).replace(/[ \t ]+/g, ' ').trim();
     const what = old.length > 90 ? `${old.slice(0, 87)}…` : old || '(empty)';
     const reject = (reason: string) => rejected.push({ kind: 'wording', what, reason });
     if (old.length < REVISE_LIMITS.oldMin) { reject('The old text is too short to find safely.'); continue; }
@@ -387,6 +423,8 @@ export function screenChanges(input: {
     if (wording.some((x) => normText(x.new).includes(old))) { reject('It changes text another change adds.'); continue; }
     const claim = claimProblem(nw, old, input.instruction);
     if (claim) { reject(`${claim} The AI may not add claims.`); continue; }
+    const unsafe = addedUnsafeContent(nw, [old, input.instruction]);
+    if (unsafe) { reject(`${unsafe} The AI may not add links, contact or payment details.`); continue; }
     if (contract && uatMentions(nw) < uatMentions(old)) { reject('It removes UAT terms, which every client contract must keep.'); continue; }
     wording.push({ id: `w${wording.length + 1}`, old, new: nw, why: w.why ?? '', check: checkReasons(nw, [input.instruction, old, ...newValues]) });
   }
