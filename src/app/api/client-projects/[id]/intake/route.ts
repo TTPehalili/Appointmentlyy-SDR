@@ -6,6 +6,7 @@ import { CpError } from '@/lib/server/clientProjects/service';
 import { acceptSubmission, attachRequest, configRequest, ownerCheckDns, ownerCheckKeys, reapply, requestChanges, setIntakeEnabled, setWorkspace, type AcceptOptions } from '@/lib/server/clientProjects/intake';
 import { ownerIntake } from '@/lib/server/clientProjects/intakeOwner';
 import { kickoffPreview, recordPayment, sendKickoff } from '@/lib/server/clientProjects/kickoff';
+import { isLocalTestServer } from '@/lib/server/agreements/mail';
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -54,6 +55,8 @@ export async function POST(req: NextRequest, c: Ctx) {
   const body = await readJson(req, 128 * 1024);
   if (!body) return fail(400, 'Send the details as JSON (at most 128 KB).');
   const { project: p, ctx, owner } = o;
+  // Test servers only (no production key, no Railway marker): the regression suite forces a failure after the kickoff claim.
+  const kickoffTest = { failAfterClaim: isLocalTestServer() && req.headers.get('x-cp-test-kickoff-fail') === 'after-claim' };
   try {
     let extra: Record<string, unknown> = {};
     switch (body.action) {
@@ -82,13 +85,13 @@ export async function POST(req: NextRequest, c: Ctx) {
         await requestChanges(p, body.requestId, body.submissionId, body.note, ctx);
         break;
       case 'payment':
-        extra = { kickoff: (await recordPayment(p, body.requestId, { state: body.state, amount: body.amount, date: body.date, method: body.method, reference: body.reference, note: body.note, kickoff: body.kickoff }, ctx)).kickoff };
+        extra = { kickoff: (await recordPayment(p, body.requestId, { state: body.state, amount: body.amount, date: body.date, method: body.method, reference: body.reference, note: body.note, kickoff: body.kickoff }, ctx, kickoffTest)).kickoff };
         break;
       case 'kickoff_preview':
         // Read-only: no intake payload (the preview refreshes as the owner types the amount and date).
         return json({ success: true, kickoff: await kickoffPreview(p, body.requestId, { amount: body.amount, date: body.date }, ctx) });
       case 'kickoff':
-        extra = { kickoff: await sendKickoff(p, body.requestId, ctx) };
+        extra = { kickoff: await sendKickoff(p, body.requestId, ctx, kickoffTest) };
         break;
       case 'check_dns':
         await ownerCheckDns(p, body.requestId, ctx);

@@ -76,6 +76,11 @@ export interface KickoffView {
   preview: KickoffPreview | null;
 }
 
+/** Test servers only (the route sets it under isLocalTestServer): force a failure right after the claim. */
+export interface KickoffTest {
+  failAfterClaim?: boolean;
+}
+
 export interface KickoffResult {
   already: boolean;
   record: KickoffRecord | null;
@@ -219,7 +224,7 @@ export async function kickoffPreview(p0: Project, requestId: unknown, raw: { amo
  * Start the project now and send the kickoff email (Payment 1 must be recorded as received). Once per payment: a
  * second call returns { already: true } and changes nothing.
  */
-export async function sendKickoff(p0: Project, requestId: unknown, ctx: Ctx): Promise<KickoffResult> {
+export async function sendKickoff(p0: Project, requestId: unknown, ctx: Ctx, test: KickoffTest = {}): Promise<KickoffResult> {
   if (!ctx.actor.startsWith('owner:')) throw new CpError(403, 'Only the owner starts the project.');
   const s = store();
   const p = (await s.getProject(p0.id)) ?? p0;
@@ -232,21 +237,51 @@ export async function sendKickoff(p0: Project, requestId: unknown, ctx: Ctx): Pr
   const ev = await log(p, task.id, ctx.actor, 'intake', { action: 'kickoff', key: taskKey(p, task), pending: true }, `kickoff|${req.id}`);
   if (!ev) return { already: true, record: (await s.getRequest(req.id))?.state.kickoff ?? null };
   const start = today();
+  const by = ctx.actor.slice(6);
+  // Security review KO-L1: whatever fails after the claim, the claim is settled, a record is written (so the card is
+  // never stuck "in progress") and the owner is told to send the email themselves. Nothing is retried automatically.
+  const keepRecord = async (record: KickoffRecord) => {
+    for (let i = 0; i < 4; i++) {
+      const cur = await s.getRequest(req.id);
+      if (!cur) break;
+      if (await s.updateRequest(cur.id, { state: { ...cur.state, kickoff: record } }, cur.rev)) break;
+    }
+  };
+  const failed = async (proj: Project, startDate: string, note: string, err: unknown) => {
+    console.error('[client-projects kickoff]', err instanceof Error ? err.message : err);
+    await safely('kickoff-fail-settle', () => settle(ev, { startDate, emailed: false, note }));
+    const record: KickoffRecord = { at: nowIso(), by, startDate, emailed: false, note, to: p.clientContactEmail, cc: [], subject: `${p.clientName}: payment received, your build starts today`, pack: null };
+    await safely('kickoff-fail-record', () => keepRecord(record));
+    await safely('kickoff-fail-owner', async () => {
+      await mailOwner(proj, ctx, `${proj.clientName}: kickoff recorded (email NOT sent)`, [
+        startDate === start ? `You confirmed Payment 1 as received. The project Start Date is ${fmtDateLong(start)}; the kickoff date and the cards' due dates follow it.` : 'You confirmed Payment 1 as received, but the kickoff date could not be changed. Set it on the project yourself.',
+        `The kickoff email was not sent (${note}). Send it yourself; it will not be sent again from here.`,
+      ]);
+    });
+    return { already: false, record };
+  };
   let proj = p;
   try {
     if (p.kickoffDate !== start) proj = await patchProject(p, { kickoffDate: start }, ctx);
   } catch (err) {
-    await settle(ev, { startDate: null, emailed: false, note: 'kickoff date not changed: error' });
-    throw err;
+    return failed(p, p.kickoffDate, 'kickoff date not changed: error', err);
   }
-  const after = await s.listTasks(p.id);
-  const b = await build(proj, task, after, reqs, payOf(req, {}), ctx);
-  const packBytes = b.pack ? await s.getFileBytes(b.pack.id) : null;
-  const attachments = b.pack && packBytes ? [{ filename: b.pack.name.toLowerCase().endsWith('.pdf') ? b.pack.name : `${b.pack.name}.pdf`, content: packBytes }] : [];
-  const out = await sendMail(proj, 'cp-client', b.to, b.email.subject, b.email.lines, b.email.cta ?? undefined, 'general', `the client contacts (${1 + b.cc.length})`, b.cc, attachments, { paragraphs: true });
-  const packName = attachments.length ? (b.pack?.name ?? null) : null;
+  let b: Built;
+  let out: { emailed: boolean; note: string };
+  let packName: string | null;
+  try {
+    if (test.failAfterClaim) throw new Error('test: forced failure after the claim');
+    const after = await s.listTasks(p.id);
+    b = await build(proj, task, after, reqs, payOf(req, {}), ctx);
+    const packBytes = b.pack ? await s.getFileBytes(b.pack.id) : null;
+    const attachments = b.pack && packBytes ? [{ filename: b.pack.name.toLowerCase().endsWith('.pdf') ? b.pack.name : `${b.pack.name}.pdf`, content: packBytes }] : [];
+    out = await sendMail(proj, 'cp-client', b.to, b.email.subject, b.email.lines, b.email.cta ?? undefined, 'general', `the client contacts (${1 + b.cc.length})`, b.cc, attachments, { paragraphs: true });
+    packName = attachments.length ? (b.pack?.name ?? null) : null;
+  } catch (err) {
+    return failed(proj, start, 'kickoff email not sent: error', err);
+  }
   await settle(ev, { startDate: start, emailed: out.emailed, note: out.note, recipients: 1 + b.cc.length, pack: Boolean(packName) });
-  const record: KickoffRecord = { at: nowIso(), by: ctx.actor.slice(6), startDate: start, emailed: out.emailed, note: out.note, to: b.to, cc: b.cc, subject: b.email.subject, pack: packName };
+  const record: KickoffRecord = { at: nowIso(), by, startDate: start, emailed: out.emailed, note: out.note, to: b.to, cc: b.cc, subject: b.email.subject, pack: packName };
   // The "Kickoff pack sent" card is done once the email with the pack went out.
   if (out.emailed && packName && b.packCard) {
     const card = b.packCard;
@@ -255,29 +290,26 @@ export async function sendKickoff(p0: Project, requestId: unknown, ctx: Ctx): Pr
       if (fresh && fresh.status !== 'done') await setStatus(proj, fresh, 'done', ctx, {}, { because: 'kickoff email with the kickoff pack sent' });
     });
   }
-  // Keep the record on the request (re-read on a concurrent change).
-  for (let i = 0; i < 4; i++) {
-    const cur = await s.getRequest(req.id);
-    if (!cur) break;
-    if (await s.updateRequest(cur.id, { state: { ...cur.state, kickoff: record } }, cur.rev)) break;
-  }
+  await keepRecord(record);
+  const sent = b;
   await safely('kickoff-owner', async () => {
     await mailOwner(proj, ctx, `${proj.clientName}: kickoff ${out.emailed ? 'email sent' : 'recorded (email NOT sent)'}, the project started ${fmtDateLong(start)}`, [
       `You confirmed Payment 1 as received. The project Start Date is ${fmtDateLong(start)}; the kickoff date and the cards' due dates follow it.`,
-      out.emailed ? `The kickoff email went to ${[b.to, ...b.cc].join(', ')}.` : `The kickoff email was not sent (${out.note}). Send it yourself; it will not be sent again from here.`,
+      out.emailed ? `The kickoff email went to ${[sent.to, ...sent.cc].join(', ')}.` : `The kickoff email was not sent (${out.note}). Send it yourself; it will not be sent again from here.`,
       packName ? `Attached: ${packName} (the Kickoff pack card is marked Done).` : 'No kickoff pack was attached.',
-      `Subject: ${b.email.subject}`,
-      ...b.email.lines,
+      `Subject: ${sent.email.subject}`,
+      ...sent.email.lines,
     ]);
   });
   return { already: false, record };
 }
 
+
 /**
  * The owner's payment control with the kickoff option. With state 'received' and kickoff: true on Payment 1, the
  * payment is recorded and the kickoff runs in the same click. Not offered on this card: 400 before anything changes.
  */
-export async function recordPayment(p: Project, requestId: unknown, raw: PaymentInput & { kickoff?: unknown }, ctx: Ctx): Promise<{ request: CpRequest; kickoff: KickoffResult | null }> {
+export async function recordPayment(p: Project, requestId: unknown, raw: PaymentInput & { kickoff?: unknown }, ctx: Ctx, test: KickoffTest = {}): Promise<{ request: CpRequest; kickoff: KickoffResult | null }> {
   const want = raw.state === 'received' && raw.kickoff === true;
   let run = false;
   if (want) {
@@ -290,5 +322,5 @@ export async function recordPayment(p: Project, requestId: unknown, raw: Payment
   const request = await setPayment(p, requestId, raw, ctx);
   if (!want) return { request, kickoff: null };
   if (!run) return { request, kickoff: { already: true, record: request.state.kickoff ?? null } };
-  return { request, kickoff: await sendKickoff(p, requestId, ctx) };
+  return { request, kickoff: await sendKickoff(p, requestId, ctx, test) };
 }
