@@ -110,6 +110,9 @@ export function AiPanel({ project, onChanged }: { project: OwnerProjectView; onC
               PDF only, up to {files ? Math.floor(files.limits.bytes / 1024 / 1024) : 9} MB each. Stored privately; never shown on the client board.
               {ai?.ai !== 'off' && ' The plan is drafted as soon as a document is added.'}
             </p>
+            <p className="mt-0.5 text-small text-fg-secondary" data-testid="cp-redaction-note">
+              Client names, contact details, addresses and registration numbers are removed before the AI reads your documents.
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {attachable.length > 0 && (
@@ -267,6 +270,7 @@ function Review({ project, proposal, busy, onApprove, onDiscard }: { project: Ow
           <Facts title="Key dates" items={proposal.keyDates.map((d) => `${d.label}: ${d.date ? fmtDate(d.date) : d.offsetBd !== null ? `Day ${d.offsetBd} (${fmtDate(addBusinessDays(project.kickoffDate, d.offsetBd))})` : ''}${d.note ? ` · ${d.note}` : ''}`)} />
           <Facts title="Fees" items={proposal.fees.map((f) => `${f.label}: ${f.amount}${f.due ? ` · ${f.due}` : ''}`)} />
           <Facts title="Risks" items={proposal.risks} />
+          {proposal.notes?.length ? <Facts title="Notes on this draft" items={proposal.notes} /> : null}
         </div>
       )}
 
