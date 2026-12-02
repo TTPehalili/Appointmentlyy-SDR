@@ -432,6 +432,8 @@ export interface Proposal {
   risks: string[];
   tasks: ProposalTask[];
   people?: ProposalPerson[];
+  /** Owner-only notes about the draft (e.g. items left out because the AI used an unknown client placeholder). */
+  notes?: string[];
 }
 
 /**
