@@ -42,7 +42,9 @@ export interface RedactionMap {
   entries: RedactionEntry[];
 }
 
-const PLACEHOLDER_RE = /\[CLIENT_[A-Z0-9_]+\]/g;
+const PLACEHOLDER_ANY_CASE_RE = /\[client_[a-z0-9_]+\]/gi;
+/** Text that still holds a client placeholder (any case): it must never be written anywhere client-facing. */
+export const hasPlaceholder = (s: string) => /\[client_[a-z0-9_]*\]?/i.test(s);
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
@@ -179,7 +181,9 @@ export function redactPatterns(text: string, map: RedactionMap, keep: (value: st
 export function restore(text: string, map: RedactionMap): { text: string; unknown: string[] } {
   const byPh = new Map(map.entries.map((e) => [e.placeholder, e.value]));
   const unknown: string[] = [];
-  const out = text.replace(PLACEHOLDER_RE, (ph) => {
+  // A model may change a placeholder's case ("[client_name]"): it is still the same placeholder.
+  const out = text.replace(PLACEHOLDER_ANY_CASE_RE, (raw) => {
+    const ph = raw.toUpperCase();
     const v = byPh.get(ph);
     if (v === undefined) {
       unknown.push(ph);
