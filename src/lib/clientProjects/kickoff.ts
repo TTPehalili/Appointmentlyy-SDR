@@ -45,6 +45,8 @@ export interface KickoffEmailInput {
   nextPayments: { n: number; amount: number | null; pct: string | null; date: string }[];
   currency: string;
   ownerName: string;
+  /** The kickoff pack PDF attached to the email (file name), if any. */
+  pack?: string | null;
 }
 
 export interface KickoffEmail {
@@ -74,6 +76,7 @@ export function buildKickoffEmail(i: KickoffEmailInput): KickoffEmail {
     lines.push('What we need from you this week:');
     for (const n of i.needs) lines.push(`• ${n.title}${n.due ? ` (due ${d(n.due)})` : ''}`);
   }
+  if (i.pack) lines.push(`Your kickoff pack is attached (${i.pack}).`);
   if (i.boardUrl) lines.push(`Everything is on your onboarding board, where you can complete each item: ${i.boardUrl}`);
   const next = i.nextPayments.filter((p) => p.date);
   if (next.length) {

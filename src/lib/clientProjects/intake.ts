@@ -227,6 +227,8 @@ export interface KickoffRecord {
   to: string;
   cc: string[];
   subject: string;
+  /** The kickoff pack PDF that went with the email (file name), or null. */
+  pack?: string | null;
 }
 
 export interface CpRequest {

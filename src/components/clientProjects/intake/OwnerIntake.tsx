@@ -452,6 +452,7 @@ function EnvelopeControl({ req, data, act }: { req: OwnerRequestView; data: Owne
 function useKickoff(projectId: string, requestId: string, amount: string, date: string, active: boolean, rev: number) {
   const [view, setView] = React.useState<KickoffView | null>(null);
   const [error, setError] = React.useState<string | null>(null);
+  const [bump, setBump] = React.useState(0);
   React.useEffect(() => {
     if (!active) return;
     let live = true;
@@ -467,8 +468,8 @@ function useKickoff(projectId: string, requestId: string, amount: string, date: 
       live = false;
       clearTimeout(h);
     };
-  }, [projectId, requestId, amount, date, active, rev]);
-  return { view, error };
+  }, [projectId, requestId, amount, date, active, rev, bump]);
+  return { view, error, reload: () => setBump((n) => n + 1) };
 }
 
 const kickoffToast = (k: KickoffResult | null) =>
@@ -480,7 +481,44 @@ const kickoffToast = (k: KickoffResult | null) =>
         ? `Payment recorded, project started ${k.record.startDate}, kickoff email sent`
         : `Project started, but the kickoff email was not sent (${k.record?.note ?? 'unknown reason'})`;
 
-function KickoffPreviewBox({ p }: { p: KickoffPreview }) {
+/** The kickoff pack: "Attached: <file>", or the note and an upload slot (stored on the Kickoff pack card). */
+function KickoffPack({ p, projectId, onUploaded }: { p: KickoffPreview; projectId: string; onUploaded: () => void }) {
+  const toast = useToast();
+  const [busy, setBusy] = React.useState(false);
+  const upload = async (file: File | undefined) => {
+    if (!file || !p.packCardId) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/client-projects/${projectId}/tasks/${p.packCardId}/attachments`, { method: 'POST', headers: { 'Content-Type': 'application/pdf', 'X-File-Name': encodeURIComponent(file.name) }, body: file });
+      const data = (await res.json().catch(() => ({}))) as { success?: boolean; error?: string };
+      toast({ message: res.ok && data.success ? 'Kickoff pack uploaded' : data.error || 'The kickoff pack could not be uploaded.' });
+      if (res.ok && data.success) onUploaded();
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (p.pack)
+    return (
+      <p className="break-words" data-testid="cpo-kickoff-pack">
+        <span className="text-fg-tertiary">Attached: </span>
+        {p.pack.name}
+      </p>
+    );
+  return (
+    <div className="flex flex-col gap-1" data-testid="cpo-kickoff-pack-none">
+      <p className="text-caption text-fg-secondary">No kickoff pack attached.{p.packCardId ? ' Upload one here (a PDF, kept on the “Kickoff pack sent” card), or send without it.' : ''}</p>
+      {p.packCardId && (
+        <label className="focus-ring inline-flex w-fit cursor-pointer items-center gap-1 rounded-sm text-small text-fg underline">
+          <Plus className="size-3.5" aria-hidden />
+          {busy ? 'Uploading…' : 'Upload kickoff pack (PDF)'}
+          <input type="file" accept="application/pdf,.pdf" className="sr-only" disabled={busy} onChange={(e) => void upload(e.target.files?.[0])} data-testid="cpo-kickoff-pack-upload" />
+        </label>
+      )}
+    </div>
+  );
+}
+
+function KickoffPreviewBox({ p, projectId, onUploaded }: { p: KickoffPreview; projectId: string; onUploaded: () => void }) {
   return (
     <div className="flex flex-col gap-1.5 rounded-md border border-line bg-subtle p-3 text-small" data-testid="cpo-kickoff-preview">
       {p.warnings.map((w) => (
@@ -504,6 +542,7 @@ function KickoffPreviewBox({ p }: { p: KickoffPreview }) {
           {p.subject}
         </span>
       </p>
+      <KickoffPack p={p} projectId={projectId} onUploaded={onUploaded} />
       <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words font-sans text-small text-fg-secondary" data-testid="cpo-kickoff-body">
         {p.text.trim()}
       </pre>
@@ -515,13 +554,13 @@ function KickoffPreviewBox({ p }: { p: KickoffPreview }) {
 function KickoffSent({ k }: { k: NonNullable<KickoffView['sent']> }) {
   return (
     <p className="text-small text-fg-secondary" data-testid="cpo-kickoff-sent">
-      Kickoff done {fmtAt(k.at)}: project started {k.startDate}. {k.emailed ? `Kickoff email sent to ${[k.to, ...k.cc].join(', ')}.` : `Kickoff email not sent (${k.note}).`}
+      Kickoff done {fmtAt(k.at)}: project started {k.startDate}. {k.emailed ? `Kickoff email sent to ${[k.to, ...k.cc].join(', ')}${k.pack ? `, with ${k.pack} attached` : ''}.` : `Kickoff email not sent (${k.note}).`}
     </p>
   );
 }
 
 /** After the payment is received (recorded in Agreements, or recorded without the kickoff): the kickoff offer. */
-function KickoffOffer({ view, req, act }: { view: KickoffView; req: OwnerRequestView; act: Act }) {
+function KickoffOffer({ view, req, act, projectId, onUploaded }: { view: KickoffView; req: OwnerRequestView; act: Act; projectId: string; onUploaded: () => void }) {
   const [open, setOpen] = React.useState(false);
   if (view.sent) return <KickoffSent k={view.sent} />;
   if (view.pending) return <p className="text-small text-fg-secondary">The kickoff for this payment was already started. It is not sent again.</p>;
@@ -535,7 +574,7 @@ function KickoffOffer({ view, req, act }: { view: KickoffView; req: OwnerRequest
         </Button>
       ) : (
         <>
-          <KickoffPreviewBox p={view.preview} />
+          <KickoffPreviewBox p={view.preview} projectId={projectId} onUploaded={onUploaded} />
           <Button size="sm" variant="primary" className="w-fit" onClick={() => void act({ action: 'kickoff', requestId: req.id }, kickoffToast)} data-testid="cpo-kickoff-send">
             Send the kickoff email and start the project today
           </Button>
@@ -587,7 +626,7 @@ function PaymentControl({ projectId, req, act }: { projectId: string; req: Owner
         </p>
       )}
       {state === 'followup' && <p className="text-small text-fg-secondary">Follow-up note on the board: {pay.followUpNote || '(no note)'}</p>}
-      {state === 'received' && k.view && <KickoffOffer view={k.view} req={req} act={act} />}
+      {state === 'received' && k.view && <KickoffOffer view={k.view} req={req} act={act} projectId={projectId} onUploaded={k.reload} />}
       <div className="flex flex-wrap gap-2">
         {state !== 'received' && (
           <Button size="sm" variant="primary" onClick={() => setMode('received')} data-testid="cpo-pay-received">
@@ -629,7 +668,7 @@ function PaymentControl({ projectId, req, act }: { projectId: string; req: Owner
             {offer && k.view?.preview ? (
               <>
                 <Checkbox checked={kick} onChange={(e) => setKick(e.target.checked)} label="Send the kickoff email and start the project today" data-testid="cpo-kickoff-tick" />
-                {kick && <KickoffPreviewBox p={k.view.preview} />}
+                {kick && <KickoffPreviewBox p={k.view.preview} projectId={projectId} onUploaded={k.reload} />}
               </>
             ) : k.view?.sent ? (
               <KickoffSent k={k.view.sent} />

@@ -11,11 +11,11 @@ import { EMAIL_RE } from '@/lib/roles';
 import { loadSettings } from '@/lib/server/agreements/core';
 import { getClientProjectStore, isCpId } from '@/lib/server/clientProjectStore';
 import { liveBoardUrl, taskKey, today } from '@/lib/server/clientProjects/core';
-import { CpError, log, mailOwner, patchProject, safely, sendMail, settle, type Ctx } from '@/lib/server/clientProjects/service';
+import { CpError, log, mailOwner, patchProject, safely, sendMail, setStatus, settle, type Ctx } from '@/lib/server/clientProjects/service';
 import { ensureRequests, intakeOn, setPayment, type PaymentInput } from '@/lib/server/clientProjects/intake';
 import { projectContract } from '@/lib/server/clientProjects/contract';
 import { nowIso } from '@/lib/server/tenantStore';
-import { addBusinessDays, fmtDateLong, isDate, onComputedDate, type Project, type Task } from '@/lib/clientProjects/types';
+import { addBusinessDays, fmtDateLong, isDate, onComputedDate, type CpFileMeta, type Project, type Task } from '@/lib/clientProjects/types';
 import { buildKickoffEmail, kickoffTimeline, KICKOFF_NEEDS_BD, KICKOFF_NEEDS_MAX, type KickoffEmail } from '@/lib/clientProjects/kickoff';
 import type { CpRequest, KickoffRecord } from '@/lib/clientProjects/intake';
 
@@ -29,6 +29,21 @@ export interface KickoffPreview {
   startDate: string;
   /** Owner-only warnings shown above the preview (e.g. the board is not shared, so there is no link). */
   warnings: string[];
+  /** The kickoff pack PDF that will be attached (the newest PDF on the "Kickoff pack" card), or null. */
+  pack: { name: string; size: number } | null;
+  /** The "Kickoff pack" card, where the owner uploads the pack (null when the project has no such card). */
+  packCardId: string | null;
+}
+
+/**
+ * The project's kickoff pack: the newest PDF attached to the SOP "Kickoff pack" card (uploaded through the card's
+ * attachment route, so the existing PDF checks and size cap apply). Owner-only until sent.
+ */
+export async function kickoffPack(p: Pick<Project, 'id'>, tasks: Task[]): Promise<{ card: Task | null; file: CpFileMeta | null }> {
+  const card = tasks.find((t) => t.sopKey === 'kickoff-pack' && t.type !== 'defect') ?? null;
+  if (!card) return { card: null, file: null };
+  const files = (await store().listFiles(p.id, 'attachment')).filter((f) => f.taskId === card.id && f.mime === 'application/pdf').sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return { card, file: files[0] ?? null };
 }
 
 export interface KickoffView {
@@ -95,6 +110,8 @@ interface Built {
   cc: string[];
   start: string;
   warnings: string[];
+  pack: CpFileMeta | null;
+  packCard: Task | null;
 }
 
 /** Build the email for a Start Date of today, with the cards' dates as they will be after the kickoff moves. */
@@ -140,7 +157,9 @@ async function build(p: Project, task: Task, tasks: Task[], reqs: CpRequest[], p
   if (!board) warnings.push('The client board is not shared, so the email has no board link. Share the board first if you want the link in it.');
   if (!contract) warnings.push('No proposal-growth-v3 envelope is linked on this project, so the email has no “Next payments” part.');
   const currency = contract?.terms.currency ?? 'USD';
+  const { card: packCard, file: pack } = await kickoffPack(p, tasks);
   const email = buildKickoffEmail({
+    pack: pack?.name ?? null,
     clientName: p.clientName,
     names,
     payment: { amount: pay.amount, currency, date: pay.date },
@@ -151,7 +170,7 @@ async function build(p: Project, task: Task, tasks: Task[], reqs: CpRequest[], p
     currency,
     ownerName: settings?.ownerName || settings?.senderName || ctx.ownerName || '',
   });
-  return { email, to, cc, start, warnings };
+  return { email, to, cc, start, warnings, pack, packCard };
 }
 
 function payOf(req: CpRequest, raw: { amount?: unknown; date?: unknown }): { amount: number | null; date: string } {
@@ -172,7 +191,7 @@ export async function kickoffPreview(p0: Project, requestId: unknown, raw: { amo
   if (req.state.kickoff) return { eligible: true, reason: null, sent: req.state.kickoff, pending: false, preview: null };
   if (await claimed(p, task)) return { eligible: true, reason: null, sent: null, pending: true, preview: null };
   const b = await build(p, task, tasks, reqs, payOf(req, raw), ctx);
-  return { eligible: true, reason: null, sent: null, pending: false, preview: { subject: b.email.subject, to: b.to, cc: b.cc, text: b.email.text, startDate: b.start, warnings: b.warnings } };
+  return { eligible: true, reason: null, sent: null, pending: false, preview: { subject: b.email.subject, to: b.to, cc: b.cc, text: b.email.text, startDate: b.start, warnings: b.warnings, pack: b.pack ? { name: b.pack.name, size: b.pack.size } : null, packCardId: b.packCard?.id ?? null } };
 }
 
 /**
@@ -201,9 +220,20 @@ export async function sendKickoff(p0: Project, requestId: unknown, ctx: Ctx): Pr
   }
   const after = await s.listTasks(p.id);
   const b = await build(proj, task, after, reqs, payOf(req, {}), ctx);
-  const out = await sendMail(proj, 'cp-client', b.to, b.email.subject, b.email.lines, b.email.cta ?? undefined, 'general', `the client contacts (${1 + b.cc.length})`, b.cc);
-  await settle(ev, { startDate: start, emailed: out.emailed, note: out.note, recipients: 1 + b.cc.length });
-  const record: KickoffRecord = { at: nowIso(), by: ctx.actor.slice(6), startDate: start, emailed: out.emailed, note: out.note, to: b.to, cc: b.cc, subject: b.email.subject };
+  const packBytes = b.pack ? await s.getFileBytes(b.pack.id) : null;
+  const attachments = b.pack && packBytes ? [{ filename: b.pack.name.toLowerCase().endsWith('.pdf') ? b.pack.name : `${b.pack.name}.pdf`, content: packBytes }] : [];
+  const out = await sendMail(proj, 'cp-client', b.to, b.email.subject, b.email.lines, b.email.cta ?? undefined, 'general', `the client contacts (${1 + b.cc.length})`, b.cc, attachments);
+  const packName = attachments.length ? (b.pack?.name ?? null) : null;
+  await settle(ev, { startDate: start, emailed: out.emailed, note: out.note, recipients: 1 + b.cc.length, pack: Boolean(packName) });
+  const record: KickoffRecord = { at: nowIso(), by: ctx.actor.slice(6), startDate: start, emailed: out.emailed, note: out.note, to: b.to, cc: b.cc, subject: b.email.subject, pack: packName };
+  // The "Kickoff pack sent" card is done once the email with the pack went out.
+  if (out.emailed && packName && b.packCard) {
+    const card = b.packCard;
+    await safely('kickoff-pack-card', async () => {
+      const fresh = await s.getTask(card.id);
+      if (fresh && fresh.status !== 'done') await setStatus(proj, fresh, 'done', ctx, {}, { because: 'kickoff email with the kickoff pack sent' });
+    });
+  }
   // Keep the record on the request (re-read on a concurrent change).
   for (let i = 0; i < 4; i++) {
     const cur = await s.getRequest(req.id);
@@ -214,6 +244,7 @@ export async function sendKickoff(p0: Project, requestId: unknown, ctx: Ctx): Pr
     await mailOwner(proj, ctx, `${proj.clientName}: kickoff ${out.emailed ? 'email sent' : 'recorded (email NOT sent)'}, the project started ${fmtDateLong(start)}`, [
       `You confirmed Payment 1 as received. The project Start Date is ${fmtDateLong(start)}; the kickoff date and the cards' due dates follow it.`,
       out.emailed ? `The kickoff email went to ${[b.to, ...b.cc].join(', ')}.` : `The kickoff email was not sent (${out.note}). Send it yourself; it will not be sent again from here.`,
+      packName ? `Attached: ${packName} (the Kickoff pack card is marked Done).` : 'No kickoff pack was attached.',
       `Subject: ${b.email.subject}`,
       ...b.email.lines,
     ]);
