@@ -89,6 +89,29 @@ export function buildRedactionMap(input: {
     add('CLIENT_CONTACT', c.name);
     add('CLIENT_EMAIL', c.email);
   }
+  return finishMap(seen);
+}
+
+/**
+ * A redaction map from a plain list of client values, each with its base placeholder name (the Client Projects planner:
+ * project, envelope and people details). Same rules as buildRedactionMap: values under 3 characters are skipped, the
+ * same value twice gets one placeholder, and a base name used twice becomes NAME_2, NAME_3.
+ */
+export function mapFromValues(list: { name: string; value: string | null | undefined }[]): RedactionMap {
+  const seen = new Map<string, string>();
+  const used = new Set<string>();
+  for (const { name: base, value: raw } of list) {
+    const value = normText(String(raw ?? '').replace(/[⟦⟧]|\*\*/g, ''));
+    if (value.length < 3 || seen.has(value)) continue;
+    let name = base;
+    for (let n = 2; used.has(name); n++) name = `${base}_${n}`;
+    used.add(name);
+    seen.set(value, `[${name}]`);
+  }
+  return finishMap(seen);
+}
+
+function finishMap(seen: Map<string, string>): RedactionMap {
   // Longest first, so a short name inside a longer one ("STACKph" in "STACKph leadership") never splits it.
   const bases = [...seen.entries()]
     // A match never includes edge punctuation ("Co." -> "Co", the dot stays in the text), so the base form is the value without it.
@@ -119,6 +142,36 @@ export function redact(text: string, map: RedactionMap): string {
     b.re.lastIndex = 0;
     out = out.replace(b.re, (m) => placeholderFor(map, b, normText(m)));
   }
+  return out;
+}
+
+const EMAIL_PAT = /(?<![\p{L}\p{N}._%+-])[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+(?![\p{L}\p{N}-])/gu;
+/** Phone numbers: international (+63 917 123 4567), PH mobile (0917-123-4567), PH landline ((02) 8123 4567). 9-15 digits. */
+const PHONE_PAT = /(?<![\p{L}\p{N}\]])(?:\+\d{1,3}[\s.-]?)?(?:\(\d{1,4}\)[\s.-]?)?\d{2,5}(?:[\s.-]\d{2,5}){1,4}(?![\p{L}\p{N}])|(?<![\p{L}\p{N}\]])(?:\+|0)\d{9,14}(?![\p{L}\p{N}])/gu;
+const digitsOf = (s: string) => s.replace(/\D/g, '').length;
+const DATE_LIKE = /^\d{4}[-./]\d{1,2}[-./]\d{1,2}$|^\d{1,2}[-./]\d{1,2}[-./]\d{2,4}$/;
+
+/**
+ * Email addresses and phone numbers found by pattern (not known in advance), each replaced by its own placeholder
+ * ([CLIENT_EMAIL_FOUND], [CLIENT_PHONE_FOUND], numbered) that restore() puts back. `keep` spares our own details.
+ * Dates are never taken for phone numbers.
+ */
+export function redactPatterns(text: string, map: RedactionMap, keep: (value: string) => boolean = () => false): string {
+  const ph = (stem: string, value: string) => {
+    const hit = map.entries.find((e) => e.value === value);
+    if (hit) return hit.placeholder;
+    const used = new Set(map.entries.map((e) => e.placeholder));
+    let p = `[${stem}]`;
+    for (let n = 2; used.has(p); n++) p = `[${stem}_${n}]`;
+    map.entries.push({ value, placeholder: p });
+    return p;
+  };
+  let out = text.replace(EMAIL_PAT, (m) => (keep(m) ? m : ph('CLIENT_EMAIL_FOUND', m)));
+  out = out.replace(PHONE_PAT, (m) => {
+    const d = digitsOf(m);
+    if (d < 9 || d > 15 || DATE_LIKE.test(m.trim()) || keep(m)) return m;
+    return ph('CLIENT_PHONE_FOUND', m);
+  });
   return out;
 }
 
