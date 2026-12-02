@@ -31,6 +31,8 @@ import { clientWorkspace } from '@/lib/server/clientProjects/intakeApply';
 import { extractPdfText } from '@/lib/server/clientProjects/pdfText';
 import { docxText } from '@/lib/server/clientProjects/uploads';
 import { aiMode } from '@/lib/server/clientProjects/ai';
+import { projectRedaction } from '@/lib/server/clientProjects/redact';
+import { hasPlaceholder } from '@/lib/agreements/redact';
 import { NO_AI_MESSAGE, SOURCE_CAPS, draftTemplates, hasSource, sourceNumbersOf, type TemplateSource } from '@/lib/server/clientProjects/provisionAi';
 import { eventText } from '@/components/clientProjects/eventText';
 import { logoSrc } from '@/lib/tenantLogo';
@@ -280,7 +282,7 @@ export interface ProvisionView {
   branding: { brandColor: string; displayName: string; logoInitials: string; supportEmail: string; source: string | null };
   logo: { file: { id: string; name: string; mime: string; size: number } | null; source: string | null };
   users: { rows: UserRow[]; source: string | null; seats: { limit: number; used: number; free: number | null } | null };
-  templates: { hasSource: boolean; drafts: (TemplateDraft & { issues: string[]; seeded: boolean })[]; sourceNumbers: string[]; draftedAt: string | null; mode: string | null };
+  templates: { hasSource: boolean; drafts: (TemplateDraft & { issues: string[]; seeded: boolean })[]; sourceNumbers: string[]; draftedAt: string | null; mode: string | null; notes: string[] };
   sopCard: { key: string; status: TaskStatus } | null;
   events: { at: string; actor: string; text: string }[];
 }
@@ -352,6 +354,7 @@ export async function provisionView(p0: Project): Promise<ProvisionView> {
       drafts: (record.templates?.drafts ?? []).map((d) => ({ ...d, issues: templateIssues(d, sourceNumbers), seeded: seededKeys.has(d.key) })),
       sourceNumbers,
       draftedAt: record.templates?.draftedAt ?? null,
+      notes: record.templates?.notes ?? [],
       mode: record.templates?.mode ?? null,
     },
     sopCard: card ? { key: taskKey(p, card), status: card.status } : null,
@@ -697,15 +700,18 @@ export async function runTemplatesDraft(p: Project, ctx: Ctx): Promise<{ result:
   if (!a.questionnaire && !a.scripts) throw new CpError(409, 'Accept the questionnaire or the scripts first: the AI drafts from the client’s own answers.', { code: 'no_source' });
   const src = await templateSource(p, a);
   if (!hasSource(src)) throw new CpError(409, 'The accepted questionnaire and scripts have no text to draft from.', { code: 'no_source' });
-  const r = await draftTemplates(src);
+  // Client details never reach the AI provider: the source is redacted and the drafts restored (provisionAi).
+  const r = await draftTemplates(src, await projectRedaction([p]));
   if (!r.ok) throw new CpError(r.off ? 409 : 502, r.error, { code: r.off ? 'ai_off' : 'ai_failed' });
+  // Guard: no draft holding a client placeholder is ever kept (it could be seeded into the client's workspace).
+  if (r.drafts.some((d) => hasPlaceholder(`${d.name}\n${d.subject}\n${d.body}`))) throw new CpError(502, 'The AI drafts could not be used (a client detail could not be put back). Try again, or write the templates in the workspace.', { code: 'ai_failed' });
   const sourceNumbers = sourceNumbersOf(src);
   await saveRecord(p, (x) => {
-    x.templates = { drafts: r.drafts, draftedAt: nowIso(), mode: r.mode, sourceNumbers, seeded: x.templates?.seeded ?? [] };
+    x.templates = { drafts: r.drafts, draftedAt: nowIso(), mode: r.mode, sourceNumbers, seeded: x.templates?.seeded ?? [], ...(r.notes.length ? { notes: r.notes } : {}) };
   });
   await log(p, null, ctx.actor, 'provision', { action: 'templates_drafted', count: r.drafts.length, status: 'done' });
   const issues = Object.fromEntries(r.drafts.map((d) => [d.key, templateIssues(d, sourceNumbers)]));
-  return { result: { count: r.drafts.length, issues, message: `${r.drafts.length} drafts ready. Review and edit them, then seed the ones you want. Nothing is in the workspace yet.` } };
+  return { result: { count: r.drafts.length, issues, notes: r.notes, message: `${r.drafts.length} drafts ready. Review and edit them, then seed the ones you want. Nothing is in the workspace yet.${r.notes.length ? ` ${r.notes.join(' ')}` : ''}` } };
 }
 
 /** The rule check on the owner's edited drafts (nothing is stored). */
@@ -735,6 +741,8 @@ export async function runTemplatesSeed(p: Project, owner: Actor, ctx: Ctx, body:
     else if (!('error' in inp)) inputs.push({ ...inp, id: seedId(tenant.code, `provision:${d.key}`), key: d.key });
   }
   if (Object.keys(issues).length) throw new CpError(400, 'Some templates break the rules. Fix them, then seed again. Nothing was seeded.', { code: 'issues', issues });
+  // Guard: nothing holding a client placeholder is ever written to the client's workspace.
+  if (inputs.some((t) => hasPlaceholder(`${t.name}\n${t.subject}\n${t.body}`))) throw new CpError(400, 'A template still holds a client placeholder (“[CLIENT_…]”). Replace it with the real text, then seed again. Nothing was seeded.', { code: 'placeholder' });
   const ts = getEmailTemplateStore();
   const have = new Set((await ts.list(tenant.code)).map((t) => t.id));
   const fresh = inputs.filter((t) => !have.has(t.id));

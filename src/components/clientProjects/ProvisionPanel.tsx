@@ -471,6 +471,13 @@ export function ProvisionPanel({ projectId, onChanged }: { projectId: string; on
               </span>
             )}
           </div>
+          {view.templates.notes.length > 0 && (
+            <ul className="flex flex-col gap-1 text-small text-warning-fg" data-testid="pv-template-notes">
+              {view.templates.notes.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+          )}
           <Results step="templates_draft" r={results.templates_draft} />
           {!!draftList.length && (
             <div className="flex flex-col gap-3">

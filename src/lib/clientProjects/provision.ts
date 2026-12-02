@@ -68,6 +68,8 @@ export interface ProvisionRecord {
     /** The figures in the client's own answers and scripts when the drafts were made (the "no invented stats" check). */
     sourceNumbers: string[];
     seeded: { key: StarterKey; id: string; at: string }[];
+    /** Owner-only notes on the drafts (e.g. one left out because the AI used an unknown client placeholder). */
+    notes?: string[];
   };
   /** When steps 1 to 4 completed the SOP "workspace" card (null/absent = not yet). */
   sopCompletedAt?: string | null;
@@ -111,6 +113,8 @@ export function templateIssues(t: { name: string; subject: string; body: string;
   const allowed = new Set(sourceNumbers);
   const invented = [...new Set(numbersIn(all))].filter((n) => !allowed.has(n));
   if (invented.length) issues.push(`Numbers not in the client’s own answers: ${invented.slice(0, 5).join(', ')}. Remove them or use the client’s figures.`);
+  // Client placeholders ([CLIENT_NAME] ...) must never reach the client's workspace.
+  if (/\[client_/i.test(all) || /\[client_/i.test(t.name)) issues.push('Contains a client placeholder (“[CLIENT_…]”): replace it with the real text.');
   const unknown = unknownMergeFields(all);
   if (unknown.length) issues.push(`Unknown merge fields: ${unknown.map((k) => `{{${k}}}`).join(', ')}.`);
   return issues;
