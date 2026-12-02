@@ -17,7 +17,8 @@
  *     deterministic one). Without an AI key (or in the test stub) the deterministic answer is used.
  */
 import { getClientProjectStore } from '@/lib/server/clientProjectStore';
-import { aiMode, askModel, noLinks } from '@/lib/server/clientProjects/ai';
+import { aiMode, askModel, capturePlannerPrompt, noLinks } from '@/lib/server/clientProjects/ai';
+import { projectRedaction } from '@/lib/server/clientProjects/redact';
 import { line, today } from '@/lib/server/clientProjects/core';
 import { eventText } from '@/components/clientProjects/eventText';
 import { addDays, filterTasks, projectRow, projectStats, weekOf, type CardRef, type ProjectRow, type ProjectStats, type TaskFilter } from '@/lib/server/clientProjects/stats';
@@ -266,16 +267,23 @@ export async function answerProjectQuestion(questionRaw: unknown, opts: { projec
   try {
     const masked = maskTitles(toolPayload(rows, stats, taskOut, activity), clientTyped);
     const payloadText = JSON.stringify(masked);
-    const payload = FENCE(payloadText);
+    // Client details never reach the AI provider: the facts and the question are redacted, the answer restored.
+    const red = await projectRedaction(rows.length ? projects : targets);
+    const payload = FENCE(red.redactText(payloadText));
+    const user = `Today is ${asOf} (Asia/Manila).\n\n<tool_output>\n${payload}\n</tool_output>\n\nThe owner asks: ${FENCE(red.redactText(question))}`;
+    capturePlannerPrompt(SYSTEM, user, 'copilot_last_prompt.txt');
     const out = await askModel({
       system: SYSTEM,
-      user: `Today is ${asOf} (Asia/Manila).\n\n<tool_output>\n${payload}\n</tool_output>\n\nThe owner asks: ${FENCE(question)}`,
+      user,
       schema: { type: 'object', required: ['answer'], properties: { answer: { type: 'string' }, cited_keys: { type: 'array', items: { type: 'string' } } } },
       maxOutputTokens: 1200,
       timeoutMs: 45_000,
       tag: 'client-projects-copilot',
     });
-    const answer = noLinks(typeof out?.answer === 'string' ? out.answer.trim().slice(0, 2400) : '');
+    const back = red.restore(typeof out?.answer === 'string' ? out.answer.trim().slice(0, 2400) : '');
+    // A placeholder that is not one of these projects' details: the deterministic answer is used.
+    if (back.unknown.length) return base;
+    const answer = noLinks(back.text);
     if (answer.length < 10) return base;
     // Every card key the answer mentions must exist in the facts; otherwise the deterministic answer is used.
     const known = new Set(all.filter((t) => targets.some((p) => p.id === t.projectId)).map((t) => `${targets.find((p) => p.id === t.projectId)?.key}-${t.num}`));
