@@ -6,6 +6,7 @@ import { taskKey } from '@/lib/server/clientProjects/core';
 import { recordsFor } from '@/lib/server/clientProjects/dnsCheck';
 import { ensureRequests, envelopeOptions, intakeOn, publicIntake, syncRequests, type EnvelopeOption } from '@/lib/server/clientProjects/intake';
 import { agreementFieldsOf } from '@/lib/server/clientProjects/intakeApply';
+import { syncContractCards } from '@/lib/server/clientProjects/contract';
 import { listKeyChecks, type KeyCheck } from '@/lib/server/keyChecks';
 import type { CompanyProfile, Project } from '@/lib/clientProjects/types';
 import { unifiedOf, type CpRequest, type CpSubmission, type DnsRecord, type UnifiedStatus } from '@/lib/clientProjects/intake';
@@ -40,6 +41,16 @@ export async function ownerIntake(p0: Project, opts: { sync?: boolean } = {}): P
   const tasks = await s.listTasks(p.id);
   let reqs = await ensureRequests(p, tasks);
   if (intakeOn(p)) reqs = await syncRequests(p, tasks, reqs, opts.sync ? { force: true } : { throttleMs: 15_000 });
+  // A linked v3 contract: the payment cards follow its fixed dates (once per linked envelope); new cards get their steps.
+  if (intakeOn(p)) {
+    let contractChanged = false;
+    try {
+      contractChanged = await syncContractCards(p, tasks, reqs);
+    } catch (err) {
+      console.error('[client-projects contract sync]', err instanceof Error ? err.message : err);
+    }
+    if (contractChanged) reqs = await syncRequests(p, await s.listTasks(p.id), await ensureRequests((await s.getProject(p.id)) ?? p, await s.listTasks(p.id)), { throttleMs: 15_000 });
+  }
   const after = intakeOn(p) ? await s.listTasks(p.id) : tasks;
   const [subs, files, envelopes, tenants] = await Promise.all([
     reqs.some((r) => r.version > 0) ? s.listSubmissions(p.id, { limit: 1000 }) : Promise.resolve([]),
