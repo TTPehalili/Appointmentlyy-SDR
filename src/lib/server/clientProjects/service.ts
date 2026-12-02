@@ -1209,7 +1209,7 @@ async function notifyMentions(p: Project, ctx: Ctx): Promise<void> {
  * name and Content-Type are not trusted), the size is capped by the caller, and a new file is NEVER
  * client-visible: the owner turns that on per file.
  */
-export async function addAttachment(p: Project, t: Task, nameRaw: unknown, bytes: Uint8Array, ctx: Ctx): Promise<CpFileMeta> {
+export async function addAttachment(p: Project, t: Task, nameRaw: unknown, bytes: Uint8Array, ctx: Ctx, source = 'attachment'): Promise<CpFileMeta> {
   if (!bytes.length || bytes.length > CP_LIMITS.fileBytes) throw new CpError(413, `The file is larger than ${Math.floor(CP_LIMITS.fileBytes / 1024 / 1024)} MB.`);
   const kind = detectAttachment(bytes);
   if (!kind) throw new CpError(400, 'Attach a PDF, PNG or JPG file.');
@@ -1225,7 +1225,7 @@ export async function addAttachment(p: Project, t: Task, nameRaw: unknown, bytes
   if (kind.mime === 'application/pdf' && pages < 1) throw new CpError(400, 'This file could not be read as a PDF.');
   const name = attachmentName(nameRaw, kind.ext);
   const [file] = await Promise.all([
-    s.putFile({ projectId: p.id, name, pages, source: 'attachment', taskId: t.id, clientVisible: false, mime: kind.mime }, bytes),
+    s.putFile({ projectId: p.id, name, pages, source, taskId: t.id, clientVisible: false, mime: kind.mime }, bytes),
     log(p, t.id, ctx.actor, 'attachment_added', { key: taskKey(p, t), name, size: bytes.length, mime: kind.mime, sha256: sha }),
   ]);
   return file;

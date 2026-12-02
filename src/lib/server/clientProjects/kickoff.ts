@@ -11,7 +11,8 @@ import { EMAIL_RE } from '@/lib/roles';
 import { loadSettings } from '@/lib/server/agreements/core';
 import { getClientProjectStore, isCpId } from '@/lib/server/clientProjectStore';
 import { liveBoardUrl, taskKey, today } from '@/lib/server/clientProjects/core';
-import { CpError, log, mailOwner, patchProject, safely, sendMail, setStatus, settle, type Ctx } from '@/lib/server/clientProjects/service';
+import { addAttachment, CpError, log, mailOwner, patchProject, removeAttachment, safely, sendMail, setStatus, settle, type Ctx } from '@/lib/server/clientProjects/service';
+import { looksLikePdf } from '@/lib/server/clientProjects/pdfText';
 import { ensureRequests, intakeOn, setPayment, type PaymentInput } from '@/lib/server/clientProjects/intake';
 import { projectContract } from '@/lib/server/clientProjects/contract';
 import { nowIso } from '@/lib/server/tenantStore';
@@ -35,15 +36,32 @@ export interface KickoffPreview {
   packCardId: string | null;
 }
 
+/** Storage tag of the kickoff pack file. */
+export const KICKOFF_PACK_SOURCE = 'kickoff-pack';
+
 /**
- * The project's kickoff pack: the newest PDF attached to the SOP "Kickoff pack" card (uploaded through the card's
- * attachment route, so the existing PDF checks and size cap apply). Owner-only until sent.
+ * The project's kickoff pack: ONE PDF per project, stored as an owner-only file on the SOP "Kickoff pack sent" card
+ * with its own source tag. Card files are never planner documents (those have no card): the pack is never AI input,
+ * never a signed document, and uploading it never starts a plan draft.
  */
 export async function kickoffPack(p: Pick<Project, 'id'>, tasks: Task[]): Promise<{ card: Task | null; file: CpFileMeta | null }> {
   const card = tasks.find((t) => t.sopKey === 'kickoff-pack' && t.type !== 'defect') ?? null;
   if (!card) return { card: null, file: null };
-  const files = (await store().listFiles(p.id, 'attachment')).filter((f) => f.taskId === card.id && f.mime === 'application/pdf').sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const files = (await store().listFiles(p.id, 'attachment')).filter((f) => f.taskId === card.id && f.source === KICKOFF_PACK_SOURCE && f.mime === 'application/pdf').sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return { card, file: files[0] ?? null };
+}
+
+/** Upload (or replace) the kickoff pack: PDF only, the card attachment checks (parses as a PDF, size cap); the old one is removed. */
+export async function setKickoffPack(p: Project, nameRaw: unknown, bytes: Uint8Array, ctx: Ctx): Promise<CpFileMeta> {
+  const s = store();
+  const tasks = await s.listTasks(p.id);
+  const { card } = await kickoffPack(p, tasks);
+  if (!card) throw new CpError(404, 'This project has no “Kickoff pack sent” card, so there is nowhere to keep a kickoff pack.');
+  if (!looksLikePdf(bytes)) throw new CpError(400, 'The kickoff pack must be a PDF.');
+  const file = await addAttachment(p, card, nameRaw, bytes, ctx, KICKOFF_PACK_SOURCE);
+  const old = (await s.listFiles(p.id, 'attachment')).filter((f) => f.taskId === card.id && f.source === KICKOFF_PACK_SOURCE && f.id !== file.id);
+  for (const f of old) await removeAttachment(p, card, f, ctx).catch(() => undefined);
+  return file;
 }
 
 export interface KickoffView {

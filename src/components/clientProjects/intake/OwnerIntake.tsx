@@ -489,31 +489,35 @@ function KickoffPack({ p, projectId, onUploaded }: { p: KickoffPreview; projectI
     if (!file || !p.packCardId) return;
     setBusy(true);
     try {
-      const res = await fetch(`/api/client-projects/${projectId}/tasks/${p.packCardId}/attachments`, { method: 'POST', headers: { 'Content-Type': 'application/pdf', 'X-File-Name': encodeURIComponent(file.name) }, body: file });
+      const res = await fetch(`/api/client-projects/${projectId}/kickoff-pack`, { method: 'POST', headers: { 'Content-Type': 'application/pdf', 'X-File-Name': encodeURIComponent(file.name) }, body: file });
       const data = (await res.json().catch(() => ({}))) as { success?: boolean; error?: string };
-      toast({ message: res.ok && data.success ? 'Kickoff pack uploaded' : data.error || 'The kickoff pack could not be uploaded.' });
+      toast({ message: res.ok && data.success ? 'Kickoff pack saved' : data.error || 'The kickoff pack could not be uploaded.' });
       if (res.ok && data.success) onUploaded();
     } finally {
       setBusy(false);
     }
   };
-  if (p.pack)
-    return (
-      <p className="break-words" data-testid="cpo-kickoff-pack">
-        <span className="text-fg-tertiary">Attached: </span>
-        {p.pack.name}
-      </p>
+  const picker = (label: string) =>
+    p.packCardId && (
+      <label className="focus-ring inline-flex w-fit cursor-pointer items-center gap-1 rounded-sm text-small text-fg underline">
+        <Plus className="size-3.5" aria-hidden />
+        {busy ? 'Uploading…' : label}
+        <input type="file" accept="application/pdf,.pdf" className="sr-only" disabled={busy} onChange={(e) => void upload(e.target.files?.[0])} data-testid="cpo-kickoff-pack-upload" />
+      </label>
     );
+  // Its own slot: "Kickoff pack (sent with the kickoff email)". One PDF per project; a new upload replaces it.
   return (
-    <div className="flex flex-col gap-1" data-testid="cpo-kickoff-pack-none">
-      <p className="text-caption text-fg-secondary">No kickoff pack attached.{p.packCardId ? ' Upload one here (a PDF, kept on the “Kickoff pack sent” card), or send without it.' : ''}</p>
-      {p.packCardId && (
-        <label className="focus-ring inline-flex w-fit cursor-pointer items-center gap-1 rounded-sm text-small text-fg underline">
-          <Plus className="size-3.5" aria-hidden />
-          {busy ? 'Uploading…' : 'Upload kickoff pack (PDF)'}
-          <input type="file" accept="application/pdf,.pdf" className="sr-only" disabled={busy} onChange={(e) => void upload(e.target.files?.[0])} data-testid="cpo-kickoff-pack-upload" />
-        </label>
+    <div className="flex flex-col gap-1 rounded-sm border border-line p-2" data-testid={p.pack ? 'cpo-kickoff-pack' : 'cpo-kickoff-pack-none'}>
+      <span className="text-caption text-fg-tertiary">Kickoff pack (sent with the kickoff email)</span>
+      {p.pack ? (
+        <p className="break-words">
+          <span className="text-fg-tertiary">Attached: </span>
+          {p.pack.name}
+        </p>
+      ) : (
+        <p className="text-caption text-fg-secondary">No kickoff pack attached.{p.packCardId ? ' Upload one here (one PDF per project), or send without it.' : ''}</p>
       )}
+      {picker(p.pack ? 'Replace the kickoff pack (PDF)' : 'Upload kickoff pack (PDF)')}
     </div>
   );
 }
