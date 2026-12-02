@@ -1264,6 +1264,8 @@ export async function attachmentOf(p: Project, t: Task, fileId: unknown): Promis
 
 export async function setAttachmentVisible(p: Project, t: Task, f: CpFileMeta, visible: boolean, ctx: Ctx): Promise<CpFileMeta> {
   if (f.clientVisible === visible) return f;
+  // Security review Info-2: the kickoff pack is sent by email only and never shown on the client board.
+  if (visible && f.source === 'kickoff-pack') throw new CpError(400, 'The kickoff pack is sent with the kickoff email and is never shown on the client board.', { code: 'kickoff_pack_internal' });
   // The change and its event in one round trip.
   const [updated] = await Promise.all([store().updateFile(f.id, { clientVisible: visible }), log(p, t.id, ctx.actor, 'attachment_visibility', { key: taskKey(p, t), name: f.name, clientVisible: visible })]);
   if (!updated) throw new CpError(404, 'Attachment not found.');

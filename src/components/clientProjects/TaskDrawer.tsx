@@ -544,10 +544,15 @@ export function TaskDrawer({
                     {f.name}
                   </a>
                   <span className="cp-mono text-caption text-fg-tertiary">{(f.size / 1024).toFixed(0)} KB</span>
-                  <button type="button" onClick={() => void fileAct(f, 'PATCH', { clientVisible: !f.clientVisible })} className="focus-ring inline-flex items-center gap-1 rounded-sm text-caption" data-testid="cp-attachment-visibility" aria-label={f.clientVisible ? `${f.name}: visible to the client. Make internal` : `${f.name}: internal. Show to the client`}>
-                    {f.clientVisible ? <Eye className="size-3.5" aria-hidden /> : <EyeOff className="size-3.5" aria-hidden />}
-                    <Badge tone={f.clientVisible ? 'brand' : 'neutral'}>{f.clientVisible ? 'Client' : 'Internal'}</Badge>
-                  </button>
+                  {f.source === 'kickoff-pack' ? (
+                    // The kickoff pack goes to the client by email only; it is never shown on the board.
+                    <Badge tone="neutral" data-testid="cp-attachment-kickoff-pack">Kickoff pack · Internal</Badge>
+                  ) : (
+                    <button type="button" onClick={() => void fileAct(f, 'PATCH', { clientVisible: !f.clientVisible })} className="focus-ring inline-flex items-center gap-1 rounded-sm text-caption" data-testid="cp-attachment-visibility" aria-label={f.clientVisible ? `${f.name}: visible to the client. Make internal` : `${f.name}: internal. Show to the client`}>
+                      {f.clientVisible ? <Eye className="size-3.5" aria-hidden /> : <EyeOff className="size-3.5" aria-hidden />}
+                      <Badge tone={f.clientVisible ? 'brand' : 'neutral'}>{f.clientVisible ? 'Client' : 'Internal'}</Badge>
+                    </button>
+                  )}
                   <a className="focus-ring rounded-sm text-fg-tertiary hover:text-fg" href={`/api/client-projects/${projectId}/tasks/${task.id}/attachments?fileId=${f.id}&download=1`} aria-label={`Download ${f.name}`}>
                     <Download className="size-3.5" />
                   </a>
