@@ -36,8 +36,8 @@ export function kickoffTimeline(start: string, gates: { readiness?: string | nul
 
 export interface KickoffEmailInput {
   clientName: string;
-  /** First names of everyone addressed (To and Cc) whose name we know. */
-  names: string[];
+  /** One entry per person addressed (To first, then Cc): their first name, or null when we do not know it. */
+  names: (string | null)[];
   payment: { amount: number | null; currency: string; date: string };
   timeline: KickoffTimeline;
   needs: { title: string; due: string | null }[];
@@ -59,13 +59,38 @@ export interface KickoffEmail {
 
 const joinNames = (names: string[]) => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 
+/** A list item in a mail body ("• text"): grouped into a list in the HTML part. */
+export const isBullet = (l: string) => l.startsWith('• ');
+
+/**
+ * The plain-text part of a paragraph-style mail: paragraphs separated by a blank line, list items on their own lines
+ * directly under the line that introduces them (one ending in ":"), the call-to-action link last. A line may hold a
+ * line break of its own (the sign-off). Client Projects' sendMail uses the same function, so the owner's preview and
+ * the email are identical.
+ */
+export function mailText(lines: string[], cta?: { url: string } | null): string {
+  let out = '';
+  lines.forEach((l, i) => {
+    if (i === 0) out = l;
+    else out += (isBullet(l) && (isBullet(lines[i - 1]) || lines[i - 1].endsWith(':')) ? '\n' : '\n\n') + l;
+  });
+  return `${out}\n${cta ? `\n${cta.url}\n` : ''}`;
+}
+
+/** The greeting: everyone by first name when every name is known; "Hi all," for several people otherwise. */
+export function greeting(names: (string | null)[]): string {
+  const known = names.map((n) => (n ?? '').trim());
+  const uniq = [...new Set(known.filter(Boolean))];
+  if (known.length && known.every(Boolean)) return `Hi ${joinNames(uniq)},`;
+  return known.length > 1 ? 'Hi all,' : 'Hello,';
+}
+
 export function buildKickoffEmail(i: KickoffEmailInput): KickoffEmail {
   const d = fmtDateLong;
   const t = i.timeline;
   const amount = i.payment.amount !== null && i.payment.amount > 0 ? fmtMoney(i.payment.amount, i.payment.currency) : null;
   const lines: string[] = [];
-  const names = [...new Set(i.names.map((n) => n.trim()).filter(Boolean))];
-  lines.push(names.length ? `Hi ${joinNames(names)},` : 'Hello,');
+  lines.push(greeting(i.names));
   lines.push(`Thank you. We confirm that we received your 1st payment${amount ? ` of ${amount}` : ''} on ${d(i.payment.date)}. This written confirmation sets the project Start Date: ${d(t.start)}.`);
   lines.push('Your timeline, in Business Days from the Start Date (Monday to Friday, excluding Philippine holidays):');
   lines.push(`• Weeks 1 and 2, development sprint: ${d(t.sprintFrom)} to ${d(t.sprintTo)}.`);
@@ -74,7 +99,8 @@ export function buildKickoffEmail(i: KickoffEmailInput): KickoffEmail {
   lines.push('If something we need from you arrives late, these dates move by the same number of days.');
   if (i.needs.length) {
     lines.push('What we need from you this week:');
-    for (const n of i.needs) lines.push(`• ${n.title}${n.due ? ` (due ${d(n.due)})` : ''}`);
+    // Never a date in the past: an overdue open item is wanted as soon as possible.
+    for (const n of i.needs) lines.push(`• ${n.title}${n.due ? (n.due < t.start ? ' (as soon as possible)' : ` (due ${d(n.due)})`) : ''}`);
   }
   if (i.pack) lines.push(`Your kickoff pack is attached (${i.pack}).`);
   if (i.boardUrl) lines.push(`Everything is on your onboarding board, where you can complete each item: ${i.boardUrl}`);
@@ -84,8 +110,7 @@ export function buildKickoffEmail(i: KickoffEmailInput): KickoffEmail {
     for (const p of next) lines.push(`• Payment ${p.n}${p.pct ? ` (${p.pct}${p.n === 3 ? ', full payment' : ''})` : ''}: ${p.amount !== null ? fmtMoney(p.amount, i.currency) : 'see the agreement'}, due ${d(p.date)}`);
   }
   lines.push('Reply to this email if you have any questions.');
-  lines.push('Best regards,');
-  lines.push(i.ownerName || 'The Appointmentlyy team');
+  lines.push(`Best regards,\n${i.ownerName || 'The Appointmentlyy team'}`);
   const cta = i.boardUrl ? { label: 'Open your onboarding board', url: i.boardUrl } : null;
-  return { subject: `${i.clientName}: payment received, your build starts today`, lines, cta, text: `${lines.join('\n')}\n${cta ? `\n${cta.url}\n` : ''}` };
+  return { subject: `${i.clientName}: payment received, your build starts today`, lines, cta, text: mailText(lines, cta) };
 }

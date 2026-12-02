@@ -18,7 +18,7 @@ import { projectContract } from '@/lib/server/clientProjects/contract';
 import { nowIso } from '@/lib/server/tenantStore';
 import { addBusinessDays, fmtDateLong, isDate, onComputedDate, type CpFileMeta, type Project, type Task } from '@/lib/clientProjects/types';
 import { buildKickoffEmail, kickoffTimeline, KICKOFF_NEEDS_BD, KICKOFF_NEEDS_MAX, type KickoffEmail } from '@/lib/clientProjects/kickoff';
-import type { CpRequest, KickoffRecord } from '@/lib/clientProjects/intake';
+import { unifiedOf, type CpRequest, type KickoffRecord } from '@/lib/clientProjects/intake';
 
 const store = () => getClientProjectStore();
 
@@ -144,8 +144,11 @@ async function build(p: Project, task: Task, tasks: Task[], reqs: CpRequest[], p
   };
   const timeline = kickoffTimeline(start, { readiness: gate('readiness'), goLive: gate('go-live') });
   const weekEnd = addBusinessDays(start, KICKOFF_NEEDS_BD);
+  // Items the client has already done are left out: Done cards, and intake steps that are complete or waiting on
+  // us (e.g. the agreement once its envelope is signed or completed, a form already submitted).
+  const doneByClient = new Set(reqs.filter((r) => ['complete', 'waiting_on_us'].includes(unifiedOf(r)) || ['signed', 'completed', 'deemed', 'received'].includes(r.sysStatus ?? '')).map((r) => r.taskId));
   const needs = tasks
-    .filter((t) => t.id !== task.id && t.ownerSide === 'client' && t.type !== 'defect' && t.status !== 'done' && t.clientVisible)
+    .filter((t) => t.id !== task.id && t.ownerSide === 'client' && t.type !== 'defect' && t.status !== 'done' && t.clientVisible && !doneByClient.has(t.id))
     .map((t) => ({ t, d: due(t) }))
     .filter((x) => x.d && x.d <= weekEnd)
     .sort((a, b) => (a.d as string).localeCompare(b.d as string) || a.t.num - b.t.num)
@@ -168,7 +171,7 @@ async function build(p: Project, task: Task, tasks: Task[], reqs: CpRequest[], p
     for (const c of contract.env.cc) if (!c.removedAt) add(c.email, c.name);
   }
   const cc = [...named.keys()].filter((e) => e !== to).slice(0, 10);
-  const names = [to, ...cc].map((e) => first(named.get(e) ?? '')).filter(Boolean);
+  const names = [to, ...cc].map((e) => first(named.get(e) ?? '') || null);
 
   const board = liveBoardUrl(p, ctx.origin);
   const warnings: string[] = [];
@@ -240,7 +243,7 @@ export async function sendKickoff(p0: Project, requestId: unknown, ctx: Ctx): Pr
   const b = await build(proj, task, after, reqs, payOf(req, {}), ctx);
   const packBytes = b.pack ? await s.getFileBytes(b.pack.id) : null;
   const attachments = b.pack && packBytes ? [{ filename: b.pack.name.toLowerCase().endsWith('.pdf') ? b.pack.name : `${b.pack.name}.pdf`, content: packBytes }] : [];
-  const out = await sendMail(proj, 'cp-client', b.to, b.email.subject, b.email.lines, b.email.cta ?? undefined, 'general', `the client contacts (${1 + b.cc.length})`, b.cc, attachments);
+  const out = await sendMail(proj, 'cp-client', b.to, b.email.subject, b.email.lines, b.email.cta ?? undefined, 'general', `the client contacts (${1 + b.cc.length})`, b.cc, attachments, { paragraphs: true });
   const packName = attachments.length ? (b.pack?.name ?? null) : null;
   await settle(ev, { startDate: start, emailed: out.emailed, note: out.note, recipients: 1 + b.cc.length, pack: Boolean(packName) });
   const record: KickoffRecord = { at: nowIso(), by: ctx.actor.slice(6), startDate: start, emailed: out.emailed, note: out.note, to: b.to, cc: b.cc, subject: b.email.subject, pack: packName };

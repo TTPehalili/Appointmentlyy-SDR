@@ -14,6 +14,7 @@ import { draftStatus, noLinks } from '@/lib/server/clientProjects/ai';
 import { buildClientReminder, buildReadinessNotice } from '@/lib/server/clientProjects/statusText';
 import { pdfPageCount } from '@/lib/server/clientProjects/pdfText';
 import { eventText } from '@/components/clientProjects/eventText';
+import { isBullet, mailText } from '@/lib/clientProjects/kickoff';
 import {
   attachmentName,
   blankTask,
@@ -127,12 +128,33 @@ export async function log(p: Pick<Project, 'id'>, taskId: string | null, actor: 
 
 export type MailOutcome = { emailed: boolean; note: string };
 
+const P_STYLE = 'font-size:15px;line-height:1.5;color:#1f2937';
+/**
+ * Paragraph-style HTML (the kickoff email): one <p> per line with clear spacing, consecutive "• " lines as a real
+ * <ul> list, a line break inside a line kept (the sign-off). Mirrors mailText(), the plain-text part.
+ */
+function paragraphHtml(lines: string[]): string {
+  let html = '';
+  for (let i = 0; i < lines.length; i++) {
+    if (isBullet(lines[i])) {
+      const items: string[] = [];
+      while (i < lines.length && isBullet(lines[i])) items.push(lines[i++].slice(2));
+      i--;
+      html += `<ul style="margin:0 0 16px;padding-left:22px">${items.map((x) => `<li style="margin:0 0 6px;${P_STYLE}">${esc(x)}</li>`).join('')}</ul>`;
+    } else {
+      const intro = i + 1 < lines.length && isBullet(lines[i + 1]);
+      html += `<p style="margin:0 0 ${intro ? 6 : 16}px;${P_STYLE}">${esc(lines[i]).replace(/\n/g, '<br>')}</p>`;
+    }
+  }
+  return html;
+}
+
 /**
  * Send one plain notification. Never throws: the outcome is recorded on the automation event.
  * `budget`: hourly allowance per project. Defect reports have their own, so a burst of ticks or comments
  * can never starve "a client reported a defect".
  */
-export async function sendMail(p: Project, kind: 'cp-owner' | 'cp-client' | 'cp-person', to: string, subject: string, lines: string[], cta?: { label: string; url: string }, budget: 'general' | 'defect' | 'assign' | 'mention' = 'general', who?: string, cc: string[] = [], attachments: { filename: string; content: Buffer }[] = []): Promise<MailOutcome> {
+export async function sendMail(p: Project, kind: 'cp-owner' | 'cp-client' | 'cp-person', to: string, subject: string, lines: string[], cta?: { label: string; url: string }, budget: 'general' | 'defect' | 'assign' | 'mention' = 'general', who?: string, cc: string[] = [], attachments: { filename: string; content: Buffer }[] = [], opts: { paragraphs?: boolean } = {}): Promise<MailOutcome> {
   try {
     if (!to || !EMAIL_RE.test(to)) return { emailed: false, note: 'email not sent: no address' };
     const copies = [...new Set(cc.map((x) => x.trim().toLowerCase()).filter((x) => EMAIL_RE.test(x) && x !== to.toLowerCase()))].slice(0, 10);
@@ -141,7 +163,7 @@ export async function sendMail(p: Project, kind: 'cp-owner' | 'cp-client' | 'cp-
     // mentions from the shared board can never use up the owner's assignment emails (or the reverse).
     if (!rateLimit(`cp-mail-${budget}:${p.id}`, budget === 'defect' ? 30 : budget === 'assign' || budget === 'mention' ? 20 : 40, 60 * 60_000)) return { emailed: false, note: 'email not sent: hourly limit reached' };
     const { settings } = await loadSettings();
-    const body = lines.map((l) => `<p style="margin:0 0 10px;font-size:15px;line-height:1.5;color:#1f2937">${esc(l)}</p>`).join('');
+    const body = opts.paragraphs ? paragraphHtml(lines) : lines.map((l) => `<p style="margin:0 0 10px;font-size:15px;line-height:1.5;color:#1f2937">${esc(l)}</p>`).join('');
     const button = cta ? `<p style="margin:18px 0"><a href="${esc(cta.url)}" style="display:inline-block;background:#111827;color:#ffffff;text-decoration:none;padding:11px 18px;border-radius:8px;font-weight:600;font-size:15px">${esc(cta.label)}</a></p>` : '';
     const mail: AgreementMail = {
       kind,
@@ -151,7 +173,7 @@ export async function sendMail(p: Project, kind: 'cp-owner' | 'cp-client' | 'cp-
       ...(attachments.length ? { attachments } : {}),
       subject,
       html: `<!doctype html><html><body style="margin:0;background:#f5f5f4;padding:24px;font-family:Inter,Segoe UI,Arial,sans-serif"><div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e7e5e4;border-radius:12px;padding:28px"><h1 style="margin:0 0 16px;font-size:19px;color:#111827">${esc(subject)}</h1>${body}${button}<p style="margin:20px 0 0;font-size:12px;color:#6b7280">Sent by Appointmentlyy Client Projects.</p></div></body></html>`,
-      text: `${lines.join('\n')}\n${cta ? `\n${cta.url}\n` : ''}`,
+      text: opts.paragraphs ? mailText(lines, cta) : `${lines.join('\n')}\n${cta ? `\n${cta.url}\n` : ''}`,
     };
     const res = await sendAgreementMail(mail, settings);
     return res.ok ? { emailed: true, note: `emailed ${who ?? (kind === 'cp-owner' ? 'the owner' : 'the client contact')}` } : { emailed: false, note: `email not sent: ${res.error}`.slice(0, 300) };
