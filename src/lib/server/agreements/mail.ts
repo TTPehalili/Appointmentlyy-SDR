@@ -16,6 +16,8 @@ import { demoChokepoint } from '@/lib/server/demoGuard';
 
 export interface AgreementMail {
   to: string;
+  /** Copy recipients on the same email (Client Projects kickoff email). Empty or missing = none. */
+  cc?: string[];
   subject: string;
   html: string;
   text: string;
@@ -81,6 +83,7 @@ function writeOutbox(mail: AgreementMail, from: string, replyTo: string): Promis
       from,
       replyTo,
       to: mail.to,
+      ...(mail.cc?.length ? { cc: mail.cc } : {}),
       subject: mail.subject,
       text: mail.text,
       html: mail.html,
@@ -146,6 +149,7 @@ export async function sendAgreementMail(mail: AgreementMail, settings: Agreement
       body: JSON.stringify({
         from,
         to: [mail.to],
+        ...(mail.cc?.length ? { cc: mail.cc } : {}),
         reply_to: replyTo,
         subject: mail.subject,
         html: mail.html,

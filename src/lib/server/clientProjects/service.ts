@@ -132,9 +132,10 @@ export type MailOutcome = { emailed: boolean; note: string };
  * `budget`: hourly allowance per project. Defect reports have their own, so a burst of ticks or comments
  * can never starve "a client reported a defect".
  */
-export async function sendMail(p: Project, kind: 'cp-owner' | 'cp-client' | 'cp-person', to: string, subject: string, lines: string[], cta?: { label: string; url: string }, budget: 'general' | 'defect' | 'assign' | 'mention' = 'general', who?: string): Promise<MailOutcome> {
+export async function sendMail(p: Project, kind: 'cp-owner' | 'cp-client' | 'cp-person', to: string, subject: string, lines: string[], cta?: { label: string; url: string }, budget: 'general' | 'defect' | 'assign' | 'mention' = 'general', who?: string, cc: string[] = []): Promise<MailOutcome> {
   try {
     if (!to || !EMAIL_RE.test(to)) return { emailed: false, note: 'email not sent: no address' };
+    const copies = [...new Set(cc.map((x) => x.trim().toLowerCase()).filter((x) => EMAIL_RE.test(x) && x !== to.toLowerCase()))].slice(0, 10);
     if (!mailStatus().configured) return { emailed: false, note: 'email not sent: mail not configured' };
     // Assignment and mention emails reach third parties: each has its own, smaller allowance, so a burst of
     // mentions from the shared board can never use up the owner's assignment emails (or the reverse).
@@ -146,6 +147,7 @@ export async function sendMail(p: Project, kind: 'cp-owner' | 'cp-client' | 'cp-
       kind,
       envelopeId: p.id,
       to,
+      ...(copies.length ? { cc: copies } : {}),
       subject,
       html: `<!doctype html><html><body style="margin:0;background:#f5f5f4;padding:24px;font-family:Inter,Segoe UI,Arial,sans-serif"><div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e7e5e4;border-radius:12px;padding:28px"><h1 style="margin:0 0 16px;font-size:19px;color:#111827">${esc(subject)}</h1>${body}${button}<p style="margin:20px 0 0;font-size:12px;color:#6b7280">Sent by Appointmentlyy Client Projects.</p></div></body></html>`,
       text: `${lines.join('\n')}\n${cta ? `\n${cta.url}\n` : ''}`,
