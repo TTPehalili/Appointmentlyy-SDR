@@ -76,12 +76,29 @@ export function templateSummary(t: AgreementTemplate) {
 }
 
 /** The client's company name for "I am authorised to sign for ...", from the usual field keys. */
+const CLIENT_NAME_KEYS = ['clientLegal', 'clientName', 'billToName', 'clientShort', 'client_name', 'clientCompany', 'client', 'company', 'companyName', 'clientLegalName'] as const;
+
 export function clientNameOf(e: Pick<Envelope, 'fieldValues'>): string {
   const v = e.fieldValues || {};
-  for (const k of ['clientLegal', 'clientName', 'billToName', 'clientShort', 'client_name', 'clientCompany', 'client', 'company', 'companyName', 'clientLegalName']) {
+  for (const k of CLIENT_NAME_KEYS) {
     if (typeof v[k] === 'string' && v[k].trim()) return v[k].trim();
   }
   return '';
+}
+
+/**
+ * Every client name an envelope carries (legal name, short or trading name, bill-to name...), distinct and in the
+ * order clientNameOf reads them. A contract names the client both ways ("GDV Business Services Co." and "STACKph"),
+ * so client matching checks each name, each with exact normalised equality (no substring match).
+ */
+export function clientNamesOf(e: Pick<Envelope, 'fieldValues'>): string[] {
+  const v = e.fieldValues || {};
+  const out: string[] = [];
+  for (const k of CLIENT_NAME_KEYS) {
+    const s = typeof v[k] === 'string' ? (v[k] as string).trim() : '';
+    if (s && !out.includes(s)) out.push(s);
+  }
+  return out;
 }
 
 // ------------------------------------------------------------------ settings

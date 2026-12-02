@@ -15,7 +15,7 @@
 import { rateLimit } from '@/lib/authToken';
 import { isLocalTestServer } from '@/lib/server/agreements/mail';
 import { getAgreementStore } from '@/lib/server/agreementStore';
-import { clientNameOf, signingUrl, unsealToken } from '@/lib/server/agreements/core';
+import { clientNameOf, clientNamesOf, signingUrl, unsealToken } from '@/lib/server/agreements/core';
 import { paymentStatus, balanceOf, paidSoFar } from '@/lib/agreements/envelope';
 import type { Envelope } from '@/lib/agreements/envelope';
 import { getTenantStore } from '@/lib/server/tenantStore';
@@ -326,6 +326,12 @@ export const sameClient = (a: string, b: string) => {
   return Boolean(x && y && x === y);
 };
 
+/** Is this envelope for the client named `name`? True when ANY of its client names (legal or short) is the same client. */
+export const envelopeIsFor = (e: Pick<Envelope, 'fieldValues'>, name: string) => clientNamesOf(e).some((n) => sameClient(n, name));
+
+/** Are two envelopes for the same client? True when any client name of one is the same client as any name of the other. */
+export const sameEnvelopeClient = (a: Pick<Envelope, 'fieldValues'>, b: Pick<Envelope, 'fieldValues'>) => clientNamesOf(a).some((x) => clientNamesOf(b).some((y) => sameClient(x, y)));
+
 /** Delivery Reports are treated as confirmed when 2 Business Days pass after they were sent without a reply. */
 export function deemedOn(sentAt: string | null): string | null {
   if (!sentAt) return null;
@@ -397,7 +403,7 @@ async function syncEnvelope(p: Project, t: Task, r: CpRequest, envelopes: Envelo
   let e = r.config.envelopeId ? envelopes.find((x) => x.id === r.config.envelopeId) : undefined;
   let linked = false;
   if (!r.config.envelopeId && r.config.templateId) {
-    const mine = envelopes.filter((x) => sameTemplateFamily(x.templateId, r.config.templateId!) && sameClient(clientNameOf(x), p.clientName)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    const mine = envelopes.filter((x) => sameTemplateFamily(x.templateId, r.config.templateId!) && envelopeIsFor(x, p.clientName)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     // The Nth envelope of that template for this client (Delivery Report #2 is the second one), if no card has it.
     const want = mine[(r.config.ordinal ?? 1) - 1];
     const pick = want && !taken.has(want.id) ? want : undefined;
@@ -751,7 +757,7 @@ export async function configRequest(p: Project, requestId: unknown, raw: Record<
       const e = isCpId(raw.envelopeId) ? await getAgreementStore().getEnvelope(raw.envelopeId) : null;
       if (!e) throw new CpError(400, 'That envelope was not found.');
       // Never another client's envelope: its signer link would open on this client's board.
-      if (!sameClient(clientNameOf(e), p.clientName)) throw new CpError(400, `That envelope is for “${clientNameOf(e) || 'no client name'}”, not ${p.clientName}. Link this client’s own envelope.`, { code: 'other_client' });
+      if (!envelopeIsFor(e, p.clientName)) throw new CpError(400, `That envelope is for “${clientNameOf(e) || 'no client name'}”, not ${p.clientName}. Link this client’s own envelope.`, { code: 'other_client' });
       config.envelopeId = e.id;
       config.envelopeLinkedBy = 'owner';
     }
