@@ -537,7 +537,19 @@ function KickoffPreviewBox({ p, projectId, onUploaded }: { p: KickoffPreview; pr
       {p.cc.length > 0 && (
         <p className="break-words">
           <span className="text-fg-tertiary">Cc: </span>
-          <span data-testid="cpo-kickoff-cc">{p.cc.join(', ')}</span>
+          <span data-testid="cpo-kickoff-cc">
+            {p.cc.map((e, i) => (
+              <React.Fragment key={e}>
+                {i > 0 && ', '}
+                {e}
+                {p.outside.includes(e) && (
+                  <Badge tone="warning" className="ml-1 align-middle" data-testid="cpo-kickoff-outside">
+                    outside {p.to.split('@')[1]}
+                  </Badge>
+                )}
+              </React.Fragment>
+            ))}
+          </span>
         </p>
       )}
       <p className="break-words">

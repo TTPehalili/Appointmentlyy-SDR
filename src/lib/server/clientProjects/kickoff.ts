@@ -34,6 +34,8 @@ export interface KickoffPreview {
   pack: { name: string; size: number } | null;
   /** The "Kickoff pack" card, where the owner uploads the pack (null when the project has no such card). */
   packCardId: string | null;
+  /** Cc addresses on another email domain than the client contact (flagged in the preview). */
+  outside: string[];
 }
 
 /** Storage tag of the kickoff pack file. */
@@ -125,6 +127,7 @@ function eligibility(p: Project, req: CpRequest, task: Task, tasks: Task[], reqs
   return null;
 }
 
+const domainOf = (email: string) => email.split('@')[1]?.toLowerCase() ?? '';
 const first = (name: string) => name.trim().split(/\s+/)[0] ?? '';
 
 interface Built {
@@ -217,7 +220,7 @@ export async function kickoffPreview(p0: Project, requestId: unknown, raw: { amo
   if (req.state.kickoff) return { eligible: true, reason: null, sent: req.state.kickoff, pending: false, preview: null };
   if (await claimed(p, task)) return { eligible: true, reason: null, sent: null, pending: true, preview: null };
   const b = await build(p, task, tasks, reqs, payOf(req, raw), ctx);
-  return { eligible: true, reason: null, sent: null, pending: false, preview: { subject: b.email.subject, to: b.to, cc: b.cc, text: b.email.text, startDate: b.start, warnings: b.warnings, pack: b.pack ? { name: b.pack.name, size: b.pack.size } : null, packCardId: b.packCard?.id ?? null } };
+  return { eligible: true, reason: null, sent: null, pending: false, preview: { subject: b.email.subject, to: b.to, cc: b.cc, text: b.email.text, startDate: b.start, warnings: b.warnings, pack: b.pack ? { name: b.pack.name, size: b.pack.size } : null, packCardId: b.packCard?.id ?? null, outside: b.cc.filter((e) => domainOf(e) !== domainOf(b.to)) } };
 }
 
 /**
