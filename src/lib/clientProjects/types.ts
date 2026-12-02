@@ -488,7 +488,7 @@ export interface AiRun {
   updatedAt: string;
 }
 
-// ------------------------------------------------------------------ dates (YYYY-MM-DD, Business Days = Mon-Fri)
+// ------------------------------------------------------------------ dates (YYYY-MM-DD, Business Days = Mon-Fri minus PH holidays)
 
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -500,34 +500,9 @@ export function isDate(v: unknown): v is string {
 }
 
 const toUtc = (d: string) => new Date(`${d}T00:00:00Z`);
-const fromUtc = (d: Date) => d.toISOString().slice(0, 10);
-const isWeekend = (d: Date) => d.getUTCDay() === 0 || d.getUTCDay() === 6;
 
-/** `date` plus `n` Business Days (n may be negative). Offset 0 on a weekend rolls to the next Monday. */
-export function addBusinessDays(date: string, n: number): string {
-  const d = toUtc(date);
-  while (isWeekend(d)) d.setUTCDate(d.getUTCDate() + 1);
-  const step = n < 0 ? -1 : 1;
-  let left = Math.abs(Math.trunc(n));
-  while (left > 0) {
-    d.setUTCDate(d.getUTCDate() + step);
-    if (!isWeekend(d)) left--;
-  }
-  return fromUtc(d);
-}
-
-/** Business Days from `from` (exclusive) to `to` (inclusive); 0 when `to` is not after `from`. */
-export function businessDaysBetween(from: string, to: string): number {
-  if (to <= from) return 0;
-  const d = toUtc(from);
-  const end = toUtc(to);
-  let n = 0;
-  while (d < end && n < 5000) {
-    d.setUTCDate(d.getUTCDate() + 1);
-    if (!isWeekend(d)) n++;
-  }
-  return n;
-}
+// Business Days (Monday to Friday, excluding Philippine regular holidays and special non-working days): one shared list.
+export { addBusinessDays, businessDaysBetween, isBusinessDay, onComputedDate, PH_HOLIDAYS } from '@/lib/businessDays';
 
 /** Today's date in Manila (the owner's working time zone). */
 export function todayManila(now = new Date()): string {

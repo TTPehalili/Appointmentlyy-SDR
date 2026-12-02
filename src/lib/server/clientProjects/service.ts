@@ -56,6 +56,7 @@ import {
   fmtDateLong,
   isDate,
   isOverdue,
+  onComputedDate,
   phaseForOffset,
   ruleOn,
   suggestKey,
@@ -532,8 +533,9 @@ export async function patchProject(p: Project, raw: Record<string, unknown>, ctx
     let moved = 0;
     for (const t of await s.listTasks(p.id)) {
       if (t.status === 'done' || t.dueOffsetBd === null || t.type === 'defect') continue;
-      // Only cards still on their computed date move; a date the owner set by hand is kept.
-      if (t.dueDate !== addBusinessDays(p.kickoffDate, t.dueOffsetBd)) continue;
+      // Only cards still on their computed date move (holiday-aware, or weekday-only from before holidays were
+      // counted); a date the owner set by hand is kept.
+      if (!onComputedDate(t.dueDate, p.kickoffDate, t.dueOffsetBd)) continue;
       await s.updateTask(t.id, { dueDate: addBusinessDays(raw.kickoffDate, t.dueOffsetBd) });
       moved++;
     }
