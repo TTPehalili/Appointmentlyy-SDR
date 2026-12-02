@@ -50,7 +50,11 @@ export async function projectContract(tasks: Task[], reqs: CpRequest[]): Promise
   for (const id of linkedIds(tasks, reqs)) {
     try {
       const hit = await termsFrom(id);
-      if (hit) return { ...hit, linkId: id };
+      if (!hit) continue;
+      // Security review KO-L3: a revoked, declined, expired or draft envelope gives no recipients (signer, copies).
+      const dead = ['revoked', 'declined', 'expired', 'draft'].includes(hit.env.status);
+      const env = dead ? { ...hit.env, recipient: { ...hit.env.recipient, name: '', email: '' }, cc: [] } : hit.env;
+      return { terms: hit.terms, env, linkId: id };
     } catch (err) {
       console.error('[client-projects contract]', err instanceof Error ? err.message : err);
     }
