@@ -105,6 +105,7 @@ export function eventText(e: CpEvent): string {
         payment_received: `payment received (recorded by us${d.via === 'agreements' ? ' in Agreements' : ''})`,
         payment_not_received: 'payment not received yet: follow-up',
         payment_reset: 'payment status set to awaiting payment',
+        kickoff: d.pending === true ? 'kickoff in progress' : `kickoff: project started ${s(d.startDate)}; kickoff email ${d.emailed === true ? `sent (${s(d.recipients)} recipient${Number(d.recipients) === 1 ? '' : 's'})` : 'not sent'}`,
         uat_complete: 'UAT complete: the certificate is signed',
         request_attached: 'client intake step attached',
         intake_enabled: 'Client Intake turned on',

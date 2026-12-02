@@ -145,6 +145,8 @@ export interface ProjectSettings {
   intake?: IntakeSettings;
   /** "Provision workspace" (owner only): each step's status, time and actor, the starter-template drafts and what was seeded. */
   provision?: import('@/lib/clientProjects/provision').ProvisionRecord;
+  /** The payment cards follow this contract envelope's fixed payment dates (proposal-growth-v3). `linkId`: the envelope linked on a card. */
+  contract?: { linkId: string; envelopeId: string; appliedAt: string };
 }
 
 /** The company details the client submitted and the owner accepted (data only: shown on Client data, copied into Agreements by hand). */

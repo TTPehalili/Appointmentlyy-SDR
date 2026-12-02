@@ -213,6 +213,20 @@ export interface RequestState {
   /** How the card was completed (for the record). */
   completedVia?: string;
   completedAt?: string;
+  /** Payment 1 only: the kickoff the owner confirmed (start date set, kickoff email sent once). */
+  kickoff?: KickoffRecord;
+}
+
+export interface KickoffRecord {
+  at: string;
+  by: string;
+  startDate: string;
+  emailed: boolean;
+  /** The mail outcome ("emailed ..." or "email not sent: ..."). */
+  note: string;
+  to: string;
+  cc: string[];
+  subject: string;
 }
 
 export interface CpRequest {
@@ -403,6 +417,8 @@ export const SOP_INTAKE: Record<string, SopIntake> = {
   'uat-run': { kind: 'uat', config: { followsSopKey: 'uat-signoff' } },
   'uat-signoff': { kind: 'signature', config: { templateId: 'uat-certificate-v1', ordinal: 1 } },
   'second-payment': { kind: 'payment', config: { templateId: 'billing-statement-v1', ordinal: 2 } },
+  // Added to the board only for proposal-growth-v3 contracts (3 payments on fixed dates: clientProjects/contract.ts).
+  'third-payment': { kind: 'payment', config: { templateId: 'billing-statement-v1', ordinal: 3 } },
 };
 
 export const PROVIDER_LABEL: Record<string, string> = { ai: 'AI (Claude, OpenAI or Gemini)', claude: 'Claude', openai: 'OpenAI', gemini: 'Gemini', elevenlabs: 'ElevenLabs (voice)', resend: 'Resend (email sending)' };
