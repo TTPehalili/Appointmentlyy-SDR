@@ -30,6 +30,7 @@ import {
   type UnifiedStatus,
 } from '@/lib/clientProjects/intake';
 import type { OwnerIntake, OwnerRequestView } from '@/lib/server/clientProjects/intakeOwner';
+import type { KickoffPreview, KickoffResult, KickoffView } from '@/lib/server/clientProjects/kickoff';
 import { FormFields, fmtSize } from '@/components/clientProjects/intake/FormRenderer';
 
 // ------------------------------------------------------------------ data
@@ -52,7 +53,7 @@ export function useIntake(projectId: string) {
   }, [load]);
   const post = React.useCallback(
     async (body: Record<string, unknown>) => {
-      const r = await apiJson<{ intake: OwnerIntake; submission?: CpSubmission }>(`/api/client-projects/${projectId}/intake`, { body });
+      const r = await apiJson<{ intake: OwnerIntake; submission?: CpSubmission; kickoff?: KickoffResult | null }>(`/api/client-projects/${projectId}/intake`, { body });
       if (r.success) setData(r.intake);
       return r;
     },
@@ -215,6 +216,10 @@ export function ReviewPanel({ projectId, req, subs, data, post, onChanged }: { p
 
 // ------------------------------------------------------------------ the card drawer panel
 
+/** A toast message, or one built from the kickoff result (payment + kickoff in one click). */
+type Ok = string | ((k: KickoffResult | null) => string);
+type Act = (b: Record<string, unknown>, ok: Ok) => Promise<boolean>;
+
 export function CardIntakePanel({ projectId, task, onChanged }: { projectId: string; task: OwnerTaskView; onChanged: () => Promise<void> | void }) {
   const { data, error, post } = useIntake(projectId);
   const toast = useToast();
@@ -223,9 +228,9 @@ export function CardIntakePanel({ projectId, task, onChanged }: { projectId: str
   if (!data) return null;
   if (!data.enabled) return null;
   const req = data.requests.find((r) => r.taskId === task.id);
-  const act = async (body: Record<string, unknown>, ok: string) => {
+  const act = async (body: Record<string, unknown>, ok: Ok) => {
     const r = await post(body);
-    toast({ message: r.success ? ok : r.error || 'That did not work.' });
+    toast({ message: r.success ? (typeof ok === 'function' ? ok(r.kickoff ?? null) : ok) : r.error || 'That did not work.' });
     if (r.success) await onChanged();
     return r.success;
   };
@@ -314,7 +319,7 @@ function AttachStep({ onAttach }: { onAttach: (body: Record<string, unknown>) =>
   );
 }
 
-function DnsControl({ req, act }: { req: OwnerRequestView; act: (b: Record<string, unknown>, ok: string) => Promise<boolean> }) {
+function DnsControl({ req, act }: { req: OwnerRequestView; act: Act }) {
   const [domain, setDomain] = React.useState(req.config.domain ?? '');
   const [extra, setExtra] = React.useState<DnsRecord[]>(req.config.extraRecords ?? []);
   const res = req.state.dns?.results ?? [];
@@ -374,7 +379,7 @@ function DnsControl({ req, act }: { req: OwnerRequestView; act: (b: Record<strin
   );
 }
 
-function KeysControl({ req, data, act }: { req: OwnerRequestView; data: OwnerIntake; act: (b: Record<string, unknown>, ok: string) => Promise<boolean> }) {
+function KeysControl({ req, data, act }: { req: OwnerRequestView; data: OwnerIntake; act: Act }) {
   const [providers, setProviders] = React.useState<string[]>(req.config.providers ?? []);
   const res = req.state.keys?.providers ?? [];
   return (
@@ -408,7 +413,7 @@ function KeysControl({ req, data, act }: { req: OwnerRequestView; data: OwnerInt
   );
 }
 
-function EnvelopeControl({ req, data, act }: { req: OwnerRequestView; data: OwnerIntake; act: (b: Record<string, unknown>, ok: string) => Promise<boolean> }) {
+function EnvelopeControl({ req, data, act }: { req: OwnerRequestView; data: OwnerIntake; act: Act }) {
   const opts = data.envelopes.filter((e) => !req.config.templateId || sameTemplateFamily(e.templateId, req.config.templateId) || e.templateId.startsWith('dev-'));
   const cur = data.envelopes.find((e) => e.id === req.config.envelopeId);
   const env = req.state.envelope;
@@ -441,7 +446,106 @@ function EnvelopeControl({ req, data, act }: { req: OwnerRequestView; data: Owne
   );
 }
 
-function PaymentControl({ projectId, req, act }: { projectId: string; req: OwnerRequestView; act: (b: Record<string, unknown>, ok: string) => Promise<boolean> }) {
+// ------------------------------------------------------------------ kickoff (Payment 1)
+
+/** The kickoff offer for this payment card, refreshed (debounced) as the amount and date change. */
+function useKickoff(projectId: string, requestId: string, amount: string, date: string, active: boolean, rev: number) {
+  const [view, setView] = React.useState<KickoffView | null>(null);
+  const [error, setError] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (!active) return;
+    let live = true;
+    const h = setTimeout(async () => {
+      const r = await apiJson<{ kickoff: KickoffView }>(`/api/client-projects/${projectId}/intake`, { body: { action: 'kickoff_preview', requestId, amount: Number(amount) > 0 ? Number(amount) : undefined, date } });
+      if (!live) return;
+      if (r.success) {
+        setView(r.kickoff);
+        setError(null);
+      } else setError(r.error || 'Could not load the kickoff preview.');
+    }, 300);
+    return () => {
+      live = false;
+      clearTimeout(h);
+    };
+  }, [projectId, requestId, amount, date, active, rev]);
+  return { view, error };
+}
+
+const kickoffToast = (k: KickoffResult | null) =>
+  !k
+    ? 'Payment recorded; the card is Done'
+    : k.already
+      ? 'Payment recorded. The kickoff was already done for this payment: nothing was sent again.'
+      : k.record?.emailed
+        ? `Payment recorded, project started ${k.record.startDate}, kickoff email sent`
+        : `Project started, but the kickoff email was not sent (${k.record?.note ?? 'unknown reason'})`;
+
+function KickoffPreviewBox({ p }: { p: KickoffPreview }) {
+  return (
+    <div className="flex flex-col gap-1.5 rounded-md border border-line bg-subtle p-3 text-small" data-testid="cpo-kickoff-preview">
+      {p.warnings.map((w) => (
+        <p key={w} className="text-caption text-warning-fg">
+          {w}
+        </p>
+      ))}
+      <p className="break-words">
+        <span className="text-fg-tertiary">To: </span>
+        <span data-testid="cpo-kickoff-to">{p.to}</span>
+      </p>
+      {p.cc.length > 0 && (
+        <p className="break-words">
+          <span className="text-fg-tertiary">Cc: </span>
+          <span data-testid="cpo-kickoff-cc">{p.cc.join(', ')}</span>
+        </p>
+      )}
+      <p className="break-words">
+        <span className="text-fg-tertiary">Subject: </span>
+        <span className="text-body-strong text-fg" data-testid="cpo-kickoff-subject">
+          {p.subject}
+        </span>
+      </p>
+      <pre className="max-h-80 overflow-auto whitespace-pre-wrap break-words font-sans text-small text-fg-secondary" data-testid="cpo-kickoff-body">
+        {p.text.trim()}
+      </pre>
+      <p className="text-caption text-fg-tertiary">The project kickoff date becomes {p.startDate} and the cards are re-dated from it. Nothing is sent until you confirm.</p>
+    </div>
+  );
+}
+
+function KickoffSent({ k }: { k: NonNullable<KickoffView['sent']> }) {
+  return (
+    <p className="text-small text-fg-secondary" data-testid="cpo-kickoff-sent">
+      Kickoff done {fmtAt(k.at)}: project started {k.startDate}. {k.emailed ? `Kickoff email sent to ${[k.to, ...k.cc].join(', ')}.` : `Kickoff email not sent (${k.note}).`}
+    </p>
+  );
+}
+
+/** After the payment is received (recorded in Agreements, or recorded without the kickoff): the kickoff offer. */
+function KickoffOffer({ view, req, act }: { view: KickoffView; req: OwnerRequestView; act: Act }) {
+  const [open, setOpen] = React.useState(false);
+  if (view.sent) return <KickoffSent k={view.sent} />;
+  if (view.pending) return <p className="text-small text-fg-secondary">The kickoff for this payment was already started. It is not sent again.</p>;
+  if (!view.eligible || !view.preview) return null;
+  return (
+    <Card className="flex flex-col gap-2 p-3" data-testid="cpo-kickoff-offer">
+      <p className="text-small text-fg">Payment 1 is received. The kickoff email has not been sent.</p>
+      {!open ? (
+        <Button size="sm" variant="secondary" className="w-fit" onClick={() => setOpen(true)} data-testid="cpo-kickoff-review">
+          Review the kickoff email
+        </Button>
+      ) : (
+        <>
+          <KickoffPreviewBox p={view.preview} />
+          <Button size="sm" variant="primary" className="w-fit" onClick={() => void act({ action: 'kickoff', requestId: req.id }, kickoffToast)} data-testid="cpo-kickoff-send">
+            Send the kickoff email and start the project today
+          </Button>
+        </>
+      )}
+    </Card>
+  );
+}
+
+function PaymentControl({ projectId, req, act }: { projectId: string; req: OwnerRequestView; act: Act }) {
   const pay = req.state.payment ?? {};
   const state = req.sysStatus === 'received' ? 'received' : req.sysStatus === 'client_says_paid' ? 'claimed' : pay.followUpAt ? 'followup' : 'awaiting';
   const [mode, setMode] = React.useState<'' | 'received' | 'not_received'>('');
@@ -450,6 +554,10 @@ function PaymentControl({ projectId, req, act }: { projectId: string; req: Owner
   const [method, setMethod] = React.useState('bank');
   const [reference, setReference] = React.useState('');
   const [note, setNote] = React.useState('');
+  const [kick, setKick] = React.useState(true);
+  const k = useKickoff(projectId, req.id, amount, date, mode === 'received' || state === 'received', req.rev);
+  const offer = mode === 'received' && Boolean(k.view?.eligible && k.view.preview && !k.view.sent && !k.view.pending);
+  const withKickoff = offer && kick;
   const receipt = pay.receiptFileId ? req.files.find((f) => f.id === pay.receiptFileId) : undefined;
   const label = { awaiting: 'Not yet due / Awaiting payment', claimed: 'Client says paid', received: 'Payment received', followup: 'Not received / Follow up' }[state];
   return (
@@ -479,6 +587,7 @@ function PaymentControl({ projectId, req, act }: { projectId: string; req: Owner
         </p>
       )}
       {state === 'followup' && <p className="text-small text-fg-secondary">Follow-up note on the board: {pay.followUpNote || '(no note)'}</p>}
+      {state === 'received' && k.view && <KickoffOffer view={k.view} req={req} act={act} />}
       <div className="flex flex-wrap gap-2">
         {state !== 'received' && (
           <Button size="sm" variant="primary" onClick={() => setMode('received')} data-testid="cpo-pay-received">
@@ -516,16 +625,32 @@ function PaymentControl({ projectId, req, act }: { projectId: string; req: Owner
           <Field label="Reference (optional)" htmlFor={`pr-${req.id}`}>
             <Input id={`pr-${req.id}`} value={reference} maxLength={120} onChange={(e) => setReference(e.target.value)} data-testid="cpo-pay-ref" />
           </Field>
+          <div className="col-span-2 flex flex-col gap-2" data-testid="cpo-kickoff" data-offer={offer ? '1' : '0'}>
+            {offer && k.view?.preview ? (
+              <>
+                <Checkbox checked={kick} onChange={(e) => setKick(e.target.checked)} label="Send the kickoff email and start the project today" data-testid="cpo-kickoff-tick" />
+                {kick && <KickoffPreviewBox p={k.view.preview} />}
+              </>
+            ) : k.view?.sent ? (
+              <KickoffSent k={k.view.sent} />
+            ) : k.view?.reason ? (
+              <p className="text-small text-fg-secondary" data-testid="cpo-kickoff-note">
+                {k.view.reason}
+              </p>
+            ) : k.error ? (
+              <p className="text-small text-danger-fg">{k.error}</p>
+            ) : null}
+          </div>
           <Button
             className="col-span-2 w-fit"
             variant="primary"
             disabled={!(Number(amount) > 0) || !date}
             onClick={async () => {
-              if (await act({ action: 'payment', requestId: req.id, state: 'received', amount: Number(amount), date, method, reference }, 'Payment recorded; the card is Done')) setMode('');
+              if (await act({ action: 'payment', requestId: req.id, state: 'received', amount: Number(amount), date, method, reference, ...(withKickoff ? { kickoff: true } : {}) }, withKickoff ? kickoffToast : 'Payment recorded; the card is Done')) setMode('');
             }}
             data-testid="cpo-pay-save"
           >
-            Record payment
+            {withKickoff ? 'Record payment and send kickoff' : 'Record payment'}
           </Button>
         </Card>
       )}
