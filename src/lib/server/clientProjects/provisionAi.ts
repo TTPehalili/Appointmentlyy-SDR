@@ -11,8 +11,14 @@
  * - Same model path as the planner (askModel: Claude first, then Gemini). Test-only stub: CP_AI_STUB=1 on a local test
  *   server (aiMode() === 'stub') returns canned drafts; when the client text carries a prompt-injection line it returns
  *   a reply as if the injection had worked, so the e2e proves the checks hold.
+ * - Client details never reach the AI provider (clientProjects/redact.ts): the client's name, people, emails and phone
+ *   numbers in the answers, notes and scripts are swapped for placeholders before the call and restored in the reply
+ *   BEFORE validation. A draft that uses a placeholder this project does not have is dropped (a note says so); no text
+ *   holding a placeholder is ever kept (templateIssues and the Seed guard refuse it).
  */
-import { aiMode, askModel, noLinks } from '@/lib/server/clientProjects/ai';
+import { aiMode, askModel, capturePlannerPrompt, noLinks } from '@/lib/server/clientProjects/ai';
+import type { ProjectRedaction } from '@/lib/server/clientProjects/redact';
+import { hasPlaceholder } from '@/lib/agreements/redact';
 import { line, text } from '@/lib/server/clientProjects/core';
 import { STARTER_KEYS, STARTER_LABEL, STARTER_PURPOSE, numbersIn, type StarterKey, type TemplateDraft } from '@/lib/clientProjects/provision';
 import { TEMPLATE_WORD_LIMIT } from '@/lib/emailTemplates';
@@ -153,6 +159,22 @@ function stubReply(src: TemplateSource): unknown {
       ],
     };
   }
+  if (all.includes('CP_STUB_REDACTION')) {
+    // Like a real model reading the REDACTED answers: it can only repeat the placeholders it was given.
+    const ph = (stem: string) => (all.match(new RegExp(`\\[${stem}(?:_[A-Z0-9]+)?\\]`)) ?? [`[${stem}]`])[0];
+    const company = ph('CLIENT_NAME');
+    const person = ph('CLIENT_PERSON');
+    const sig = `\n\n{{sender_name}}\n${company}`;
+    return {
+      templates: [
+        { key: 'cold-1', name: 'Cold email 1: first touch', subject: `${company} and {{company}}`, body: `Hi {{first_name}},\n\nI am with ${company}. We help B2B teams run their outbound so their people can focus on customers.\n\nWould a short call next week be useful?${sig}` },
+        { key: 'cold-2', name: 'Cold email 2: a different angle', subject: 'A question for the {{title}}', body: `Hi {{first_name}},\n\n${person} at ${company} asked me to reach out: we take outbound work off your plate, with a team that reports to you.\n\nOpen to a quick comparison?${sig}` },
+        { key: 'followup', name: 'Follow-up', subject: 'Re: {{company}}', body: `Hi {{first_name}},\n\nFollowing up on my note. If it is not a priority right now, a one-line reply helps.${sig}` },
+        { key: 'breakup', name: 'Break-up', subject: 'Closing the loop', body: `Hi {{first_name}},\n\nI will close this for now. Reply any time if the timing changes.${sig}` },
+        { key: 'reply', name: 'Reply: tell me more', subject: 'Re: how it works', body: `Hi {{first_name}},\n\nThanks for asking. [CLIENT_NOT_A_REAL_DETAIL] can walk you through it on a short call.${sig}` },
+      ],
+    };
+  }
   const service = line((src.answers.find((a) => /service/i.test(a.label))?.value ?? '').split('\n')[0], 60).replace(/[{}]/g, '') || 'our services';
   const market = line(src.answers.find((a) => /market/i.test(a.label))?.value ?? '', 60).replace(/[{}]/g, '');
   const where = market ? ` in ${market}` : '';
@@ -172,10 +194,55 @@ function stubReply(src: TemplateSource): unknown {
 
 export const NO_AI_MESSAGE = 'AI drafting is not configured on this server (no Claude or Gemini key). Write the starter templates in the client’s workspace instead (Outreach › Email › Templates).';
 
-export async function draftTemplates(src: TemplateSource): Promise<{ ok: true; drafts: TemplateDraft[]; mode: 'live' | 'stub' } | { ok: false; error: string; off?: boolean }> {
+/** The source as the AI may read it: every client detail replaced by its placeholder. */
+export function redactSource(src: TemplateSource, red: Pick<ProjectRedaction, 'redactText' | 'redactKnown'>): TemplateSource {
+  return {
+    clientName: red.redactKnown(src.clientName),
+    answers: src.answers.map((a) => ({ label: red.redactText(a.label), value: red.redactText(a.value) })),
+    scripts: src.scripts.map((x) => ({ name: red.redactText(x.name), text: red.redactText(x.text) })),
+    notes: red.redactText(src.notes),
+  };
+}
+
+/**
+ * The model's reply with the placeholders put back, BEFORE validation. A template whose name, subject or body uses a
+ * placeholder this project does not have is dropped (the owner writes that one by hand), with a note.
+ */
+export function restoreDrafts(raw: unknown, red: Pick<ProjectRedaction, 'restore'>): { value: unknown; notes: string[] } {
+  if (!isObj(raw) || !Array.isArray(raw.templates)) return { value: raw, notes: [] };
+  const unknown = new Set<string>();
+  const dropped: string[] = [];
+  const templates = raw.templates.flatMap((t) => {
+    if (!isObj(t)) return [t];
+    const out: Record<string, unknown> = { ...t };
+    let bad = false;
+    for (const k of ['name', 'subject', 'body']) {
+      if (typeof t[k] !== 'string') continue;
+      const r = red.restore(t[k] as string);
+      r.unknown.forEach((u) => unknown.add(u));
+      // Restored text must hold no placeholder at all (not even a broken one): client-facing content.
+      if (r.unknown.length || hasPlaceholder(r.text)) bad = true;
+      out[k] = r.text;
+    }
+    if (bad) {
+      dropped.push(typeof t.key === 'string' ? (STARTER_LABEL[t.key as StarterKey] ?? t.key) : 'a template');
+      return [];
+    }
+    return [out];
+  });
+  const notes = dropped.length
+    ? [`Left out ${dropped.join(', ')}: the AI used ${[...unknown].slice(0, 5).join(', ') || 'a client placeholder'}, which is not one of this client’s details. Write ${dropped.length === 1 ? 'it' : 'them'} in the workspace instead.`]
+    : [];
+  return { value: { ...raw, templates }, notes };
+}
+
+export async function draftTemplates(src0: TemplateSource, red: Pick<ProjectRedaction, 'redactText' | 'redactKnown' | 'restore'>): Promise<{ ok: true; drafts: TemplateDraft[]; mode: 'live' | 'stub'; notes: string[] } | { ok: false; error: string; off?: boolean }> {
   const mode = aiMode();
   if (mode === 'off') return { ok: false, error: NO_AI_MESSAGE, off: true };
+  // Client details never reach the AI provider: the model (and the test stub) only ever see the redacted source.
+  const src = redactSource(src0, red);
   const user = buildTemplatePrompt(src);
+  capturePlannerPrompt(TEMPLATE_SYSTEM_PROMPT, user, 'provision_last_prompt.txt');
   let lastError = 'no reply';
   for (let attempt = 0; attempt < 2; attempt++) {
     const raw =
@@ -185,8 +252,9 @@ export async function draftTemplates(src: TemplateSource): Promise<{ ok: true; d
           : stubReply(src)
         : await askModel({ system: TEMPLATE_SYSTEM_PROMPT, user, schema: RESPONSE_SCHEMA, maxOutputTokens: 3000, timeoutMs: 90_000, tag: 'cp-provision-templates' });
     if (raw === null) return { ok: false, error: 'The AI did not answer. Try again in a minute, or write the templates in the workspace.' };
-    const v = validateDrafts(raw);
-    if (v.ok) return { ok: true, drafts: v.value, mode };
+    const restored = restoreDrafts(raw, red);
+    const v = validateDrafts(restored.value);
+    if (v.ok) return { ok: true, drafts: v.value, mode, notes: restored.notes };
     lastError = v.error;
     console.warn(`[cp-provision-templates] draft attempt ${attempt + 1} not usable: ${lastError}`);
   }
