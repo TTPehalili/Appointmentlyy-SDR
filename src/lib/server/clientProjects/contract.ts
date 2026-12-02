@@ -6,6 +6,8 @@
  */
 import { getAgreementStore } from '@/lib/server/agreementStore';
 import type { Envelope } from '@/lib/agreements/envelope';
+import { clientNameOf } from '@/lib/server/agreements/core';
+import { sameClient } from '@/lib/server/clientProjects/intake';
 import { getClientProjectStore } from '@/lib/server/clientProjectStore';
 import { blankTask } from '@/lib/server/clientProjects/core';
 import { log, type Ctx } from '@/lib/server/clientProjects/service';
@@ -36,7 +38,9 @@ async function termsFrom(id: string): Promise<{ terms: ContractTerms; env: Envel
   if (!e) return null;
   const own = contractTermsOf(e);
   if (own) return { terms: own, env: e };
-  const src = e.billing?.sourceEnvelopeId ? await s.getEnvelope(e.billing.sourceEnvelopeId) : null;
+  const src0 = e.billing?.sourceEnvelopeId ? await s.getEnvelope(e.billing.sourceEnvelopeId) : null;
+  // Security review KO-L2: a billing statement's source proposal counts only when it is for the same client.
+  const src = src0 && sameClient(clientNameOf(src0), clientNameOf(e)) ? src0 : null;
   const t = src ? contractTermsOf(src) : null;
   return t && src ? { terms: t, env: src } : null;
 }
