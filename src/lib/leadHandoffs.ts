@@ -120,7 +120,7 @@ export function sanitiseHandoffLead(raw: unknown, index: number): ContactRecord 
     assignedRep: '',
     tenantId: '',
     status: text(r.status, 60) || 'New Lead',
-    cadenceDay: count(r.cadenceDay, 365) || 1,
+    cadenceDay: count(r.cadenceDay, 365),
     touchNumber: count(r.touchNumber, 999),
     leadNotes: text(r.leadNotes, 2000, true),
     footprint: sanitiseFootprint(r.footprint),

@@ -144,7 +144,8 @@ export function buildDemoContacts(ws: WorkspaceContent = demoWorkspace()): { con
       location: [c.city, c.country].filter(Boolean).join(', '),
       status,
       dealValue: Math.round((2400 + c.employees * 40) / 100) * 100,
-      cadenceDay: worked ? day : 0,
+      // The demo runs no cadence: no invented "Day N" (`day` above only dates the sample history).
+      cadenceDay: 0,
       touchNumber: worked ? footprint.length : 0,
       leadNotes: worked ? `${c.about} ${status === 'Meeting Booked' ? 'Meeting booked; see Meetings for the plan.' : ''}`.trim() : '',
       footprint,

@@ -80,7 +80,7 @@ export default function JobRadarManager() {
         location: signal.location,
         status: 'New Lead',
         dealValue: signal.country === 'AU' ? 8500 : 9500,
-        cadenceDay: 1,
+        cadenceDay: 0, // not in a cadence yet
         touchNumber: 0,
         leadNotes: `Hiring Signal: Actively recruiting for ${signal.jobTitle}. Stated Budget: ${signal.budgetRange.baseSalary} (${signal.budgetRange.contractType}). Source: ${signal.sourcePlatform}. Why they need us: ${signal.whyTheyNeedUs}`,
         footprint: [

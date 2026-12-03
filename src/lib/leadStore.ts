@@ -1477,7 +1477,8 @@ export function recordCallOutcome(params: {
       assignedRep: rep || 'Unassigned',
       tenantId: params.tenantId || '',
       status: 'New Lead',
-      cadenceDay: lead.cadenceDay || 1,
+      // 0 = not in a cadence. Nothing here enrols a lead, so no default "Day 1".
+      cadenceDay: lead.cadenceDay || 0,
       touchNumber: lead.touchNumber || 0,
       leadNotes: '',
       footprint: [
@@ -1618,7 +1619,8 @@ export function importLeadsIntoContacts(
       folderId: opts.folderId,
       folderName: opts.folderName,
       status: 'New Lead',
-      cadenceDay: lead.cadenceDay || 1,
+      // 0 = not in a cadence. Nothing here enrols a lead, so no default "Day 1".
+      cadenceDay: lead.cadenceDay || 0,
       touchNumber: 0,
       leadNotes: lead.leadNotes || '',
       footprint: [footprint],

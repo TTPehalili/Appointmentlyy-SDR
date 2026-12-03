@@ -1185,7 +1185,7 @@ export default function IcpListBuilderHub() {
         ...(p.committeeRole ? { committeeRole: p.committeeRole } : {}),
         tenantId: activeQuota.tenantCode,
         status: 'New Lead',
-        cadenceDay: 1,
+        cadenceDay: 0, // not in a cadence yet
         touchNumber: 0,
         // Only what the provider returned; empty fields are left out rather than guessed.
         leadNotes: [
