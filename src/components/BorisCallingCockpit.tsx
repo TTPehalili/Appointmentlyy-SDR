@@ -2985,7 +2985,7 @@ export default function BorisCallingCockpit({
                         <h3 className="text-h3 text-fg">
                           CRM call summary
                         </h3>
-                        <Badge tone="success">Auto-sync</Badge>
+                        <Badge tone="neutral">Auto-filled</Badge>
                       </div>
 
                       <div className="flex items-center gap-1">
