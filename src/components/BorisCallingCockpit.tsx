@@ -389,6 +389,8 @@ export default function BorisCallingCockpit({
   const [leadWebsite, setLeadWebsite] = useState<string>(activeLead.website || '');
   const [leadLinkedinUrl, setLeadLinkedinUrl] = useState<string>(activeLead.linkedinUrl || '');
   const [emailSavedToast, setEmailSavedToast] = useState<boolean>(false);
+  // True once the lead fields above show a lead from the queue (false while they hold the empty placeholder).
+  const leadFieldsSyncedRef = useRef<boolean>(Boolean(practiceLead || leadsQueue[currentLeadIndex]));
 
   // Workspace Do Not Contact list (kept on the server; never used by practice calls). The lead on screen is checked
   // with the server (never the whole list); a lead whose phone or email is on it can't be called or emailed from
@@ -653,6 +655,7 @@ export default function BorisCallingCockpit({
         const parsed = JSON.parse(storedLeads);
         if (Array.isArray(parsed) && parsed.length > 0) {
           setLeadsQueue(parsed);
+          leadFieldsSyncedRef.current = true;
           const first = frontLoadQueue(parsed, activePack.queueFirstLeadIds)[0];
           setCustomerName(first.name);
           setPartnerName(first.company);
@@ -718,6 +721,7 @@ export default function BorisCallingCockpit({
   const selectLeadAtIndex = (index: number) => {
     // NaN (modulo of an empty queue) or out of range: nothing to select.
     if (!Number.isInteger(index) || index < 0 || index >= leadsQueue.length || !leadsQueue[index]) return;
+    leadFieldsSyncedRef.current = true;
     setCurrentLeadIndex(index);
     const lead = leadsQueue[index];
     setCustomerName(lead.name);
@@ -763,6 +767,17 @@ export default function BorisCallingCockpit({
       localStorage.setItem('sdr_target_recipient_email', lead.email);
     }
   };
+
+  // The queue can reach the Dialer after it opened: in the demo the seeded sample leads land a moment later (always
+  // after switching person, which wipes and reloads this browser's data). Until now only the queue was updated, so the
+  // lead card and CRM summary kept the empty placeholder ("Lead 1 of 80" with no name, "PROSPECT: -"). Show the
+  // queue's lead the first time one is there; later queue updates keep the lead the rep is on.
+  useEffect(() => {
+    if (practiceMode || leadFieldsSyncedRef.current || leadsQueue.length === 0) return;
+    selectLeadAtIndex(Math.min(currentLeadIndex, leadsQueue.length - 1));
+    // selectLeadAtIndex reads the current render's queue; only the queue's arrival triggers this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leadsQueue, practiceMode]);
 
   // Qualification Checkpoint Handlers
   const handleSetRole = (status: 'confirmed' | 'promoted' | 'changed') => {
@@ -3488,6 +3503,7 @@ export default function BorisCallingCockpit({
           onLeadsImported={(imported) => {
             if (imported.length > 0) {
               setLeadsQueue(imported);
+              leadFieldsSyncedRef.current = true;
               setCurrentLeadIndex(0);
               const first = frontLoadQueue(imported, activePack.queueFirstLeadIds)[0];
               setCustomerName(first.name);
