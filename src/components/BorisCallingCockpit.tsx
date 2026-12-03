@@ -1185,7 +1185,8 @@ export default function BorisCallingCockpit({
     setHandoff(prev => ({
       key: (prev?.key ?? 0) + 1,
       outcome: outcomeName,
-      meetingAt: bookingSlot || '',
+      // The time the rep recorded on this call: the meeting slot picked, else this lead's open callback time.
+      meetingAt: bookingSlot || openCallbackWhen(),
       // Saved lead notes + the unsaved note being typed + the CRM summary (the rep reviews it in the dialog).
       notes: mergeNotes([
         typeof activeContact?.leadNotes === 'string' ? activeContact.leadNotes : '',
