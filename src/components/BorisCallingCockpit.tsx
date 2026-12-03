@@ -56,6 +56,7 @@ import { emitActivityEvent, eventContact, meetingSlotToIso } from '@/lib/activit
 import { getOutcomeCodes } from '@/lib/telephony/settings';
 import MoreOutcomesMenu from '@/components/cockpit/MoreOutcomesMenu';
 import { useSession, isRoleAdmin } from '@/lib/session';
+import { can } from '@/lib/permissions';
 import { isDemoWorkspace } from '@/lib/demoMode';
 import { useDemoWorkspace } from '@/lib/useDemoWorkspace';
 import { AiProspectCall, type Turn as ProspectTurn } from '@/components/cockpit/AiProspectCall';
@@ -286,6 +287,8 @@ export default function BorisCallingCockpit({
   // Who the follow-up email goes out as: decided by the server (GET /api/auth/me), shown in the dialog.
   const followUpSender = useEmailSender();
   const adminClearance = isRoleAdmin(role);
+  // "Edit playbook" links to Admin › Playbooks, which only Manager-level roles and up can open.
+  const canEditPlaybook = can(role, 'admin');
 
   // Tab State for Right Column: 'notes' | 'footprint' | 'callbacks'
   const [activeRightTab, setActiveRightTab] = useState<'notes' | 'footprint' | 'callbacks'>('notes');
@@ -2402,14 +2405,17 @@ export default function BorisCallingCockpit({
                   })}
                 </div>
 
-                <Link
-                  href="/admin/frameworks"
-                  className={buttonClasses('ghost', 'sm')}
-                  title="Upload custom sales playbook to personalize this teleprompter"
-                >
-                  <UploadCloud />
-                  <span>Edit playbook</span>
-                </Link>
+                {/* Admin › Playbooks opens for Manager-level roles and up only; reps would hit "no access". */}
+                {canEditPlaybook && (
+                  <Link
+                    href="/admin/frameworks"
+                    className={buttonClasses('ghost', 'sm')}
+                    title="Upload custom sales playbook to personalize this teleprompter"
+                  >
+                    <UploadCloud />
+                    <span>Edit playbook</span>
+                  </Link>
+                )}
               </div>
 
               {/* Instant 1-Click Rebuttal Trigger Bar (Eye-Level) */}
