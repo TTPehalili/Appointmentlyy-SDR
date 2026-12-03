@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession, hasRank } from '@/lib/server/session';
 import dns from 'node:dns/promises';
 import { demoRouteBlocked } from '@/demo/server/http';
+import { PLATFORM_TENANT_CODE } from '@/lib/roles';
 
 /**
  * Appointmentlyy SDR — Custom Domain Provisioning & Live DNS/SSL Verification API
@@ -45,8 +46,9 @@ export async function POST(req: NextRequest) {
       simulateVerified: simulateRequested = false,
     } = body;
 
-    // The demo "mark as verified" shortcut is for Appointmentlyy staff only.
-    const simulateVerified = session.isPlatformAdmin && Boolean(simulateRequested);
+    // The "mark as verified" test shortcut (no DNS check): Appointmentlyy staff, in the platform's own workspace only.
+    // Never for a client workspace, even when staff open it: a client's domain is only ever active after a real check.
+    const simulateVerified = session.isPlatformAdmin && tenantCode === PLATFORM_TENANT_CODE && Boolean(simulateRequested);
     const cleanDomain = sanitizeDomain(customDomain);
 
     if (!cleanDomain || !cleanDomain.includes('.')) {

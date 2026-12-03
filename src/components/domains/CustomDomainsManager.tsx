@@ -23,6 +23,8 @@ import {
   Phone,
 } from 'lucide-react';
 import { useSession } from '@/lib/session';
+import { DEMO_UI } from '@/lib/demoDeployment';
+import { PLATFORM_TENANT_CODE } from '@/lib/roles';
 import { DEMO_LOGIN, apiJson, refreshServerIdentity } from '@/lib/authClient';
 import {
   TenantCustomDomainConfig,
@@ -64,6 +66,8 @@ export default function CustomDomainsManager() {
   const isSuperAdmin = role === 'Super Admin';
   const canManageDomain =
     role === 'Super Admin' || role === 'Admin' || role === 'Manager';
+  // "Mark verified" skips the DNS check: platform staff in the platform's own workspace only (never a client's).
+  const canSimulateVerified = isSuperAdmin && !DEMO_UI && (session.tenantCode || '').toUpperCase() === PLATFORM_TENANT_CODE;
 
   const [allConfigs, setAllConfigs] = useState<
     Record<string, TenantCustomDomainConfig>
@@ -688,15 +692,19 @@ export default function CustomDomainsManager() {
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <Button
-                      variant="ghost"
-                      disabled={verifying || !canManageDomain}
-                      onClick={() => handleVerifyDnsAndSsl(true)}
-                      title="Simulate instant DNS verification & SSL certificate activation for demo testing"
-                      icon={<Sparkles />}
-                    >
-                      Demo activate
-                    </Button>
+                    {/* Staff-only test shortcut, in the platform's own workspace only: it marks the domain verified
+                        without a DNS check. Client workspaces never see it (the server refuses it there too). */}
+                    {canSimulateVerified && (
+                      <Button
+                        variant="ghost"
+                        disabled={verifying}
+                        onClick={() => handleVerifyDnsAndSsl(true)}
+                        title="Staff test only: mark this domain verified without a DNS check"
+                        icon={<Sparkles />}
+                      >
+                        Mark verified (staff test)
+                      </Button>
+                    )}
 
                     <Button
                       variant="primary"
@@ -797,8 +805,7 @@ export default function CustomDomainsManager() {
                 Connected domains
               </h2>
               <p className="text-small text-fg-secondary mt-0.5">
-                All customer subdomains route through{' '}
-                <span className="font-mono">src/proxy.ts</span> to{' '}
+                All customer subdomains route to{' '}
                 <span className="font-mono">
                   https://{PRIMARY_PLATFORM_HOST}
                 </span>
