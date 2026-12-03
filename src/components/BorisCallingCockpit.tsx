@@ -2522,13 +2522,6 @@ export default function BorisCallingCockpit({
                         {copiedKey === 'reb_copy' ? <Check className="size-4 text-success-500" /> : <Copy className="size-4" />}
                         <span>Copy</span>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedRebuttalId(null)}
-                        className="focus-ring inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md bg-ink-50 px-3 text-small font-medium text-ink-900 transition-colors duration-150 hover:bg-ink-200"
-                      >
-                        <span>Resume script</span>
-                      </button>
                     </div>
                   </div>
 
