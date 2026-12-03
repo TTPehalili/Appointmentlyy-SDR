@@ -314,7 +314,10 @@ export default function BorisCallingCockpit({
   // drafts are kept per lead (in memory only, never saved until the rep clicks Save note), so text typed for one
   // lead never shows on, or gets saved onto, the next lead. See leadNoteKey below.
   const [leadNoteDrafts, setLeadNoteDrafts] = useState<Record<string, string>>({});
-  const [leadNoteSavedToast, setLeadNoteSavedToast] = useState<boolean>(false);
+  // The lead whose note was just saved (its "Saved" tick shows on that lead only, for a few seconds).
+  const [leadNoteSavedKey, setLeadNoteSavedKey] = useState<string | null>(null);
+  // A note that could not be saved: the message shows on that lead's note box until the next try.
+  const [leadNoteError, setLeadNoteError] = useState<{ key: string; text: string } | null>(null);
 
   // Real calls through the rep's VICIdial agent session when it's set up (Admin › Phone system +
   // Settings); otherwise the original tel: link. Call state then comes from VICIdial, not a local timer.
@@ -371,7 +374,7 @@ export default function BorisCallingCockpit({
     if (practiceLead) return activeLead;
     const contacts = getStoredContacts();
     return contacts.find(c => c.id === activeLead.id || c.email?.toLowerCase() === (activeLead.email || '').toLowerCase()) || (activeLead as any);
-  }, [activeLead, leadsQueue, leadNoteSavedToast, practiceLead]);
+  }, [activeLead, leadsQueue, leadNoteSavedKey, practiceLead]);
 
   // Lead Fields
   const [customerName, setCustomerName] = useState<string>(activeLead.name);
@@ -1104,15 +1107,19 @@ export default function BorisCallingCockpit({
     }
     const targetId = activeLead.id || directEmail;
     const updated = addContactNote(targetId, leadNoteInput.trim(), repName);
-    setLeadNoteInput('');
-    setLeadNoteSavedToast(true);
-    setTimeout(() => setLeadNoteSavedToast(false), 3000);
-
-    if (updated) {
-      setLeadsQueue(prev => prev.map(l => l.id === updated.id ? { ...l, ...updated } : l));
-      setActivityToast('✓ Direct lead note saved & appended to historical footprint');
-      setTimeout(() => setActivityToast(null), 3000);
+    if (!updated) {
+      // Nothing was saved (the lead isn't in this workspace's contacts): keep the text and say so.
+      setLeadNoteError({ key: leadNoteKey, text: 'Not saved: this lead isn’t in your contacts yet. Your note is still in the box.' });
+      return;
     }
+    setLeadNoteError(null);
+    const savedKey = leadNoteKey;
+    setLeadNoteInput('');
+    setLeadNoteSavedKey(savedKey);
+    setTimeout(() => setLeadNoteSavedKey(k => (k === savedKey ? null : k)), 3000);
+    setLeadsQueue(prev => prev.map(l => l.id === updated.id ? { ...l, ...updated } : l));
+    setActivityToast(`Note saved to ${updated.name || 'this lead'}.`);
+    setTimeout(() => setActivityToast(null), 3000);
   };
 
   // Call outcomes configured in Admin › Call outcomes (active ones go under "More outcomes"),
@@ -2946,7 +2953,7 @@ export default function BorisCallingCockpit({
                       <h3 className="text-h3 text-fg">
                         Lead notes
                       </h3>
-                      {leadNoteSavedToast && (
+                      {leadNoteSavedKey === leadNoteKey && (
                         <span className="flex items-center gap-1 text-small text-success-fg animate-in fade-in">
                           <Check className="size-3.5" /> Saved
                         </span>
@@ -2961,6 +2968,9 @@ export default function BorisCallingCockpit({
                         placeholder="Add quick note on this lead..."
                         className="focus-ring w-full rounded-sm border border-line-strong bg-surface p-2.5 font-sans text-body text-fg placeholder:text-fg-disabled"
                       />
+                      {leadNoteError?.key === leadNoteKey && (
+                        <p role="alert" className="text-small text-danger-fg">{leadNoteError.text}</p>
+                      )}
                       <div className="flex items-center justify-between">
                         <span className="text-small text-fg-tertiary">
                           Rep: <span className="text-fg-secondary">{repName}</span>
