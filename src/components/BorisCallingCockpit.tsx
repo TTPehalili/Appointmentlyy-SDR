@@ -118,6 +118,7 @@ import {
   useCallbackTasks
 } from '@/components/cockpit/CallbackTasks';
 import { companySize } from '@/lib/companySize';
+import { fillScriptTokens } from '@/lib/scriptTokens';
 import { normalizeLinkedinProfileUrl } from '@/lib/leadData/linkedin';
 import {
   SUPPRESSION_REASON_LABEL,
@@ -994,25 +995,23 @@ export default function BorisCallingCockpit({
     }
   };
 
-  // Interpolate dynamic tags into scripts and rebuttals
-  const interpolate = (text: string): string => {
-    if (!text) return '';
-    const firstName = customerName.split(' ')[0] || 'there';
-    // {{calling_as}}: who the rep calls for in a demo script pack (only the demo Dialer fills it).
-    const withCallingAs = showScriptPicker
-      ? text.replace(/\{\{calling_as\}\}/gi, callingAsValue.trim() || sessionTenant || 'our team')
-      : text;
-    return withCallingAs
-      .replace(/\{\{first_name\}\}/gi, firstName)
-      .replace(/\{\{full_name\}\}/gi, customerName || 'there')
-      .replace(/\{\{rep_name\}\}/gi, repName)
-      .replace(/\{\{my_company\}\}/gi, sessionTenant || 'our team')
-      .replace(/\{\{company\}\}/gi, partnerName || 'your team')
-      .replace(/\{\{title\}\}/gi, title || 'Executive')
-      .replace(/\{\{phone\}\}/gi, phone || '')
-      .replace(/\{\{email\}\}/gi, directEmail || '')
-      .replace(/\{\{headcount\}\}/gi, companySize(headcount)?.exact || '50+ seats');
-  };
+  // Fill merge tokens in scripts and rebuttals. A token without a value (or one the Dialer doesn't know, e.g. from a
+  // saved playbook) never shows raw: fillScriptTokens drops the phrase that introduces it. No made-up values.
+  const interpolate = (text: string): string =>
+    fillScriptTokens(text, {
+      first_name: customerName.split(' ')[0] || 'there',
+      full_name: customerName || 'there',
+      rep_name: repName,
+      // Who the rep calls for: the demo Dialer's "Calling as" box, else the workspace name.
+      calling_as: (showScriptPicker ? callingAsValue.trim() : '') || sessionTenant || '',
+      my_company: sessionTenant || '',
+      company: partnerName || 'your team',
+      title,
+      department: typeof activeLead.department === 'string' ? activeLead.department : '',
+      phone,
+      email: directEmail,
+      headcount: companySize(headcount)?.exact || '',
+    });
 
   // Selected Rebuttal Object
   const activeRebuttal = useMemo(() => {
@@ -2481,7 +2480,7 @@ export default function BorisCallingCockpit({
                         Rebuttal: {activeRebuttal.category}
                       </span>
                       <span className="text-small text-ink-400">
-                        &ldquo;{activeRebuttal.trigger}&rdquo;
+                        &ldquo;{interpolate(activeRebuttal.trigger)}&rdquo;
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
