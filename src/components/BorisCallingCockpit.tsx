@@ -120,6 +120,7 @@ import {
 } from '@/components/cockpit/CallbackTasks';
 import { companySize } from '@/lib/companySize';
 import { fillScriptTokens } from '@/lib/scriptTokens';
+import { emailTouchTitle } from '@/lib/emailTouch';
 import { normalizeLinkedinProfileUrl } from '@/lib/leadData/linkedin';
 import {
   SUPPRESSION_REASON_LABEL,
@@ -1579,19 +1580,21 @@ export default function BorisCallingCockpit({
       });
       const data = await res.json();
       if (res.ok && (data.success === true || data.status === 'success')) {
-        setQuickEmailSuccess(data.notSent ? 'Demo: not sent (nothing leaves the demo).' : 'Follow-up sent.');
+        const notSent = data.notSent === true;
+        setQuickEmailSuccess(notSent ? 'Demo: not sent (nothing leaves the demo).' : 'Follow-up sent.');
 
+        // History says "sent" only after a real send; the demo logs a draft that was not sent.
         const targetId = activeLead.id || directEmail;
         const updated = recordContactTouch(targetId, {
           type: 'email',
-          title: `Email Dispatched: ${quickEmailSubject}`,
+          title: emailTouchTitle(quickEmailSubject, notSent),
           summary: quickEmailBody,
           repName
         });
         if (updated) {
           setLeadsQueue(prev => prev.map(l => l.id === updated.id ? { ...l, ...updated } : l));
         }
-        if (!practiceMode) {
+        if (!practiceMode && !notSent) {
           emitActivityEvent({ type: 'email.sent', contact: integrationContact(updated?.id), email: { subject: quickEmailSubject, to: directEmail } });
         }
 

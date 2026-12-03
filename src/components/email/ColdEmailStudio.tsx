@@ -340,7 +340,12 @@ export default function ColdEmailStudio() {
           saveEmailToStore(data.email);
         }
         setSendButtonState('sent');
-        setDirectSendStatus(`Dispatched from ${data.email?.from || senderFrom} to ${prospectEmail.trim()}`);
+        // The demo's send succeeds without sending anything: say so instead of "sent".
+        setDirectSendStatus(
+          data.notSent
+            ? 'Demo: not sent. Nothing leaves the demo.'
+            : `Sent from ${data.email?.from || senderFrom} to ${prospectEmail.trim()}`
+        );
       } else {
         const errData = await res.json().catch(() => ({}));
         const errMsg = errData.error || `Send failed (${res.status} ${res.statusText})`;

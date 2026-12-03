@@ -12,6 +12,7 @@ import { useSession } from '@/lib/session';
 import type { MeetingPlan } from '@/lib/meetingPlan';
 import { onePagerFileName } from '@/lib/onePagerRender';
 import { formatMeetingAt, meetingPlansApi } from './meetingPlanClient';
+import { emailTouchTitle } from '@/lib/emailTouch';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -121,7 +122,7 @@ export default function SendOnePagerDialog({
           meetingPlanId: plan.id,
         }),
       });
-      const data = (await res.json().catch(() => ({}))) as { success?: boolean; status?: string; code?: string; error?: string; message?: string };
+      const data = (await res.json().catch(() => ({}))) as { success?: boolean; status?: string; code?: string; error?: string; message?: string; notSent?: boolean };
       if (res.status === 409 && data.code === 'EMAIL_NOT_CONNECTED') {
         setNotConnected(data.message || data.error || 'Sending is paused for this workspace until your email is connected.');
         return;
@@ -140,7 +141,7 @@ export default function SendOnePagerDialog({
       // Footprint on the contact (browser store), like the Dialer's follow-up.
       try {
         const target = plan.lead.contactId || plan.lead.email;
-        if (target) recordContactTouch(target, { type: 'email', title: `Email Dispatched: ${subject.trim()}`, summary: `${body}\n\n[Attached: ${fileName}]`, repName });
+        if (target) recordContactTouch(target, { type: 'email', title: emailTouchTitle(subject, data.notSent === true), summary: `${body}\n\n[Attached: ${fileName}]`, repName });
       } catch {
         /* the send already succeeded */
       }
