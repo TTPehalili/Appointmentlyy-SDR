@@ -304,8 +304,10 @@ export default function BorisCallingCockpit({
     t => t.status === 'open' && t.assignedTo.toLowerCase() === repName.toLowerCase()
   ).length;
 
-  // Direct Lead Notes State (For non-CRM paying clients)
-  const [leadNoteInput, setLeadNoteInput] = useState<string>('');
+  // Direct Lead Notes State (For non-CRM paying clients). The unsaved note being typed belongs to ONE lead:
+  // drafts are kept per lead (in memory only, never saved until the rep clicks Save note), so text typed for one
+  // lead never shows on, or gets saved onto, the next lead. See leadNoteKey below.
+  const [leadNoteDrafts, setLeadNoteDrafts] = useState<Record<string, string>>({});
   const [leadNoteSavedToast, setLeadNoteSavedToast] = useState<boolean>(false);
 
   // Real calls through the rep's VICIdial agent session when it's set up (Admin › Phone system +
@@ -350,6 +352,10 @@ export default function BorisCallingCockpit({
   // Active Lead Object
   const activeLead = practiceLead ?? (leadsQueue[currentLeadIndex] || (isDemo && !DEMO_UI ? DEMO_CADENCE_LEADS[0] : EMPTY_LEAD));
   const hasNoLeads = !practiceMode && !isDemo && leadsQueue.length === 0;
+  // The lead the note box belongs to (the lead record's own id or email; practice calls have their own box).
+  const leadNoteKey = practiceMode ? 'practice' : `lead:${activeLead.id || (activeLead.email || '').toLowerCase()}`;
+  const leadNoteInput = leadNoteDrafts[leadNoteKey] ?? '';
+  const setLeadNoteInput = (value: string) => setLeadNoteDrafts(prev => ({ ...prev, [leadNoteKey]: value }));
   // Empty queue (a new workspace, or before stored leads load): no next lead to point at.
   const nextLeadCandidate: { name?: string } | null =
     leadsQueue.length > 0 ? leadsQueue[(currentLeadIndex + 1) % leadsQueue.length] ?? null : null;
