@@ -531,7 +531,6 @@ export async function runMembers(p: Project, owner: Actor, ctx: Ctx, body: Recor
   const pickList = Array.isArray(body.emails) ? new Set(body.emails.filter((x): x is string => typeof x === 'string').map((x) => x.trim().toLowerCase())) : null;
   const chosen = rows.filter((r) => !pickList || pickList.has(r.email));
   if (!chosen.length) throw new CpError(400, 'Pick at least one person to create.');
-  const toCreate = chosen.filter((r) => r.state === 'new');
   const out: RowResult[] = [];
   let created = 0;
   let existing = 0;

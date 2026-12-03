@@ -23,7 +23,7 @@ export async function GET(req: NextRequest, c: Ctx) {
  *   { action: 'workspace', name, code, plan, seats, adminEmail, adminName }   create + first Admin (no email) + link
  *   { action: 'branding', brandColor?, displayName?, logoInitials?, supportEmail? }
  *   { action: 'logo' }                                                         the accepted intake logo into the workspace
- *   { action: 'members', emails? }                                             create members (seat check first, no email)
+ *   { action: 'members', emails? }                                             create members (no seat cap; skips staff, removed, invalid, duplicate rows; no email)
  *   { action: 'invites' }                                                      SEND the invite emails (separate click)
  *   { action: 'templates_draft' }                                              AI drafts (nothing seeded)
  *   { action: 'templates_check', templates }                                   rule check of the edited drafts (nothing stored)
