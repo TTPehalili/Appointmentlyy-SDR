@@ -17,13 +17,27 @@ export interface Fill {
 
 const firstOf = (name?: string) => (name || '').trim().split(/\s+/)[0] || '';
 
+/**
+ * Who the pre-written content (src/demo/content) is written as: the sample workspace's head of growth. A draft always
+ * comes from the signed-in person and their workspace (the email's From line), never from her.
+ */
+export const CONTENT_SAMPLE_SENDER = 'Andrea';
+export const CONTENT_SAMPLE_COMPANY = 'Northwind BPO';
+const SAMPLE_SENDER_RE = new RegExp(`\\b${CONTENT_SAMPLE_SENDER}\\b`, 'g');
+// A sign-off name ("Cheers,\nMia"), with or without a company line after it.
+const SIGN_OFF_RE = /(\n(?:Best|Thanks|Thanks again|Cheers|Regards|Kind regards|All the best),\n)[A-Z][a-zA-Z'-]+(?=(?:\n[^\n]*)?\s*$)/;
+
 export function fillAll(text: string, f: Fill): string {
   const sender = firstOf(f.senderName);
-  let out = fillPlaceholders(text, { firstName: f.firstName, company: f.company, industry: f.industry, senderName: sender, senderCompany: f.senderCompany });
+  const senderCompany = (f.senderCompany || '').trim();
+  let out = fillPlaceholders(text, { firstName: f.firstName, company: f.company, industry: f.industry, senderName: sender, senderCompany });
   // Pre-written greetings carry a sample name ("Hi Mia,"): greet the actual prospect instead.
   if (f.firstName) out = out.replace(/^(Hi|Hello|Hey|Dear) [A-Z][a-zA-Z'-]+,/, `$1 ${f.firstName},`);
-  // ...and sign off as the signed-in person.
-  if (sender) out = out.replace(/(\n(?:Best|Thanks|Cheers|Regards|Kind regards),\n)[A-Z][a-zA-Z'-]+\s*$/, `$1${sender}`);
+  // ...and come from the signed-in person: the sample sender in the body ("I'm Andrea from ...") and the signature
+  // ("Andrea\nNorthwind BPO", "Cheers,\nAndrea").
+  if (sender) out = out.replace(SAMPLE_SENDER_RE, sender).replace(SIGN_OFF_RE, `$1${sender}`);
+  // The sample company is the sender's own workspace.
+  if (senderCompany && senderCompany !== CONTENT_SAMPLE_COMPANY) out = out.split(CONTENT_SAMPLE_COMPANY).join(senderCompany);
   return out;
 }
 

@@ -33,7 +33,7 @@ import {
 import { parseTemplateKind, templateDraftStage, templatePlanStage, templateQuestionsStage } from '@/lib/server/templateAssistant';
 import { isDemoMode, liveKey } from '@/lib/demoDeployment';
 import { demoChokepoint } from '@/lib/server/demoGuard';
-import { industryIn, pickColdEmail, pickColdEmailSequence, pickLinkedIn, splitPost, toneIn, words } from '@/demo/server/writers';
+import { CONTENT_SAMPLE_COMPANY, CONTENT_SAMPLE_SENDER, industryIn, pickColdEmail, pickColdEmailSequence, pickLinkedIn, splitPost, toneIn, words } from '@/demo/server/writers';
 
 /**
  * Cold email writing assistant. Plans before it writes:
@@ -756,12 +756,18 @@ Return JSON only:
 // Demo deployment: the same stages, answered from pre-written content
 // ---------------------------------------------------------------------------
 
-/** Template library copy keeps merge fields; the content's {{firstName}} becomes the library's {{first_name}}. */
+/**
+ * Template library copy keeps merge fields; the content's {{firstName}} becomes the library's {{first_name}}, and its
+ * sample sender and company ("Andrea", "Northwind BPO") become {{sender_name}} / {{sender_company}}.
+ */
 const toMergeFields = (t: string) =>
   t
     .replace(/\{\{\s*firstName\s*\}\}/g, '{{first_name}}')
     .replace(/^(Hi|Hello|Hey) [A-Z][a-zA-Z'-]+,/, '$1 {{first_name}},')
-    .replace(/(\n(?:Best|Thanks|Cheers|Regards),\n)[A-Z][a-zA-Z'-]+\s*$/, '$1{{sender_name}}');
+    .replace(new RegExp(`\\b${CONTENT_SAMPLE_SENDER}\\b`, 'g'), '{{sender_name}}')
+    .split(CONTENT_SAMPLE_COMPANY)
+    .join('{{sender_company}}')
+    .replace(/(\n(?:Best|Thanks|Thanks again|Cheers|Regards|Kind regards|All the best),\n)[A-Z][a-zA-Z'-]+\s*$/, '$1{{sender_name}}');
 
 async function demoAssistant(r: AssistantRequest): Promise<AssistantResponse> {
   const free = [r.idea, r.message, r.campaign?.angle, r.campaign?.pain, r.campaign?.offer, r.recipient?.company, ...(r.answers || []).map((a) => a.answer)].filter(Boolean).join(' ');
