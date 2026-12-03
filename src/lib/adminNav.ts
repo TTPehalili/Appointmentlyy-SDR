@@ -30,7 +30,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   {
     label: 'Workspace',
     items: [
-      { id: 'members', label: 'Members & seats', href: '/admin/members', permission: 'adminOrg', controlSection: 'people', keywords: 'people seats users invite' },
+      { id: 'members', label: 'Members', href: '/admin/members', permission: 'adminOrg', controlSection: 'people', keywords: 'people seats users invite' },
       { id: 'rep-roster', label: 'Rep roster', href: '/admin/rep-roster', permission: 'admin', controlSection: 'reps', keywords: 'sales reps floor performance' },
       { id: 'certification', label: 'Certification', href: '/admin/reps', permission: 'admin', keywords: 'reps certification trials certificate' },
       { id: 'roles', label: 'Roles & permissions', href: '/admin/roles', permission: 'adminOrg', controlSection: 'access', keywords: 'module access permission matrix' },

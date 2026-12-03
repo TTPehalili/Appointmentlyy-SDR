@@ -13,7 +13,6 @@ import {
   IconButton,
   InlineError,
   Input,
-  Meter,
   PageHeader,
   SearchInput,
   Select,
@@ -61,7 +60,7 @@ const TR = 'border-t border-line transition-colors duration-150 hover:bg-subtle'
 const when = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—';
 
-/** Admin › Members & seats: the current workspace's people, invites, roles and seat usage. */
+/** Admin › Members: the current workspace's people, invites and roles (unlimited users: no seat cap). */
 export function MembersManager() {
   const toast = useToast();
   const [data, setData] = React.useState<MembersReply | null>(null);
@@ -138,37 +137,20 @@ export function MembersManager() {
   // Photos: admins change anyone at or below their rank (platform staff may have no member row here).
   const myRole = data?.members.find((m) => m.email === data.me)?.role;
   const photoRank = myRole ? ROLE_RANK[myRole] : data?.canManage ? ROLE_RANK['Super Admin'] : 0;
-  const seatLimit = data?.tenant.seatLimit ?? 0;
-  const seatsFull = seatLimit > 0 && (data?.seatsUsed ?? 0) >= seatLimit;
   const canInvite = Boolean(data && data.grantable.length > 0);
 
   return (
     <div>
       <PageHeader
-        title="Members & seats"
+        title="Members"
         count={data?.members.length}
         description={data ? `People in ${data.tenant.name}. Invite your team and set what each person can do.` : 'People in this workspace.'}
-        meta={
-          data && seatLimit > 0 ? (
-            <div className="w-44">
-              <div className="mb-1 flex justify-between text-small">
-                <span className="text-fg-secondary">Seats</span>
-                <span className="tabular-nums text-fg">
-                  {data.seatsUsed} / {seatLimit}
-                </span>
-              </div>
-              <Meter value={Math.min(1, data.seatsUsed / seatLimit)} label="Seats used" />
-            </div>
-          ) : undefined
-        }
         primaryAction={
           canInvite ? (
             <Button
               variant="brand"
               icon={<Plus className="h-4 w-4" />}
               onClick={() => setInviteOpen(true)}
-              disabled={seatsFull}
-              title={seatsFull ? 'All seats are used. Remove someone or ask Appointmentlyy for more seats.' : undefined}
             >
               Invite people
             </Button>
@@ -178,12 +160,6 @@ export function MembersManager() {
 
       {error && <InlineError message={error} onRetry={load} />}
       {!data && !error && <Skeleton className="h-64 w-full" />}
-
-      {data && seatsFull && canInvite && (
-        <div role="note" className="mb-4 rounded-md border border-warning-400/40 bg-warning-bg px-3 py-2 text-small text-warning-fg">
-          All {seatLimit} seats are used. Remove someone or contact Appointmentlyy to add seats.
-        </div>
-      )}
 
       {data && data.members.length === 0 && (
         <Card>
@@ -346,8 +322,8 @@ export function MembersManager() {
         title={removing?.status === 'invited' ? `Withdraw the invite to ${removing?.email}?` : `Remove ${removing?.name || removing?.email}?`}
         description={
           removing?.status === 'invited'
-            ? 'Their invite link stops working and the seat is freed.'
-            : 'They are signed out right away and lose access to this workspace. The seat is freed. Their past calls and notes stay.'
+            ? 'Their invite link stops working.'
+            : 'They are signed out right away and lose access to this workspace. Their past calls and notes stay.'
         }
         confirmLabel={removing?.status === 'invited' ? 'Withdraw invite' : 'Remove person'}
         icon={<Trash2 className="h-4 w-4" />}

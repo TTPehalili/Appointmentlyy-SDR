@@ -3,7 +3,7 @@
  * the owner's own Accept (or "Apply again") click, only into THIS project's chosen client workspace, and reuses the
  * platform's own functions and rules:
  *   branding  -> tenancy.cleanBranding + tenantStore.updateTenant (the same path as Platform Console > Workspaces)
- *   invites   -> tenancy.inviteMember (role rules, seat limit, staff-address refusal, re-invites), owner-approved rows only
+ *   invites   -> tenancy.inviteMember (role rules, staff-address refusal, re-invites; no seat cap), owner-approved rows only
  *   testers   -> the project's client-side people (the same rules as adding a person by hand)
  *   company   -> stored on the project (data only: Agreements has no per-client defaults to write to)
  * Nothing here sends email: invites are created in the workspace, and the owner sends them from the workspace.

@@ -679,7 +679,7 @@ export default function AdminControlCentre({ section }: { section: AdminControlS
           {activeTab === 'people' && DEMO_LOGIN && (
             <div>
               <PageHeader
-                title="Members & seats"
+                title="Members"
                 count={users.length}
                 description="Invite people, set their role and choose which workspaces they can use."
                 primaryAction={

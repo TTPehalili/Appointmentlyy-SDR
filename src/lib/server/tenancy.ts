@@ -1,5 +1,6 @@
 /**
- * Server-only tenant rules: who belongs where, seat limits, who may grant which role.
+ * Server-only tenant rules: who belongs where and who may grant which role. Client workspaces have unlimited users
+ * (owner decision 2026-12-03): there is no seat cap. A tenant's stored seatLimit is informational only, never enforced.
  * Route handlers call these; nothing here trusts tenant or role values sent by the browser.
  */
 import crypto from 'node:crypto';
@@ -279,7 +280,7 @@ export interface InviteResult {
   reinvited: boolean;
 }
 
-/** Create (or refresh) an invite. Enforces role-granting rules and the seat limit. */
+/** Create (or refresh) an invite. Enforces role-granting rules (no seat cap: clients have unlimited users). */
 export async function inviteMember(
   actor: Actor,
   tenantCode: string,
@@ -322,11 +323,6 @@ export async function inviteMember(
   if (existing && existing.role === 'Admin' && input.role !== 'Admin' && existing.status !== 'removed') {
     await assertNotLastAdmin(existing);
   }
-  const willTakeSeat = !existing || existing.status === 'removed';
-  if (tenant.seatLimit > 0 && willTakeSeat && seatsUsed(members) >= tenant.seatLimit) {
-    throw new TenancyError(`All ${tenant.seatLimit} seats in ${tenant.name} are used. Add seats or remove someone first.`, 409);
-  }
-
   let member: Member;
   if (existing) {
     // A re-invite can change the role too (not through changeMemberRole): the same rule applies.

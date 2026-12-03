@@ -9,7 +9,7 @@ import { inviteDelivery, sendInvite } from '@/lib/server/authLinks';
 /**
  * POST /api/auth/invite  { email, name?, role, tenantCode? }
  * Invites someone into the signed-in user's workspace (Supervisor+). Only platform staff may pass
- * a different tenantCode. Seat limits and role-granting rules are enforced in lib/server/tenancy.
+ * a different tenantCode. Role-granting rules are enforced in lib/server/tenancy (no seat cap: unlimited users).
  */
 export async function POST(req: NextRequest) {
   try {

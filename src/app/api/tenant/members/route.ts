@@ -40,7 +40,8 @@ export async function GET(req: NextRequest) {
     {
       success: true,
       ...(ownerView ? { emailDelegation: { ownerName: serverSender(session).name } } : {}),
-      tenant: { code: tenant.code, name: tenant.name, seatLimit: tenant.code === PLATFORM_TENANT_CODE ? 0 : tenant.seatLimit },
+      // No seat cap: every workspace has unlimited users (0 = no limit, kept in the shape for older screens).
+      tenant: { code: tenant.code, name: tenant.name, seatLimit: 0 },
       seatsUsed: seatsUsed(members),
       canManage: hasRank(session, 'Admin'),
       grantable: (GRANTABLE[session.role] ?? []).filter((r) => tenant.code === PLATFORM_TENANT_CODE || r !== 'Super Admin'),

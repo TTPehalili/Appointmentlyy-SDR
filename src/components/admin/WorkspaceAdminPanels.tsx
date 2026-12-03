@@ -89,7 +89,7 @@ export function WorkspaceRepRoster() {
           <EmptyState
             icon={<Users />}
             title="No reps yet"
-            description="Invite your team in Members & seats. They appear here once they've joined."
+            description="Invite your team in Members. They appear here once they've joined."
           />
         </div>
       ) : (

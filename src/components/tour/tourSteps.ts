@@ -112,7 +112,7 @@ export function buildTourSteps({
       nav: 'admin',
       title: 'Admin',
       body: isOrgAdmin
-        ? 'Set up your workspace. Start by inviting your team in Admin › Members & seats, then set your brand colour in Admin › Branding & domains.'
+        ? 'Set up your workspace. Start by inviting your team in Admin › Members, then set your brand colour in Admin › Branding & domains.'
         : 'Set up your team: rep roster, playbooks, call outcomes, training and lead credits.',
       why: isOrgAdmin
         ? 'Once your team is in, everyone works from the same leads, scripts and playbooks.'

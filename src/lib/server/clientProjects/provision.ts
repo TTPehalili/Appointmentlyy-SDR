@@ -6,7 +6,7 @@
  *   1 workspace  createTenant + the first Admin via inviteMember (no email) + the project link (setWorkspace)
  *   2 branding   cleanBranding + updateTenant (brand colour, display name, initials, support email if the owner sets it)
  *   3 logo       the accepted intake logo into the workspace logo store (tenantLogos: same byte and sanitiser rules)
- *   4 members    the accepted user list via inviteMember, with the seat check up front (no email)
+ *   4 members    the accepted user list via inviteMember (no email; no seat cap: clients have unlimited users)
  *     invites    a SEPARATE click: sendInvite per pending member, spaced out, per-row results; never twice per person
  *   5 templates  AI drafts (provisionAi) -> the owner edits / deselects -> Seed (emailTemplateStore.seed, stable ids)
  *   6 record     project.settings.provision (status, time, actor per step) + 'provision' events (counts only)
@@ -348,7 +348,7 @@ export async function provisionView(p0: Project): Promise<ProvisionView> {
       source: ver(a.brand, 'Brand form'),
     },
     logo: { file: logoRef ? { id: logoRef.id, name: logoRef.name, mime: logoRef.mime, size: logoRef.size } : null, source: ver(a.brand, 'Brand form') },
-    users: { rows, source: ver(a.users, 'User list'), seats: tenant ? { limit: tenant.seatLimit, used: seatsUsed(members), free: tenant.seatLimit > 0 ? Math.max(0, tenant.seatLimit - seatsUsed(members)) : null } : null },
+    users: { rows, source: ver(a.users, 'User list'), seats: tenant ? { limit: 0, used: seatsUsed(members), free: null } : null },
     templates: {
       hasSource: Boolean(a.questionnaire || a.scripts),
       drafts: (record.templates?.drafts ?? []).map((d) => ({ ...d, issues: templateIssues(d, sourceNumbers), seeded: seededKeys.has(d.key) })),
@@ -532,12 +532,6 @@ export async function runMembers(p: Project, owner: Actor, ctx: Ctx, body: Recor
   const chosen = rows.filter((r) => !pickList || pickList.has(r.email));
   if (!chosen.length) throw new CpError(400, 'Pick at least one person to create.');
   const toCreate = chosen.filter((r) => r.state === 'new');
-  // The seat check comes FIRST: nothing is created when the list does not fit.
-  const used = seatsUsed(members);
-  if (tenant.seatLimit > 0 && used + toCreate.length > tenant.seatLimit) {
-    const free = Math.max(0, tenant.seatLimit - used);
-    throw new CpError(409, `This list needs ${toCreate.length} new seat${toCreate.length === 1 ? '' : 's'}, but ${tenant.name} has ${free} free of ${tenant.seatLimit}. Raise the seat limit in Platform Console › Workspaces, or deselect people. Nobody was created.`, { code: 'seats', needed: toCreate.length, free, limit: tenant.seatLimit });
-  }
   const out: RowResult[] = [];
   let created = 0;
   let existing = 0;
