@@ -14,6 +14,7 @@ import {
 } from '@/lib/practice';
 import type { Turn } from '@/components/cockpit/AiProspectCall';
 import { ElevenLabsAttribution } from '@/components/voice/ElevenLabsAttribution';
+import { CERT_PASS_MARK } from '@/lib/certificates';
 
 /**
  * Practice mode pieces for the Dialer: the banner that marks the screen as training, and the
@@ -272,7 +273,7 @@ export function PracticeSummaryDialog({
                 <div className="flex items-baseline gap-2">
                   <span className="text-kpi tabular-nums text-fg">{score.evaluation.overallScore}</span>
                   <span className="text-small text-fg-secondary">/ 100</span>
-                  <Badge tone={score.evaluation.overallScore >= 80 ? 'success' : score.evaluation.overallScore >= 60 ? 'warning' : 'danger'}>
+                  <Badge tone={score.evaluation.overallScore >= CERT_PASS_MARK ? 'success' : score.evaluation.overallScore >= 60 ? 'warning' : 'danger'}>
                     Grade {score.evaluation.overallGrade}
                   </Badge>
                 </div>

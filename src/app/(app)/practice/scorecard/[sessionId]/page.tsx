@@ -14,64 +14,48 @@ import {
 import { Badge, Card, Meter, PageHeader, Tooltip, buttonClasses } from '@/components/ui';
 import { QaEvaluationResult } from '@/lib/qaEvaluator';
 import { findPracticeEvaluation } from '@/lib/practice';
+import { CERT_PASS_MARK } from '@/lib/certificates';
+
+/** A call with no scorecard (the scoring failed, the call was cut short, or the link is old). Never a sample score. */
+function UnscoredCall() {
+  return (
+    <div className="flex h-full min-h-0 flex-1 w-full overflow-hidden bg-app font-sans antialiased text-fg">
+      <main className="flex-1 overflow-y-auto px-4 py-6 md:px-8 space-y-6">
+        <Link
+          href="/practice"
+          className="focus-ring inline-flex items-center gap-1.5 rounded-sm text-small text-fg-secondary hover:text-fg transition-colors duration-150"
+        >
+          <ArrowLeft className="size-4" aria-hidden />
+          <span>Sparring Arena</span>
+        </Link>
+        <Card className="mx-auto max-w-xl p-8 text-center space-y-4" data-testid="scorecard-unscored">
+          <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-warning-bg text-warning-fg">
+            <AlertTriangle className="size-6" aria-hidden />
+          </div>
+          <div className="space-y-1">
+            <h1 className="text-h2 text-fg">We couldn&rsquo;t score this call</h1>
+            <p className="text-body text-fg-secondary">
+              The call ended before it could be scored, or the scoring didn&rsquo;t finish. Nothing was saved for this call. Try again.
+            </p>
+          </div>
+          <Link href="/practice" className={buttonClasses('brand', 'md')}>
+            <RotateCcw aria-hidden />
+            <span>Try again</span>
+          </Link>
+        </Card>
+      </main>
+    </div>
+  );
+}
 
 function ScorecardContent() {
   const params = useParams();
   const sessionId = (params?.sessionId as string) || 'session-fallback';
 
-  const [evaluation, setEvaluation] = useState<QaEvaluationResult>({
-    sessionId,
-    overallScore: 89,
-    overallGrade: 'A',
-    armExecutionScore: 92,
-    scriptAdherenceScore: 86,
-    talkToListenRatio: {
-      repPercent: 46,
-      prospectPercent: 54,
-      isOptimal: true
-    },
-    strengths: [
-      'Executed instantaneous tactical empathy acknowledgment without conversational hesitation',
-      'Reframed the vendor objection as an overflow partner instead of attacking the incumbent',
-      'Closed with a crisp, low-friction 10-minute diagnostic question'
-    ],
-    weaknesses: [
-      'Slight wordiness on the second turn value reframe (exceeded 18 seconds)',
-      'Ensure prospect confirms current SLA cost bottleneck before proposing exact meeting slot'
-    ],
-    coachingActionItems: [
-      'Re-drill the 3-second Rule: Pause after prospect objection to let tension dissipate',
-      'Use the Diagnostic Micro-Commitment on all future cold calls'
-    ],
-    annotatedTranscript: [
-      {
-        role: 'prospect',
-        content: 'We already have an agency partner handling this and we are completely satisfied.',
-        timestamp: '00:03'
-      },
-      {
-        role: 'rep',
-        content: 'I completely understand—you have an established rhythm with them and they know your brand.',
-        timestamp: '00:07',
-        armTag: 'A',
-        coachingFeedback: 'Excellent tactical empathy: disarms prospect defensive wall immediately.'
-      },
-      {
-        role: 'rep',
-        content: 'Most teams we work with kept their incumbent for tier-1 routine tasks while leveraging Boris to fix high-value conversion drop-offs.',
-        timestamp: '00:15',
-        armTag: 'R',
-        coachingFeedback: 'Differentiator reframe: avoids direct competition with incumbent.'
-      },
-      {
-        role: 'rep',
-        content: 'If we could prove an immediate 20% bump in qualified booked meetings on a 5-minute review next Tuesday, would you be totally opposed to taking a look?',
-        timestamp: '00:24',
-        armTag: 'M',
-        coachingFeedback: 'Clean diagnostic micro-commitment close.'
-      }
-    ]
-  });
+  // The scorecard of THIS call only: from this tab (sessionStorage) or the practice history. There is no sample or
+  // fallback score: a call that wasn't scored (failed, aborted, or too short) shows the "couldn't score" state.
+  // undefined = still reading storage; null = nothing to show.
+  const [evaluation, setEvaluation] = useState<QaEvaluationResult | null | undefined>(undefined);
 
   useEffect(() => {
     // Practice calls from the Dialer also keep their scorecard in the practice history (other tabs, later visits).
@@ -79,16 +63,25 @@ function ScorecardContent() {
       const fromHistory = findPracticeEvaluation(sessionId);
       return fromHistory ? JSON.stringify(fromHistory) : null;
     })();
+    let found: QaEvaluationResult | null = null;
     if (saved) {
       try {
-        setEvaluation(JSON.parse(saved));
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed.overallScore === 'number') found = parsed;
       } catch (e) {
         console.error('Failed to parse saved evaluation', e);
       }
     }
+    setEvaluation(found);
   }, [sessionId]);
 
-  const passed = evaluation.overallScore >= 80;
+  if (evaluation === undefined) {
+    return <div className="p-8 text-center text-small text-fg-secondary">Loading scorecard...</div>;
+  }
+  if (evaluation === null) return <UnscoredCall />;
+
+  // The same pass mark as Certification and Reports.
+  const passed = evaluation.overallScore >= CERT_PASS_MARK;
 
   return (
     <div className="flex h-full min-h-0 flex-1 w-full overflow-hidden bg-app font-sans antialiased text-fg">

@@ -21,6 +21,7 @@ import {
   subscribeToPracticeHistory,
 } from '@/lib/practice';
 import { DEMO_UI } from '@/lib/demoDeployment';
+import { CERT_PASS_MARK } from '@/lib/certificates';
 
 const NO_OBJECTION = 'none';
 
@@ -166,7 +167,7 @@ export default function MockDialerSetup({ tabs }: { tabs?: React.ReactNode }) {
                         <span className="text-fg-tertiary"> · {new Date(h.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
                       </span>
                       {h.score !== null ? (
-                        <Badge tone={h.score >= 80 ? 'success' : h.score >= 60 ? 'warning' : 'danger'}>
+                        <Badge tone={h.score >= CERT_PASS_MARK ? 'success' : h.score >= 60 ? 'warning' : 'danger'}>
                           {h.score} · {h.grade}
                         </Badge>
                       ) : (
