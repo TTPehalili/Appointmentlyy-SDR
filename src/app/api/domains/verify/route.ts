@@ -19,13 +19,18 @@ const BRANDED_CNAME =
   process.env.NEXT_PUBLIC_BRANDED_CNAME_TARGET || 'cname.appointmentlyy.com';
 const VERCEL_CNAME = 'cname.vercel-dns.com';
 
-function sanitizeDomain(input: string): string {
-  return (input || '')
+/** A plain DNS hostname only (labels of a-z, 0-9 and inner hyphens, ending in a letter TLD). */
+const HOSTNAME_RE = /^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+
+/** Strips a pasted scheme, path and port; returns '' unless what is left is a plain hostname (no ? # spaces etc.). */
+function sanitizeDomain(input: unknown): string {
+  const host = String(input || '')
     .trim()
     .toLowerCase()
     .replace(/^https?:\/\//, '')
     .replace(/\/.*$/, '')
     .replace(/:\d+$/, '');
+  return HOSTNAME_RE.test(host) ? host : '';
 }
 
 export async function POST(req: NextRequest) {
@@ -48,7 +53,8 @@ export async function POST(req: NextRequest) {
 
     // The "mark as verified" test shortcut (no DNS check): Appointmentlyy staff, in the platform's own workspace only.
     // Never for a client workspace, even when staff open it: a client's domain is only ever active after a real check.
-    const simulateVerified = session.isPlatformAdmin && tenantCode === PLATFORM_TENANT_CODE && Boolean(simulateRequested);
+    const canSimulate = session.isPlatformAdmin && tenantCode === PLATFORM_TENANT_CODE;
+    const simulateVerified = canSimulate && Boolean(simulateRequested);
     const cleanDomain = sanitizeDomain(customDomain);
 
     if (!cleanDomain || !cleanDomain.includes('.')) {
@@ -114,11 +120,11 @@ export async function POST(req: NextRequest) {
 
     if (vercelToken && vercelProjectId) {
       providerMode = 'vercel_api';
-      const teamQuery = vercelTeamId ? `?teamId=${vercelTeamId}` : '';
+      const teamQuery = vercelTeamId ? `?teamId=${encodeURIComponent(vercelTeamId)}` : '';
       try {
         if (action === 'register') {
           await fetch(
-            `https://api.vercel.com/v10/projects/${vercelProjectId}/domains${teamQuery}`,
+            `https://api.vercel.com/v10/projects/${encodeURIComponent(vercelProjectId)}/domains${teamQuery}`,
             {
               method: 'POST',
               headers: {
@@ -131,7 +137,7 @@ export async function POST(req: NextRequest) {
         }
 
         const verifyRes = await fetch(
-          `https://api.vercel.com/v9/projects/${vercelProjectId}/domains/${cleanDomain}/verify${teamQuery}`,
+          `https://api.vercel.com/v9/projects/${encodeURIComponent(vercelProjectId)}/domains/${encodeURIComponent(cleanDomain)}/verify${teamQuery}`,
           {
             method: 'POST',
             headers: {
@@ -182,7 +188,10 @@ export async function POST(req: NextRequest) {
       statusMessage:
         cnameRecords.length > 0
           ? `Found CNAME (${cnameRecords.join(', ')}), waiting for it to point to ${BRANDED_CNAME} or ${VERCEL_CNAME}.`
-          : `No CNAME record detected yet for ${cleanDomain}. Add CNAME "${cleanDomain.split('.')[0]}" → "${BRANDED_CNAME}" in your DNS provider, or click "Instant Demo Activate" to test right now.`,
+          : `No CNAME record detected yet for ${cleanDomain}. Add CNAME "${cleanDomain.split('.')[0]}" → "${BRANDED_CNAME}" in your DNS provider.${
+              // The test shortcut ("Mark verified (staff test)") exists only for staff in the platform's own workspace.
+              canSimulate ? ' Or click "Mark verified (staff test)" to test right now.' : ''
+            }`,
     });
   } catch (err: unknown) {
     return NextResponse.json(
