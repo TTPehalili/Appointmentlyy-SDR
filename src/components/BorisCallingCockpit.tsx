@@ -57,7 +57,6 @@ import { getOutcomeCodes } from '@/lib/telephony/settings';
 import MoreOutcomesMenu from '@/components/cockpit/MoreOutcomesMenu';
 import { useSession, isRoleAdmin } from '@/lib/session';
 import { can } from '@/lib/permissions';
-import { isDemoWorkspace } from '@/lib/demoMode';
 import { useDemoWorkspace } from '@/lib/useDemoWorkspace';
 import { AiProspectCall, type Turn as ProspectTurn } from '@/components/cockpit/AiProspectCall';
 import { PracticeBanner, PracticeSummaryDialog, type PracticeSummaryData } from '@/components/cockpit/PracticeCall';
@@ -148,21 +147,25 @@ const EMPTY_LEAD = {
 
 const DEMO_CALENDAR_LINK = 'https://calendly.com/bpogtm/30min';
 
-/** The saved booking link for this workspace. Only the demo workspace falls back to the owner's own. */
+/**
+ * The saved booking link for this workspace (Admin › AI providers saves it), or '' when none is set: the Dialer then
+ * shows no booking button. Only the platform's own workspace (real builds) falls back to the owner's link: the demo
+ * deployment and client workspaces never see it. Only http(s) links are used.
+ */
 function readTenantCalendarLink(): string {
-  const demo = isDemoWorkspace();
-  const fallback = demo ? DEMO_CALENDAR_LINK : '';
+  const own = showBundledSamples();
+  const fallback = own ? DEMO_CALENDAR_LINK : '';
   if (typeof window === 'undefined') return fallback;
   try {
     const saved = (localStorage.getItem('tenant_calendar_link') || '').trim();
     if (!saved) return fallback;
     if (saved.includes('emil-appointmentlyy') || saved.includes('your-team')) {
-      if (demo) localStorage.setItem('tenant_calendar_link', fallback);
+      if (own) localStorage.setItem('tenant_calendar_link', fallback);
       return fallback;
     }
-    // The owner's own link never belongs to a client workspace.
-    if (!demo && saved.includes('bpogtm')) return '';
-    return saved;
+    // The owner's own link never belongs to a client workspace or the demo deployment.
+    if (!own && saved.includes('bpogtm')) return '';
+    return /^https?:\/\//i.test(saved) ? saved : fallback;
   } catch {
     return fallback;
   }
@@ -1649,14 +1652,17 @@ export default function BorisCallingCockpit({
                   Cadence
                 </Button>
 
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setShowCalendlyModal(true)}
-                  icon={<Calendar className="text-fg-secondary" />}
-                >
-                  Calendly
-                </Button>
+                {/* The workspace's own booking link only; hidden when none is set. */}
+                {tenantCalendarLink && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setShowCalendlyModal(true)}
+                    icon={<Calendar className="text-fg-secondary" />}
+                  >
+                    Book meeting
+                  </Button>
+                )}
               </>
             }
           />
@@ -3397,7 +3403,7 @@ export default function BorisCallingCockpit({
       <Dialog
         open={showCalendlyModal}
         onClose={() => setShowCalendlyModal(false)}
-        title={customerName ? `Book a screen share with ${customerName} (${partnerName})` : 'Booking calendar'}
+        title={customerName ? `Book a meeting with ${customerName}${partnerName ? ` (${partnerName})` : ''}` : 'Booking calendar'}
         size="lg"
         className="overflow-hidden"
         bare
@@ -3405,7 +3411,7 @@ export default function BorisCallingCockpit({
           <div className="flex h-[min(620px,calc(100dvh-2rem))] w-full flex-col overflow-hidden">
             <div className="flex items-center justify-between border-b border-line px-5 py-4">
               <h3 className="text-h3 text-fg">
-                Book a screen share with {customerName} ({partnerName})
+                {customerName ? `Book a meeting with ${customerName}${partnerName ? ` (${partnerName})` : ''}` : 'Booking calendar'}
               </h3>
               <div className="flex items-center gap-1">
                 {tenantCalendarLink && <a
@@ -3413,7 +3419,7 @@ export default function BorisCallingCockpit({
                   target="_blank"
                   rel="noopener noreferrer"
                   className={buttonClasses('ghost', 'sm')}
-                  title="Open Calendly in a new tab"
+                  title="Open the booking page in a new tab"
                 >
                   <span>Open in new tab</span>
                   <ExternalLink />

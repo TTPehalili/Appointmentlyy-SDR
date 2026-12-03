@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Lock, Unlock, CheckCircle2, ShieldCheck, Eye, EyeOff, Check, Cpu, ArrowRight, Mail, Calendar, Mic, Info, X, AudioLines } from 'lucide-react';
 import { Badge, Button, Card, ConfirmDialog, Dialog, Field, IconButton, Input, PageHeader, Select, Tooltip } from '@/components/ui';
-import { isDemoWorkspace } from '@/lib/demoMode';
+import { isDemoWorkspace, showBundledSamples } from '@/lib/demoMode';
 import { getStoredSession } from '@/lib/session';
 import { ELEVENLABS_MODELS, elevenLabsModelLabel } from '@/lib/elevenlabs/voiceEngine';
 
@@ -70,7 +70,7 @@ export default function ByokVaultManager() {
   useEffect(() => {
     try {
       const savedLink = localStorage.getItem('tenant_calendar_link');
-      if (isDemoWorkspace() && savedLink && savedLink.includes('emil-appointmentlyy')) {
+      if (showBundledSamples() && savedLink && savedLink.includes('emil-appointmentlyy')) {
         localStorage.setItem('tenant_calendar_link', 'https://calendly.com/bpogtm/30min');
       }
     } catch {}
