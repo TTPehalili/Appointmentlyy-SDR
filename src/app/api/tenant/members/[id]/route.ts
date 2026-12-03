@@ -3,6 +3,7 @@ import { parseRole } from '@/lib/roles';
 import { getTenantStore } from '@/lib/server/tenantStore';
 import { TenancyError, changeMemberRole, inviteMember, removeMember } from '@/lib/server/tenancy';
 import { getServerSession } from '@/lib/server/session';
+import { rateLimit } from '@/lib/authToken';
 import { inviteDelivery, sendInvite } from '@/lib/server/authLinks';
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -34,6 +35,14 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     const body = await req.json().catch(() => ({}));
     if (body?.resend) {
       if (member.status !== 'invited') throw new TenancyError('Only pending invites can be re-sent.');
+      // Same limits as /api/auth/invite (per inviter, per workspace) plus a per-invite cap, so a re-send can't be used
+      // to mail one address over and over.
+      if (!rateLimit(`invite:${session.email}`, 60, 3_600_000) || !rateLimit(`invite-resend:${member.id}`, 3, 3_600_000)) {
+        return NextResponse.json({ success: false, error: 'Invite limit reached. Try again in an hour.' }, { status: 429 });
+      }
+      if (!rateLimit(`invite-tenant:${member.tenantCode}`, 200, 86_400_000)) {
+        return NextResponse.json({ success: false, error: "This workspace has reached today's invite limit. Try again tomorrow." }, { status: 429 });
+      }
       const { member: m, nonce } = await inviteMember(session, member.tenantCode, { email: member.email, name: member.name, role: member.role });
       const sent = await sendInvite({ member: m, tenant: session.identity.tenant, nonce, inviterName: session.name, requestOrigin: req.nextUrl.origin });
       return NextResponse.json({ success: true, ...inviteDelivery(sent, { staff: session.isPlatformAdmin, memberId: m.id }) });

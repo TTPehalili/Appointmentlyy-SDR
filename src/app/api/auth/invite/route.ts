@@ -37,6 +37,10 @@ export async function POST(req: NextRequest) {
     if (!rateLimit(`invite:${session.email}`, 60, 60 * 60_000)) {
       return NextResponse.json({ success: false, error: 'Invite limit reached. Try again in an hour.' }, { status: 429 });
     }
+    // Per-workspace ceiling (shared with re-sends): extra Supervisor/Admin accounts can't multiply the per-inviter limit.
+    if (!rateLimit(`invite-tenant:${tenantCode}`, 200, 86_400_000)) {
+      return NextResponse.json({ success: false, error: "This workspace has reached today's invite limit. Try again tomorrow." }, { status: 429 });
+    }
 
     const { member, nonce, reinvited } = await inviteMember(session, tenantCode, { email, name, role });
     const tenant = (await getTenantStore().getTenant(tenantCode))!;
