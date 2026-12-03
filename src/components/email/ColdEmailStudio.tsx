@@ -61,6 +61,11 @@ const COMMON_SPAM_WORDS = [
   'cheap', 'discount', 'act now', 'limited time', 'winner', 'cash bonus',
   'miracle', 'no obligation', 'congratulations', 'pure profit', 'earn extra cash'
 ];
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const SPAM_WORD_PATTERNS = COMMON_SPAM_WORDS.map((word) => ({
+  word,
+  re: new RegExp(`(^|[^a-z0-9])${escapeRegExp(word)}($|[^a-z0-9])`),
+}));
 
 export default function ColdEmailStudio() {
   const { session } = useSession();
@@ -356,8 +361,9 @@ export default function ColdEmailStudio() {
 
   // Spam Word Scanner
   const detectedSpamTriggers = useMemo(() => {
+    // Whole words and phrases only ("cheap" is flagged; "cheaper" is not).
     const combined = `${subjectText} ${editableBody}`.toLowerCase();
-    return COMMON_SPAM_WORDS.filter(w => combined.includes(w));
+    return SPAM_WORD_PATTERNS.filter(({ re }) => re.test(combined)).map(({ word }) => word);
   }, [subjectText, editableBody]);
 
   const wordCountInRange = wordCount >= 40 && wordCount <= 75;
@@ -610,7 +616,7 @@ export default function ColdEmailStudio() {
                   onChange={(e) => {
                     setSubjectText(e.target.value);
                   }}
-                  placeholder="Subject line (under 4 words, lowercase)"
+                  placeholder="Subject line (3 words or fewer, lowercase)"
                 />
 
                 <Button
@@ -886,22 +892,18 @@ export default function ColdEmailStudio() {
               </li>
 
               <li className="flex items-start gap-2.5 px-4 py-3">
-                {subjectWordCount <= 4 ? (
+                {subjectWordCount === 0 ? (
+                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-fg-tertiary" />
+                ) : subjectWordCount <= 3 ? (
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success-fg" />
                 ) : (
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning-fg" />
                 )}
                 <div className="min-w-0">
-                  <div className="text-body text-fg">Subject: <span className="tabular-nums">{subjectWordCount}</span>/3 words</div>
-                  <div className="text-small text-fg-tertiary">Short, lowercase subjects get opened</div>
-                </div>
-              </li>
-
-              <li className="flex items-start gap-2.5 px-4 py-3">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success-fg" />
-                <div className="min-w-0">
-                  <div className="text-body text-fg">Reading grade 5</div>
-                  <div className="text-small text-fg-tertiary">Conversational</div>
+                  <div className="text-body text-fg">Subject: <span className="tabular-nums">{subjectWordCount}</span> {subjectWordCount === 1 ? 'word' : 'words'}</div>
+                  <div className="text-small text-fg-tertiary">
+                    {subjectWordCount === 0 ? 'Add a short subject' : subjectWordCount <= 3 ? '3 words or fewer' : 'Trim it to 3 words or fewer'}
+                  </div>
                 </div>
               </li>
 

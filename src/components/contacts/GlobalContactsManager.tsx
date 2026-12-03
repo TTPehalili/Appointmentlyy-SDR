@@ -536,11 +536,11 @@ export default function GlobalContactsManager() {
                   </Link>
                 ) : (
                   <div
-                    title="ICP List Builder is restricted to Admin/Customers by your organization."
+                    title="Lead Finder isn't turned on for your role. Ask your workspace admin."
                     className="inline-flex h-9 items-center gap-1.5 rounded-md border border-dashed border-line-strong px-3 text-body text-fg-disabled cursor-not-allowed select-none"
                   >
                     <Lock className="size-4" aria-hidden />
-                    <span>Lead finder (admin only)</span>
+                    <span>Lead finder (not on for your role)</span>
                   </div>
                 )}
 
@@ -586,7 +586,7 @@ export default function GlobalContactsManager() {
               ) : (
                 <div className="inline-flex h-9 items-center gap-1.5 rounded-md border border-line px-3 text-body text-fg-tertiary select-none">
                   <Lock className="size-4 text-fg-disabled" aria-hidden />
-                  <span>CSV download locked (admin only)</span>
+                  <span>CSV import (admins only)</span>
                 </div>
               )
             }

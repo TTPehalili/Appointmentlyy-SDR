@@ -1561,7 +1561,7 @@ export default function BorisCallingCockpit({
       });
       const data = await res.json();
       if (res.ok && (data.success === true || data.status === 'success')) {
-        setQuickEmailSuccess(data.notSent ? 'Demo: not sent (nothing leaves the demo).' : 'Email dispatched successfully via Resend!');
+        setQuickEmailSuccess(data.notSent ? 'Demo: not sent (nothing leaves the demo).' : 'Follow-up sent.');
 
         const targetId = activeLead.id || directEmail;
         const updated = recordContactTouch(targetId, {
