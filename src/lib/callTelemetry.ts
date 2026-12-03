@@ -32,7 +32,8 @@ export const INITIAL_TELEMETRY_STATE: CallTelemetryState = {
   sharedLeadConfirmed: false,
   sharedLeadComment: '',
   problemFixDiscussed: false,
-  primaryService: 'Customer Support',
+  // Nothing is recorded until the rep clicks it on the call (no default service).
+  primaryService: '',
   painPointIdentified: '',
   screenSharePitched: false,
   screenShareSlot: '',
@@ -41,14 +42,21 @@ export const INITIAL_TELEMETRY_STATE: CallTelemetryState = {
   directMobileCaptured: ''
 };
 
+/**
+ * The CRM call summary is saved to the lead's History when an outcome is logged, so it holds only what the rep
+ * entered or clicked and what the lead record holds. Nothing is filled in with a made-up default: a field the lead
+ * doesn't have is left out (company size, cadence day) or shown as "-" / "Not recorded".
+ */
 export interface NoteSynthesizerParams {
   contactName: string;
   companyName: string;
   title: string;
-  department: string;
+  /** The lead record's headcount, as stored (empty: the COMPANY SIZE line is left out). */
   headcount: string;
   phone: string;
-  cadenceDay: number;
+  /** The lead record's cadence day, when it has one (otherwise the step line has no "Day N"). */
+  cadenceDay?: number | null;
+  /** The script step open on screen (empty: left out). */
   stepName: string;
   timestamp?: string;
   telemetry: CallTelemetryState;
@@ -62,11 +70,21 @@ export interface NoteSynthesizerParams {
   template?: 'workspace' | 'neutral';
 }
 
+/**
+ * "CADENCE TOUCH: Day N (<step>)" when the lead record has a cadence day, else "SCRIPT STEP: <step>"; nothing when
+ * neither is known. Always ends with a newline when present (the templates put it straight before TIMESTAMP).
+ */
+export function cadenceStepLine(cadenceDay: number | null | undefined, stepName: string): string {
+  const step = (stepName || '').trim();
+  const day = typeof cadenceDay === 'number' && Number.isFinite(cadenceDay) && cadenceDay > 0 ? Math.floor(cadenceDay) : null;
+  if (day) return `CADENCE TOUCH: Day ${day}${step ? ` (${step})` : ''}\n`;
+  return step ? `SCRIPT STEP: ${step}\n` : '';
+}
+
 export function synthesizeCrmNotes({
   contactName,
   companyName,
   title,
-  department,
   headcount,
   phone,
   cadenceDay,
@@ -79,6 +97,7 @@ export function synthesizeCrmNotes({
 }: NoteSynthesizerParams): string {
   const ts = timestamp || 'LIVE CALL IN PROGRESS (Active Session)';
   const forceNeutral = template === 'neutral';
+  const stepLine = cadenceStepLine(cadenceDay, stepName);
 
   // The lead-quality / founder-demo talk track below is the platform owner's own pitch: only the demo
   // workspace uses it. Client workspaces get a neutral call log built from the lead's fields.
@@ -109,8 +128,7 @@ PROSPECT: ${contactName || '-'}${companyName ? ` | ${companyName}` : ''}
 ROLE: ${title || '-'}
 ${companySize(headcount) ? `COMPANY SIZE: ${companySize(headcount)!.exact}
 ` : ''}PHONE: ${phone || '-'}
-CADENCE TOUCH: Day ${cadenceDay} (${stepName})
-TIMESTAMP: ${ts}
+${stepLine}TIMESTAMP: ${ts}
 
 1. QUALIFICATION:
 ${qualifyLines.join('\n')}
@@ -130,8 +148,7 @@ PROSPECT: ${contactName || '-'}${companyName ? ` | ${companyName}` : ''}
 ROLE: ${title || '-'}
 ${companySize(headcount) ? `COMPANY SIZE: ${companySize(headcount)!.exact}
 ` : ''}PHONE: ${phone || '-'}
-CADENCE TOUCH: Day ${cadenceDay} (${stepName})
-TIMESTAMP: ${ts}
+${stepLine}TIMESTAMP: ${ts}
 
 1. ROLE VERIFICATION:
 - Status: ${roleLine}
@@ -183,9 +200,7 @@ OUTCOME / DISPOSITION: ${outcome}`;
     ? 'Laptop / Desktop screen share confirmed (Zero prep needed guaranteed)'
     : 'Unspecified attendance mode';
 
-  const directMobileCaptured = telemetry.directMobileCaptured
-    ? `${telemetry.directMobileCaptured} (Queued for 10-minute SMS heads-up)`
-    : phone || 'Not provided';
+  const directMobileCaptured = telemetry.directMobileCaptured || phone || 'Not provided';
 
   const callDispositionUppercase = disposition
     ? disposition.toUpperCase()
@@ -194,16 +209,15 @@ OUTCOME / DISPOSITION: ${outcome}`;
     : 'IN PROGRESS';
 
   let log = `=== APPOINTMENTLYY SDR CALL LOG ===
-PROSPECT: ${contactName} | ${companyName}
+PROSPECT: ${contactName || '-'}${companyName ? ` | ${companyName}` : ''}
 ROLE: ${title || '-'}
 ${companySize(headcount) ? `COMPANY SIZE: ${companySize(headcount)!.exact}
-` : ''}PHONE: ${phone}
-CADENCE TOUCH: Day ${cadenceDay} (${stepName})
-TIMESTAMP: ${ts}
+` : ''}PHONE: ${phone || '-'}
+${stepLine}TIMESTAMP: ${ts}
 
 1. ROLE VERIFICATION:
 - Status: ${roleStatusText}
-- Department / Title: ${department} as ${title}
+- Title: ${title || '-'}
 
 2. LEAD QUALITY & PIPELINE HEALTH:
 - Data Quality: ${directoryStatusText}
@@ -211,15 +225,13 @@ TIMESTAMP: ${ts}
 - Additional Intel: ${sharedLeadComment}
 
 3. DIAGNOSTIC PROFILE:
-- Primary Revenue Driver: ${telemetry.primaryService}
-- Operational Bottleneck: Stale contact data and a thin, hard-to-forecast pipeline
+- Primary Revenue Driver: ${telemetry.primaryService || 'Not recorded'}
 - Practice Swings & Ramp: ${problemFixStatusText}
 
 4. DEMO / MEETING OUTCOME:
 - Screen Share with Emil: ${screenShareStatusText}
 - Attendance Verification: ${attendanceStatusText}
 - Direct Heads-Up Mobile: ${directMobileCaptured}
-- Calendar Dispatch: Calendar invite dispatched via emil@appointmentlyy.com
 
 OUTCOME / DISPOSITION: ${callDispositionUppercase}`;
 

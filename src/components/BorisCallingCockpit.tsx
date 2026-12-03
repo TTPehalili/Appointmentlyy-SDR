@@ -587,11 +587,11 @@ export default function BorisCallingCockpit({
       contactName: params?.cName || customerName,
       companyName: params?.pName || partnerName,
       title: params?.cTitle || title,
-      department: 'Operations & BDM',
-      headcount: headcount || '100+ seats',
+      // Only what the lead record holds or the rep entered: no default headcount, department or cadence day.
+      headcount,
       phone: params?.cPhone || phone,
-      cadenceDay: activeLead.cadenceDay || 2,
-      stepName: scriptSteps[currentStep - 1]?.name || 'Day 2 Phone Outreach',
+      cadenceDay: activeLead.cadenceDay,
+      stepName: scriptSteps[currentStep - 1]?.name || '',
       telemetry: activeTel,
       disposition: activeDisp,
       customRepNotes: params?.customNotes !== undefined ? params.customNotes : customRepNotes,
@@ -603,11 +603,10 @@ export default function BorisCallingCockpit({
     contactName: activeLead.name,
     companyName: activeLead.company,
     title: activeLead.title,
-    department: 'Operations & BDM',
     headcount: activeLead.headcount,
     phone: activeLead.phone,
-    cadenceDay: 2,
-    stepName: '1. The Opener',
+    cadenceDay: activeLead.cadenceDay,
+    stepName: scriptSteps[0]?.name || '',
     telemetry: INITIAL_TELEMETRY_STATE,
     disposition: null,
     customRepNotes: '',
@@ -649,11 +648,10 @@ export default function BorisCallingCockpit({
             contactName: first.name,
             companyName: first.company,
             title: first.title,
-            department: 'Operations & BDM',
             headcount: first.headcount,
             phone: first.phone,
-            cadenceDay: 2,
-            stepName: '1. The Opener',
+            cadenceDay: first.cadenceDay,
+            stepName: scriptSteps[0]?.name || '',
             telemetry: INITIAL_TELEMETRY_STATE,
             disposition: null,
             customRepNotes: '',
@@ -730,11 +728,10 @@ export default function BorisCallingCockpit({
       contactName: lead.name,
       companyName: lead.company,
       title: lead.title,
-      department: 'Operations & BDM',
       headcount: lead.headcount,
       phone: lead.phone,
-      cadenceDay: lead.cadenceDay || 2,
-      stepName: scriptSteps[0]?.name || '1. The Opener',
+      cadenceDay: lead.cadenceDay,
+      stepName: scriptSteps[0]?.name || '',
       telemetry: INITIAL_TELEMETRY_STATE,
       disposition: null,
       customRepNotes: '',
@@ -910,11 +907,10 @@ export default function BorisCallingCockpit({
       contactName: customerName,
       companyName: partnerName,
       title,
-      department: 'Operations & BDM',
       headcount,
       phone,
-      cadenceDay: activeLead.cadenceDay || 2,
-      stepName: scriptSteps[currentStep - 1]?.name || '1. The Opener',
+      cadenceDay: activeLead.cadenceDay,
+      stepName: scriptSteps[currentStep - 1]?.name || '',
       telemetry: INITIAL_TELEMETRY_STATE,
       disposition: null,
       customRepNotes: '',
@@ -1075,11 +1071,13 @@ export default function BorisCallingCockpit({
   const goToStep = (step: number) => {
     setSelectedRebuttalId(null);
     setCurrentStep(step);
-    // Keep the CRM summary's "CADENCE TOUCH: Day N (<step>)" on the step now open. Only that line
-    // changes, so anything the rep typed into the summary stays.
+    // Keep the CRM summary's step line ("CADENCE TOUCH: Day N (<step>)" or "SCRIPT STEP: <step>") on the step now
+    // open. Only that line changes, so anything the rep typed into the summary stays.
     const stepName = scriptSteps[step - 1]?.name;
     if (stepName) {
-      const next = notesDraft.replace(/^(CADENCE TOUCH: Day \d+) \(.*\)$/m, (_m, head: string) => `${head} (${stepName})`);
+      const next = notesDraft
+        .replace(/^(CADENCE TOUCH: Day \d+)(?: \(.*\))?$/m, (_m, head: string) => `${head} (${stepName})`)
+        .replace(/^SCRIPT STEP: .*$/m, `SCRIPT STEP: ${stepName}`);
       if (next !== notesDraft) {
         if (notesEditedRef.current === notesDraft) notesEditedRef.current = next;
         setNotesDraft(next);
