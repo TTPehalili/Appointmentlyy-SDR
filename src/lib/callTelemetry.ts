@@ -1,5 +1,6 @@
 import { showBundledSamples } from '@/lib/demoMode';
 import { companySize } from '@/lib/companySize';
+import { getOutcomeRole } from '@/lib/dispositionPipeline';
 
 export interface CallTelemetryState {
   roleVerified: boolean;
@@ -54,13 +55,21 @@ export interface NoteSynthesizerParams {
   /** The lead record's headcount, as stored (empty: the COMPANY SIZE line is left out). */
   headcount: string;
   phone: string;
-  /** The lead record's cadence day, when it has one (otherwise the step line has no "Day N"). */
+  /**
+   * The lead record's cadence day and touch count. "Day N" is shown only for a lead with touches on record: a lead
+   * nobody has worked yet carries only a default day, which is not a fact about this call.
+   */
   cadenceDay?: number | null;
+  touchNumber?: number | null;
   /** The script step open on screen (empty: left out). */
   stepName: string;
   timestamp?: string;
   telemetry: CallTelemetryState;
   disposition: string | null;
+  /** The logged outcome is a booking (default: read from the outcome's name). */
+  booked?: boolean;
+  /** The meeting time agreed on the call, when the rep recorded one (default: the slot picked on the call). */
+  meetingAt?: string;
   customRepNotes?: string;
   /**
    * 'workspace' (default): the demo workspace's own talk track there, the generic call log elsewhere.
@@ -70,13 +79,20 @@ export interface NoteSynthesizerParams {
   template?: 'workspace' | 'neutral';
 }
 
+/** The lead's cadence day when it is real (the lead has touches on record), else null. */
+export function realCadenceDay(cadenceDay: number | null | undefined, touchNumber: number | null | undefined): number | null {
+  const touched = typeof touchNumber === 'number' && Number.isFinite(touchNumber) && touchNumber > 0;
+  return touched && typeof cadenceDay === 'number' && Number.isFinite(cadenceDay) && cadenceDay > 0 ? Math.floor(cadenceDay) : null;
+}
+
 /**
- * "CADENCE TOUCH: Day N (<step>)" when the lead record has a cadence day, else "SCRIPT STEP: <step>"; nothing when
- * neither is known. Always ends with a newline when present (the templates put it straight before TIMESTAMP).
+ * "CADENCE TOUCH: Day N (<step>)" when the lead has a real cadence day (see realCadenceDay), else "SCRIPT STEP: <step>";
+ * nothing when neither is known. Always ends with a newline when present (the templates put it straight before
+ * TIMESTAMP).
  */
-export function cadenceStepLine(cadenceDay: number | null | undefined, stepName: string): string {
+export function cadenceStepLine(cadenceDay: number | null | undefined, stepName: string, touchNumber?: number | null): string {
   const step = (stepName || '').trim();
-  const day = typeof cadenceDay === 'number' && Number.isFinite(cadenceDay) && cadenceDay > 0 ? Math.floor(cadenceDay) : null;
+  const day = realCadenceDay(cadenceDay, touchNumber);
   if (day) return `CADENCE TOUCH: Day ${day}${step ? ` (${step})` : ''}\n`;
   return step ? `SCRIPT STEP: ${step}\n` : '';
 }
@@ -88,16 +104,23 @@ export function synthesizeCrmNotes({
   headcount,
   phone,
   cadenceDay,
+  touchNumber,
   stepName,
   timestamp,
   telemetry,
   disposition,
+  booked,
+  meetingAt,
   customRepNotes,
   template = 'workspace'
 }: NoteSynthesizerParams): string {
   const ts = timestamp || 'LIVE CALL IN PROGRESS (Active Session)';
   const forceNeutral = template === 'neutral';
-  const stepLine = cadenceStepLine(cadenceDay, stepName);
+  const stepLine = cadenceStepLine(cadenceDay, stepName, touchNumber);
+  // A booked outcome is a booked meeting, whether or not a slot was picked on the call.
+  const isBooked = booked ?? (disposition ? getOutcomeRole({ name: disposition }) === 'booked' : false);
+  const agreedAt = (meetingAt || telemetry.screenShareSlot || '').trim();
+  const bookedLine = isBooked || telemetry.screenShareSlot ? (agreedAt ? `Booked: ${agreedAt}` : 'Booked (time not recorded)') : null;
 
   // The lead-quality / founder-demo talk track below is the platform owner's own pitch: only the demo
   // workspace uses it. Client workspaces get a neutral call log built from the lead's fields.
@@ -110,19 +133,15 @@ export function synthesizeCrmNotes({
     const roleLine = telemetry.roleVerified
       ? (telemetry.roleTitleStatus || 'Verified in role')
       : 'Pending verification';
-    const meetingLine = telemetry.screenShareSlot
-      ? `Booked: ${telemetry.screenShareSlot}`
-      : telemetry.screenSharePitched
-      ? 'Meeting proposed'
-      : 'Not booked yet';
+    const meetingLine = bookedLine
+      ?? (telemetry.screenSharePitched ? 'Meeting proposed' : 'Not booked yet');
     if (forceNeutral) {
       // Script packs (demo workspace): every beat the rep recorded an answer for, in script order.
       const qualifyLines = telemetry.qualifyNotes && telemetry.qualifyNotes.length > 0
         ? telemetry.qualifyNotes.map((n) => `- ${n}`)
         : ['- No answers recorded yet'];
-      const packMeetingLine = telemetry.screenShareSlot
-        ? `Booked: ${telemetry.screenShareSlot}`
-        : telemetry.meetingNote || (telemetry.screenSharePitched ? 'Meeting proposed' : 'Not booked yet');
+      const packMeetingLine = bookedLine
+        ?? (telemetry.meetingNote || (telemetry.screenSharePitched ? 'Meeting proposed' : 'Not booked yet'));
       let generic = `=== CALL LOG ===
 PROSPECT: ${contactName || '-'}${companyName ? ` | ${companyName}` : ''}
 ROLE: ${title || '-'}
@@ -190,8 +209,10 @@ OUTCOME / DISPOSITION: ${outcome}`;
     ? 'Pitched Claude AI Private Lists + AI Voice Sparring Dojo (Zero lead burn warm-ups)'
     : 'Pending solution discussion';
 
-  const screenShareStatusText = telemetry.screenSharePitched && telemetry.screenShareSlot
-    ? `📅 Locked: ${telemetry.screenShareSlot} (20-min Founder Screen Share with Emil)`
+  const screenShareStatusText = agreedAt && (isBooked || telemetry.screenSharePitched)
+    ? `📅 Locked: ${agreedAt} (20-min Founder Screen Share with Emil)`
+    : isBooked
+    ? 'Booked (time not recorded)'
     : telemetry.screenSharePitched
     ? 'Pitched 20-min screen share with Founder Emil'
     : 'Pending demo booking';

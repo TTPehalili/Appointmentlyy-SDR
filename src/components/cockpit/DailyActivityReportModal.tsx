@@ -91,8 +91,8 @@ _Generated via Appointmentlyy AI Boris Calling Cockpit_`;
       a.prospectName,
       a.companyName,
       a.channel,
-      a.cadenceDay,
-      a.touchNumber,
+      a.cadenceDay > 0 ? a.cadenceDay : '',
+      a.touchNumber > 0 ? a.touchNumber : '',
       a.stepName,
       a.disposition,
       a.website || '',
@@ -265,7 +265,12 @@ _Generated via Appointmentlyy AI Boris Calling Cockpit_`;
                       </td>
                       <td className="px-3 py-2.5 text-fg">
                         <div className="text-body-strong">{act.stepName}</div>
-                        <div className="text-caption tabular-nums text-fg-secondary">Day {act.cadenceDay} · Touch {act.touchNumber}</div>
+                        {/* 0 = not recorded for this lead: shown as nothing rather than a made-up day or touch. */}
+                        {(act.cadenceDay > 0 || act.touchNumber > 0) && (
+                          <div className="text-caption tabular-nums text-fg-secondary">
+                            {[act.cadenceDay > 0 ? `Day ${act.cadenceDay}` : '', act.touchNumber > 0 ? `Touch ${act.touchNumber}` : ''].filter(Boolean).join(' · ')}
+                          </div>
+                        )}
                       </td>
                       <td className="px-3 py-2.5">
                         <span className={`inline-flex h-5 items-center rounded-sm px-1.5 text-caption ${

@@ -90,6 +90,7 @@ import MergeFieldGaps, { unfilledMergeFields } from '@/components/outreach/Merge
 import {
   CallTelemetryState,
   INITIAL_TELEMETRY_STATE,
+  realCadenceDay,
   synthesizeCrmNotes
 } from '@/lib/callTelemetry';
 import {
@@ -143,7 +144,7 @@ const EMPTY_LEAD = {
   headcount: '',
   website: '',
   linkedinUrl: '',
-  cadenceDay: 1,
+  cadenceDay: 0,
 };
 
 const DEMO_CALENDAR_LINK = 'https://calendly.com/bpogtm/30min';
@@ -590,6 +591,8 @@ export default function BorisCallingCockpit({
     cName?: string;
     pName?: string;
     cPhone?: string;
+    /** The outcome being logged is a booking (by its role, so renamed outcomes count). */
+    booked?: boolean;
   }): string => {
     const activeTel = params?.tel || telemetry;
     const activeDisp = params?.disp !== undefined ? params.disp : disposition;
@@ -601,9 +604,12 @@ export default function BorisCallingCockpit({
       headcount,
       phone: params?.cPhone || phone,
       cadenceDay: activeLead.cadenceDay,
+      touchNumber: activeLead.touchNumber,
       stepName: scriptSteps[currentStep - 1]?.name || '',
       telemetry: activeTel,
       disposition: activeDisp,
+      booked: params?.booked,
+      meetingAt: bookingSlot || '',
       customRepNotes: params?.customNotes !== undefined ? params.customNotes : customRepNotes,
       template: notesTemplate
     });
@@ -616,6 +622,7 @@ export default function BorisCallingCockpit({
     headcount: activeLead.headcount,
     phone: activeLead.phone,
     cadenceDay: activeLead.cadenceDay,
+    touchNumber: activeLead.touchNumber,
     stepName: scriptSteps[0]?.name || '',
     telemetry: INITIAL_TELEMETRY_STATE,
     disposition: null,
@@ -661,6 +668,7 @@ export default function BorisCallingCockpit({
             headcount: first.headcount,
             phone: first.phone,
             cadenceDay: first.cadenceDay,
+            touchNumber: first.touchNumber,
             stepName: scriptSteps[0]?.name || '',
             telemetry: INITIAL_TELEMETRY_STATE,
             disposition: null,
@@ -741,6 +749,7 @@ export default function BorisCallingCockpit({
       headcount: lead.headcount,
       phone: lead.phone,
       cadenceDay: lead.cadenceDay,
+      touchNumber: lead.touchNumber,
       stepName: scriptSteps[0]?.name || '',
       telemetry: INITIAL_TELEMETRY_STATE,
       disposition: null,
@@ -920,6 +929,7 @@ export default function BorisCallingCockpit({
       headcount,
       phone,
       cadenceDay: activeLead.cadenceDay,
+      touchNumber: activeLead.touchNumber,
       stepName: scriptSteps[currentStep - 1]?.name || '',
       telemetry: INITIAL_TELEMETRY_STATE,
       disposition: null,
@@ -1284,7 +1294,8 @@ export default function BorisCallingCockpit({
 
     // Keep the rep's hand-edited CRM summary (only its outcome line is updated); otherwise rebuild it.
     const repEditedNotes = notesEditedRef.current !== null && notesEditedRef.current === notesDraft;
-    const updatedNotes = repEditedNotes ? withOutcomeLine(notesDraft, dispName) : buildNotes({ disp: dispName });
+    const isBookedOutcome = getOutcomeRole(outcomeDef) === 'booked';
+    const updatedNotes = repEditedNotes ? withOutcomeLine(notesDraft, dispName) : buildNotes({ disp: dispName, booked: isBookedOutcome });
     setNotesDraft(updatedNotes);
     if (repEditedNotes) notesEditedRef.current = updatedNotes;
 
@@ -1365,8 +1376,9 @@ export default function BorisCallingCockpit({
         prospectName: customerName,
         companyName: partnerName,
         channel: 'Phone',
-        cadenceDay: activeLead.cadenceDay || 2,
-        touchNumber: activeLead.touchNumber || 3,
+        // Only what the lead record holds (0 = not recorded): no invented "day 2 / touch 3".
+        cadenceDay: realCadenceDay(activeLead.cadenceDay, activeLead.touchNumber) ?? 0,
+        touchNumber: activeLead.touchNumber || 0,
         stepName: `Phone Call • ${dispName}`,
         disposition: dispName,
         notesSnippet: updatedNotes,

@@ -152,10 +152,11 @@ export default function UploadLeadsCsvModal({
             'Pain Point': painPoint,
             'Incumbent Vendor': outsourcer
           },
-          cadenceDay: 2,
-          touchNumber: 3,
+          // A fresh import has no cadence history yet (no made-up "Day 2 / touch 3").
+          cadenceDay: 0,
+          touchNumber: 0,
           isCarryOver: false,
-          statusBadge: 'CSV Import • Day 2 Phone Push'
+          statusBadge: 'CSV Import'
         };
       });
 
