@@ -41,7 +41,7 @@ const DATA_KEYS = [
   'appointmentlyy_outbound_frameworks',
   'appointmentlyy_anti_sales_ctas',
   'appointmentlyy_role_permissions_v1',
-  'appointmentlyy_user_passwords_v1',
+  'appointmentlyy_user_passwords_v1', // legacy browser password map (removed); kept here so old copies get wiped
   'sdr_unified_inbox_emails',
   'sdr_target_recipient_email',
   'sdr_active_csv_leads',

@@ -3,10 +3,10 @@
 import { DEMO_LOGIN, canViewAsRoles, setViewAsRole, signOutOnServer, useServerAuth } from '@/lib/authClient';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { Camera, Check, ChevronsUpDown, KeyRound, LogOut, Mail, Settings } from 'lucide-react';
+import { Camera, Check, ChevronsUpDown, KeyRound, LogOut, Settings } from 'lucide-react';
 import { cn } from '@/lib/cn';
-import { changeUserPassword, useSession, type UserRole } from '@/lib/session';
-import { Avatar, Button, Dialog, Field, Input } from '@/components/ui';
+import { useSession, type UserRole } from '@/lib/session';
+import { Avatar } from '@/components/ui';
 import { AvatarDialog } from '@/components/profile/AvatarDialog';
 import { useMyAvatar } from '@/lib/avatarClient';
 
@@ -27,7 +27,6 @@ export function ProfileMenu({ collapsed }: { collapsed: boolean }) {
   // Staff demos: preview what each role sees (display only; the server keeps the real role).
   const canViewAs = DEMO_LOGIN || canViewAsRoles(server.identity);
   const [open, setOpen] = React.useState(false);
-  const [pwdOpen, setPwdOpen] = React.useState(false);
   const [photoOpen, setPhotoOpen] = React.useState(false);
   // Your photo in this workspace (the server applies defaults such as the founder's photo).
   const photo = useMyAvatar().src;
@@ -157,47 +156,19 @@ export function ProfileMenu({ collapsed }: { collapsed: boolean }) {
               <Settings className="text-fg-secondary" aria-hidden />
               Settings
             </button>
-            {!DEMO_LOGIN && (
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setOpen(false);
-                  router.push('/settings#password');
-                }}
-                className={cn(item, 'text-fg')}
-              >
-                <KeyRound className="text-fg-secondary" aria-hidden />
-                Password
-              </button>
-            )}
-            {/* Demo builds: local passwords and on-screen login emails. */}
-            {DEMO_LOGIN && (<>
+            {/* Passwords are only ever changed on the server (Settings › Password). */}
             <button
               type="button"
               role="menuitem"
               onClick={() => {
                 setOpen(false);
-                setPwdOpen(true);
+                router.push('/settings#password');
               }}
               className={cn(item, 'text-fg')}
             >
               <KeyRound className="text-fg-secondary" aria-hidden />
-              Change password
+              Password
             </button>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                router.push('/login?tab=email');
-              }}
-              className={cn(item, 'text-fg')}
-            >
-              <Mail className="text-fg-secondary" aria-hidden />
-              Send a login email
-            </button>
-            </>)}
             <button
               type="button"
               role="menuitem"
@@ -215,66 +186,7 @@ export function ProfileMenu({ collapsed }: { collapsed: boolean }) {
         </div>
       )}
 
-      <ChangePasswordDialog open={pwdOpen} onClose={() => setPwdOpen(false)} email={email} />
       {signedIn && <AvatarDialog open={photoOpen} onClose={() => setPhotoOpen(false)} name={repName} currentSrc={photo} />}
     </div>
-  );
-}
-
-function ChangePasswordDialog({ open, onClose, email }: { open: boolean; onClose: () => void; email: string }) {
-  const [current, setCurrent] = React.useState('');
-  const [next, setNext] = React.useState('');
-  const [confirm, setConfirm] = React.useState('');
-  const [error, setError] = React.useState<string | null>(null);
-  const [done, setDone] = React.useState(false);
-
-  const close = () => {
-    setCurrent('');
-    setNext('');
-    setConfirm('');
-    setError(null);
-    setDone(false);
-    onClose();
-  };
-
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const res = changeUserPassword(email, current, next, confirm);
-    if (!res.ok) {
-      setError(res.error || 'Couldn’t update the password.');
-      return;
-    }
-    setError(null);
-    setDone(true);
-    setTimeout(close, 1100);
-  };
-
-  return (
-    <Dialog open={open} onClose={close} title="Change password" description={email}>
-      <form onSubmit={submit} className="flex flex-col gap-4">
-        <Field label="Current password" htmlFor="pwd-current">
-          <Input id="pwd-current" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
-        </Field>
-        <Field label="New password" htmlFor="pwd-new" hint="At least 8 characters.">
-          <Input id="pwd-new" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
-        </Field>
-        <Field label="Confirm new password" htmlFor="pwd-confirm" error={error ?? undefined}>
-          <Input id="pwd-confirm" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} aria-invalid={!!error || undefined} />
-        </Field>
-        {done && (
-          <p role="status" className="text-small text-success-fg">
-            Password updated.
-          </p>
-        )}
-        <div className="flex justify-end gap-2 pt-1">
-          <Button variant="ghost" onClick={close}>
-            Cancel
-          </Button>
-          <Button variant="primary" type="submit">
-            Update password
-          </Button>
-        </div>
-      </form>
-    </Dialog>
   );
 }
