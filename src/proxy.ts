@@ -80,7 +80,7 @@ function demoGate(request: NextRequest): NextResponse | null {
 
 /** Pages anyone can open. Everything else in the app needs a signed-in session. */
 function isPublicPage(pathname: string): boolean {
-  return ['/login', '/design'].some((p) => pathname === p || pathname.startsWith(`${p}/`)) || pathname.startsWith('/certificate/') || pathname.startsWith('/s/') || pathname.startsWith('/b/');
+  return ['/login', '/design', '/apply'].some((p) => pathname === p || pathname.startsWith(`${p}/`)) || pathname.startsWith('/certificate/') || pathname.startsWith('/s/') || pathname.startsWith('/b/');
 }
 
 /** API routes that work without a session (they authenticate some other way, or are sign-in itself). */
@@ -112,6 +112,8 @@ function isPublicApi(pathname: string, method: string): boolean {
   if (pathname === '/api/email/inbound' && method === 'POST') return true;
   // The check behind the public /certificate/<id> page: read-only, rate-limited there.
   if (pathname.startsWith('/api/certificates/verify/') && (method === 'GET' || method === 'HEAD')) return true;
+  // Public careers application form (careers.appointmentlyy.com -> /apply).
+  if (pathname === '/api/apply' && method === 'POST') return true;
   return false;
 }
 
@@ -243,6 +245,7 @@ const PLATFORM_PRIMARY_HOSTS = new Set([
   'app.appointmentlyy.com',
   'appointmentlyy.com',
   'www.appointmentlyy.com',
+  'careers.appointmentlyy.com',
   'localhost',
   '127.0.0.1',
 ]);
@@ -279,6 +282,25 @@ async function routeRequest(request: NextRequest) {
       answered.headers.set('X-Robots-Tag', NOINDEX);
       return answered;
     }
+  }
+
+  const incomingHost = (
+    request.headers.get('x-forwarded-host') ||
+    request.headers.get('host') ||
+    ''
+  )
+    .toLowerCase()
+    .replace(/:\d+$/, '')
+    .trim();
+
+  // Route careers.appointmentlyy.com (or any careers.* host) root directly to the public /apply landing page.
+  if (
+    (incomingHost === 'careers.appointmentlyy.com' || incomingHost.startsWith('careers.')) &&
+    request.nextUrl.pathname === '/'
+  ) {
+    const rewriteUrl = request.nextUrl.clone();
+    rewriteUrl.pathname = '/apply';
+    return NextResponse.rewrite(rewriteUrl);
   }
   const blocked = await authGate(request);
   if (blocked) {
