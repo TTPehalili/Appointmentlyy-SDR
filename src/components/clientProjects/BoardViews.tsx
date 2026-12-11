@@ -408,7 +408,7 @@ export function KanbanView({ tasks, allTasks, people, labels, onOpen, onMove, on
         .map((lane) => (
           <div key={lane.key} className="flex flex-col gap-2" data-testid="cp-lane">
             {lane.title && <h3 className="cp-lane-title text-small font-medium text-fg-secondary">{lane.title}</h3>}
-            <div data-cp-scroll className="cp-board -mx-4 flex snap-x snap-mandatory items-start gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:snap-none md:grid-cols-4 md:overflow-visible md:px-0 [&>section]:w-[86%] [&>section]:shrink-0 [&>section]:snap-start md:[&>section]:w-auto">
+            <div data-cp-scroll className="cp-board -mx-4 flex snap-x snap-mandatory items-start gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:snap-none md:grid-cols-2 xl:grid-cols-4 md:overflow-visible md:px-0 [&>section]:w-[86%] [&>section]:shrink-0 [&>section]:snap-start md:[&>section]:w-auto">
               {TASK_STATUSES.map((s) => {
                 const list = lane.tasks.filter((t) => t.status === s).sort(columnOrder);
                 return <Column key={s} col={`${lane.key}|${s}`} title={STATUS_LABEL[s]} status={s} tasks={list} drag={drag} droppable limit={swimlane === 'none' ? limits[s] || undefined : undefined} render={card} />;

@@ -131,7 +131,7 @@ function FilterBar({ f, set, project, list, shown, total }: { f: Filters; set: (
   const labels = project.labels ?? [];
   const on = JSON.stringify({ ...f, sort: '' }) !== JSON.stringify({ ...NO_FILTERS, sort: '' });
   return (
-    <div className="flex flex-wrap items-center gap-2 [&>div.sel]:w-36" data-testid="cp-list-filters">
+    <div className="flex flex-wrap items-center gap-2 [&>div.sel]:min-w-[10.5rem] [&>div.sel]:w-auto [&>div.sel_select]:whitespace-nowrap" data-testid="cp-list-filters">
       <div className="relative w-full sm:w-56">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-fg-tertiary" aria-hidden />
         <Input aria-label="Search cards" placeholder="Search title or key" value={f.q} onChange={(e) => set({ ...f, q: e.target.value })} className="h-8 pl-8" data-testid="cp-search" />
@@ -203,7 +203,7 @@ function FilterBar({ f, set, project, list, shown, total }: { f: Filters; set: (
         </div>
       )}
       {list && (
-        <div className="sel">
+        <div className="sel min-w-[11.5rem]">
           <Select aria-label="Sort" value={f.sort} onChange={(e) => set({ ...f, sort: e.target.value })} className="h-8">
             <option value="due_asc">Due: soonest first</option>
             <option value="due_desc">Due: latest first</option>
