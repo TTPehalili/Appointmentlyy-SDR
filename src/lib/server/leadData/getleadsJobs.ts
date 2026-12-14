@@ -678,35 +678,50 @@ export async function pullDecisionMakersForCompanies(
 
     // Default (or fallback if custom title search returned 0): GetLeads decision-makers lookup
     if (!rows.length) {
-      const payload: Json = {
-        limit: reqLimit,
-        require_email: true,
-        email_status: ['VALID'],
-      };
-      if (domain) payload.domain = domain;
-      else if (linkedinUrl) payload.linkedin_company_url = linkedinUrl;
-      else if (companyName) {
-        payload.company_name = companyName;
-        payload.company_name_match = 'exact';
-      } else {
-        warnings.push(`Skipped "${companyName || co.companyId}" (no domain, LinkedIn URL, or company name).`);
-        continue;
-      }
-
-      const dmRes = await callGetLeadsApi(cfg, 'POST', '/contacts/lookup/decision-makers', payload);
-      if (dmRes.ok) {
-        rows = Array.isArray(dmRes.json.contacts)
+      const runDmLookup = async (matchMode: 'exact' | 'contains') => {
+        const payload: Json = {
+          limit: reqLimit,
+          require_email: true,
+          email_status: ['VALID'],
+        };
+        if (domain) payload.domain = domain;
+        else if (linkedinUrl) payload.linkedin_company_url = linkedinUrl;
+        else if (companyName) {
+          payload.company_name = companyName;
+          payload.company_name_match = matchMode;
+        } else {
+          return { skipped: true as const };
+        }
+        const dmRes = await callGetLeadsApi(cfg, 'POST', '/contacts/lookup/decision-makers', payload);
+        if (!dmRes.ok) return { skipped: false as const, err: dmRes };
+        const list = Array.isArray(dmRes.json.contacts)
           ? dmRes.json.contacts
           : Array.isArray(dmRes.json.data)
             ? dmRes.json.data
             : Array.isArray(dmRes.json.decision_makers)
               ? dmRes.json.decision_makers
               : [];
-      } else {
-        if (dmRes.kind === 'quota') {
-          return { ok: false, status: dmRes.status, kind: 'quota', error: dmRes.message };
+        return { skipped: false as const, list };
+      };
+
+      const first = await runDmLookup('exact');
+      if (first.skipped) {
+        warnings.push(`Skipped "${companyName || co.companyId}" (no domain, LinkedIn URL, or company name).`);
+        continue;
+      }
+      if ('err' in first && first.err) {
+        if (first.err.kind === 'quota') {
+          return { ok: false, status: first.err.status, kind: 'quota', error: first.err.message };
         }
-        callErr = dmRes.message;
+        callErr = first.err.message;
+      } else if ('list' in first && first.list && first.list.length > 0) {
+        rows = first.list;
+      } else if (!domain && !linkedinUrl && companyName.length >= 4) {
+        // LinkedIn job posts sometimes omit company_domain and use a shortened/acronym company name.
+        const second = await runDmLookup('contains');
+        if (!second.skipped && 'list' in second && second.list && second.list.length > 0) {
+          rows = second.list;
+        }
       }
     }
 

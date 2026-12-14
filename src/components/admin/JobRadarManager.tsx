@@ -155,6 +155,10 @@ export default function JobRadarManager() {
   const [requirePhone, setRequirePhone] = useState(false);
   const [isPullingPeople, setIsPullingPeople] = useState(false);
   const [pullingCompanyId, setPullingCompanyId] = useState<string | null>(null);
+  const [pullFeedback, setPullFeedback] = useState<{
+    tone: 'success' | 'info' | 'error';
+    message: string;
+  } | null>(null);
   const [pulledContacts, setPulledContacts] = useState<PulledDecisionMaker[]>([]);
   const [selectedContactIds, setSelectedContactIds] = useState<Set<string>>(new Set());
   const [pushedContactIds, setPushedContactIds] = useState<Set<string>>(new Set());
@@ -328,11 +332,15 @@ export default function JobRadarManager() {
     });
   };
 
-  const pullPeople = async (targetCompanies: JobSignalCompanyGroup[]) => {
+  const pullPeople = async (targetCompanies: JobSignalCompanyGroup[], fromCompanyRow = false) => {
     if (!targetCompanies.length) return;
     setIsPullingPeople(true);
-    setPullingCompanyId(targetCompanies.length === 1 ? targetCompanies[0].id : null);
+    setPullingCompanyId(fromCompanyRow && targetCompanies.length === 1 ? targetCompanies[0].id : null);
     setStatusError(null);
+    setPullFeedback({
+      tone: 'info',
+      message: `Looking up decision-makers for ${targetCompanies.map((c) => c.companyName).slice(0, 3).join(', ')}${targetCompanies.length > 3 ? ` +${targetCompanies.length - 3} more` : ''}…`,
+    });
 
     try {
       const parsedPerCo = Math.min(Math.max(Math.floor(Number(limitPerCompanyInput) || 2), 1), 25);
@@ -357,13 +365,15 @@ export default function JobRadarManager() {
           })),
           targetTitles: targetTitles.trim() || undefined,
           limitPerCompany: parsedPerCo,
-          maxTotalContacts: targetCompanies.length === 1 ? parsedPerCo : parsedTotal,
+          maxTotalContacts: fromCompanyRow && targetCompanies.length === 1 ? parsedPerCo : parsedTotal,
           requirePhone,
         }),
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        setStatusError(data.error || 'Could not pull decision-makers.');
+        const errMsg = data.error || 'Could not pull decision-makers.';
+        setStatusError(errMsg);
+        setPullFeedback({ tone: 'error', message: errMsg });
         return;
       }
 
@@ -374,8 +384,14 @@ export default function JobRadarManager() {
       }
 
       if (!incoming.length) {
-        setActionToast('No verified decision-makers matched those companies with the current title filter.');
-        setTimeout(() => setActionToast(null), 5000);
+        const names = targetCompanies.map((c) => c.companyName).join(', ');
+        const missingDomain = targetCompanies.every((c) => !c.companyDomain && !c.companyLinkedinUrl);
+        const msg = `No verified decision-makers found in GetLeads for ${names} (0 credits used).${
+          missingDomain
+            ? ' This job post had no website domain attached — try selecting a company with a website domain or clearing Target titles.'
+            : ' Try clearing Target titles or unchecking Phone.'
+        }`;
+        setPullFeedback({ tone: 'info', message: msg });
         return;
       }
 
@@ -389,12 +405,14 @@ export default function JobRadarManager() {
         for (const c of incoming) next.add(c.id);
         return next;
       });
-      setActionToast(
-        `Pulled ${incoming.length} decision-maker${incoming.length === 1 ? '' : 's'} for review below before exporting.`,
-      );
-      setTimeout(() => setActionToast(null), 5000);
+      setPullFeedback({
+        tone: 'success',
+        message: `Pulled ${incoming.length} decision-maker${incoming.length === 1 ? '' : 's'} (${incoming.length} ${incoming.length === 1 ? 'credit' : 'credits'} used). Review below before pushing to Dialer or exporting CSV.`,
+      });
     } catch {
-      setStatusError('Network error while pulling decision-makers.');
+      const errMsg = 'Network error while pulling decision-makers.';
+      setStatusError(errMsg);
+      setPullFeedback({ tone: 'error', message: errMsg });
     } finally {
       setIsPullingPeople(false);
       setPullingCompanyId(null);
@@ -1020,7 +1038,7 @@ export default function JobRadarManager() {
                           size="sm"
                           variant="secondary"
                           disabled={isPullingPeople}
-                          onClick={() => pullPeople([co])}
+                          onClick={() => pullPeople([co], true)}
                           icon={<Users />}
                         >
                           {isPullingThis ? 'Pulling…' : 'Find decision-makers'}
@@ -1216,7 +1234,7 @@ export default function JobRadarManager() {
                   variant="brand"
                   className="w-full"
                   disabled={isPullingPeople || qualifiedCompanies.length === 0}
-                  onClick={() => pullPeople(qualifiedCompanies)}
+                  onClick={() => pullPeople(qualifiedCompanies, false)}
                   icon={<Users />}
                 >
                   {isPullingPeople && !pullingCompanyId
@@ -1225,6 +1243,20 @@ export default function JobRadarManager() {
                 </Button>
               </div>
             </div>
+
+            {pullFeedback && (
+              <div
+                className={`rounded-md border p-3 text-small ${
+                  pullFeedback.tone === 'error'
+                    ? 'border-danger-fg/30 bg-danger-bg text-danger-fg'
+                    : pullFeedback.tone === 'success'
+                      ? 'border-success-fg/25 bg-success-bg text-success-fg'
+                      : 'border-line bg-subtle text-fg-secondary'
+                }`}
+              >
+                {pullFeedback.message}
+              </div>
+            )}
 
             {qualifiedCompanies.length > 0 && (
               <div className="space-y-2 rounded-md border border-line bg-subtle p-3">
