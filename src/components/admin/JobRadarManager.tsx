@@ -135,6 +135,9 @@ export default function JobRadarManager() {
   // Step 02 — Qualify accounts state
   const [companies, setCompanies] = useState<JobSignalCompanyGroup[]>([]);
   const [totalMatchingPostings, setTotalMatchingPostings] = useState<number>(0);
+  const [nextOffset, setNextOffset] = useState<number>(0);
+  const [hasMoreCompanies, setHasMoreCompanies] = useState<boolean>(false);
+  const [isLoadingMore, setIsLoadingMore] = useState<boolean>(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [filterText, setFilterText] = useState('');
@@ -188,11 +191,11 @@ export default function JobRadarManager() {
     if (preset.targetTitles !== undefined) setTargetTitles(preset.targetTitles);
   };
 
-  const runSearch = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    setIsSearching(true);
+  const executeSearch = async (append: boolean) => {
+    if (append) setIsLoadingMore(true);
+    else setIsSearching(true);
     setStatusError(null);
-    setWarnings([]);
+    if (!append) setWarnings([]);
 
     try {
       const parsedCompanies = companyListInput
@@ -212,7 +215,7 @@ export default function JobRadarManager() {
           linkedinOnly,
           workplaceType,
           postedWithinDays,
-          limit: 40,
+          offset: append ? nextOffset : 0,
         }),
       });
       const data = await res.json();
@@ -222,20 +225,59 @@ export default function JobRadarManager() {
       }
 
       const found: JobSignalCompanyGroup[] = Array.isArray(data.companies) ? data.companies : [];
-      setCompanies(found);
       setTotalMatchingPostings(Number(data.totalMatchingPostings || 0));
+      setNextOffset(Number(data.nextOffset || 0));
+      setHasMoreCompanies(Boolean(data.hasMore));
       setJobsFairUse(data.jobsFairUse || null);
-      setWarnings(Array.isArray(data.warnings) ? data.warnings : []);
+      setWarnings((prev) =>
+        append
+          ? Array.from(new Set([...prev, ...(Array.isArray(data.warnings) ? data.warnings : [])]))
+          : Array.isArray(data.warnings)
+            ? data.warnings
+            : [],
+      );
       setHasSearched(true);
-      setQualifiedIds(new Set());
-      // Auto-expand the first 3 companies so the user immediately sees job excerpts & links
-      setExpandedCompanyIds(new Set(found.slice(0, 3).map((c) => c.id)));
-      setExpandedDescIds(new Set());
+
+      if (append) {
+        setCompanies((prev) => {
+          const map = new Map(prev.map((c) => [c.id, { ...c, postings: [...c.postings], matchedTerms: [...c.matchedTerms], countries: [...c.countries] }]));
+          for (const co of found) {
+            const existing = map.get(co.id);
+            if (!existing) {
+              map.set(co.id, co);
+            } else {
+              const seenPostIds = new Set(existing.postings.map((p) => p.id));
+              for (const p of co.postings) {
+                if (!seenPostIds.has(p.id)) existing.postings.push(p);
+              }
+              existing.openRoleCount = existing.postings.length;
+              for (const t of co.matchedTerms) {
+                if (!existing.matchedTerms.includes(t)) existing.matchedTerms.push(t);
+              }
+              for (const c of co.countries) {
+                if (!existing.countries.includes(c)) existing.countries.push(c);
+              }
+            }
+          }
+          return Array.from(map.values());
+        });
+      } else {
+        setCompanies(found);
+        setQualifiedIds(new Set());
+        setExpandedCompanyIds(new Set(found.slice(0, 3).map((c) => c.id)));
+        setExpandedDescIds(new Set());
+      }
     } catch {
       setStatusError('Network error while searching job postings.');
     } finally {
       setIsSearching(false);
+      setIsLoadingMore(false);
     }
+  };
+
+  const runSearch = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    await executeSearch(false);
   };
 
   const filteredCompanies = useMemo(() => {
@@ -1056,6 +1098,20 @@ export default function JobRadarManager() {
                   </div>
                 );
               })}
+            </div>
+          )}
+
+          {hasMoreCompanies && (
+            <div className="flex items-center justify-center border-t border-line bg-subtle/50 p-3">
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={isLoadingMore}
+                onClick={() => executeSearch(true)}
+                icon={<Search className={isLoadingMore ? 'animate-pulse' : ''} />}
+              >
+                {isLoadingMore ? 'Loading more companies…' : 'Load more companies'}
+              </Button>
             </div>
           )}
         </Card>

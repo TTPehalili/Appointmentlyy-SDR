@@ -97,8 +97,10 @@ export interface JobSignalsSearchParams {
   workplaceType?: 'any' | 'remote' | 'hybrid' | 'onsite';
   /** Number of days back (e.g. 7, 14, 30) or 0 for any time. */
   postedWithinDays?: number;
-  /** Max postings to fetch per search query (capped at 100). */
+  /** Max postings to fetch per search query (default 50–100, max 100). */
   limit?: number;
+  /** Offset into GetLeads job search results for loading more companies. */
+  offset?: number;
 }
 
 export interface JobSignalsSearchResult {
@@ -106,6 +108,8 @@ export interface JobSignalsSearchResult {
   companies: JobSignalCompanyGroup[];
   totalMatchingPostings: number;
   fetchedPostings: number;
+  nextOffset: number;
+  hasMore: boolean;
   jobsFairUse?: JobsFairUseSummary;
   warnings: string[];
 }
@@ -497,6 +501,8 @@ export async function searchJobSignals(
       companies: grouped,
       totalMatchingPostings: allPostings.length,
       fetchedPostings: allPostings.length,
+      nextOffset: 0,
+      hasMore: false,
       jobsFairUse: parseFairUse(res.json.jobs_fair_use),
       warnings,
     };
@@ -536,8 +542,10 @@ export async function searchJobSignals(
   }
 
   const totalCalls = triggers.length * countryList.length;
-  const requestedTotal = Math.min(Math.max(Number(params.limit) || 40, 5), 100);
-  const perCallLimit = Math.min(100, Math.max(10, Math.ceil(requestedTotal / Math.max(1, totalCalls))));
+  const offset = Math.max(0, Math.floor(Number(params.offset) || 0));
+  // Fetch enough postings per query so multi-city postings from one employer don't crowd out other companies.
+  const defaultPerCall = totalCalls <= 2 ? 100 : totalCalls <= 5 ? 60 : 40;
+  const perCallLimit = Math.min(100, Math.max(25, Number(params.limit) || defaultPerCall));
 
   const tasks: Array<{ label: string; body: Json }> = [];
   for (const trig of triggers) {
@@ -546,6 +554,7 @@ export async function searchJobSignals(
         ...trig.extra,
         status: 'open',
         limit: perCallLimit,
+        offset,
         ...(country ? { country } : {}),
         ...(linkedinOnly ? { sources: ['linkedin'] } : {}),
         ...(workplace ? { workplace_type: workplace } : {}),
@@ -564,6 +573,7 @@ export async function searchJobSignals(
 
   const allPostings: JobSignalPosting[] = [];
   let totalMatching = 0;
+  let anyFullPage = false;
   let lastFairUse: JobsFairUseSummary | undefined;
   let firstErr: CallRes | null = null;
 
@@ -578,6 +588,7 @@ export async function searchJobSignals(
     const fu = parseFairUse(json.jobs_fair_use);
     if (fu) lastFairUse = fu;
     const rows: Json[] = Array.isArray(json.data) ? json.data : [];
+    if (rows.length >= perCallLimit) anyFullPage = true;
     for (const row of rows) {
       allPostings.push(normalizePosting(row, item.label));
     }
@@ -593,6 +604,8 @@ export async function searchJobSignals(
     companies,
     totalMatchingPostings: totalMatching,
     fetchedPostings: allPostings.length,
+    nextOffset: offset + perCallLimit,
+    hasMore: anyFullPage,
     jobsFairUse: lastFairUse,
     warnings,
   };

@@ -78,7 +78,8 @@ export async function POST(req: NextRequest) {
         ? body.workplaceType
         : 'any',
     postedWithinDays: typeof body.postedWithinDays === 'number' ? body.postedWithinDays : 30,
-    limit: typeof body.limit === 'number' ? body.limit : 40,
+    limit: typeof body.limit === 'number' ? body.limit : undefined,
+    offset: typeof body.offset === 'number' ? body.offset : 0,
   });
 
   if (!result.ok) {
