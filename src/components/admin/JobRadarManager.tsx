@@ -1,183 +1,797 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ExternalLink, Phone, Mail, CheckCircle2, RefreshCw, SlidersHorizontal, Zap } from 'lucide-react';
-import { Avatar, Button, Card, PageHeader, SearchInput, SegmentedControl, StatusDot } from '@/components/ui';
-import LinkedinIcon from '@/components/icons/LinkedinIcon';
 import {
-  JobSignalRecord,
-  JobSignalCategory,
-  JobSignalCountry,
-} from '@/lib/jobRadarStore';
-import { INITIAL_CURATED_JOB_SIGNALS } from '@/lib/curatedJobSignals';
-import { getStoredContacts, saveStoredContacts, ContactRecord } from '@/lib/leadStore';
+  AlertCircle,
+  Briefcase,
+  Building2,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Download,
+  ExternalLink,
+  FileText,
+  Mail,
+  Phone,
+  Search,
+  Sparkles,
+  Users,
+} from 'lucide-react';
+import {
+  Avatar,
+  Button,
+  Card,
+  PageHeader,
+  SearchInput,
+  SegmentedControl,
+  StatusDot,
+} from '@/components/ui';
+import LinkedinIcon from '@/components/icons/LinkedinIcon';
+import { getStoredContacts, saveStoredContacts, type ContactRecord } from '@/lib/leadStore';
+import type {
+  GetLeadsUsageSummary,
+  JobSignalCompanyGroup,
+  JobSignalMode,
+  JobsFairUseSummary,
+  PulledDecisionMaker,
+} from '@/lib/server/leadData/getleadsJobs';
+
+const COUNTRY_OPTIONS = [
+  { code: 'US', label: 'United States' },
+  { code: 'AU', label: 'Australia' },
+  { code: 'GB', label: 'United Kingdom' },
+  { code: 'CA', label: 'Canada' },
+] as const;
+
+const PRESETS: Array<{
+  label: string;
+  mode: JobSignalMode;
+  roleQuery?: string;
+  descriptionQuery?: string;
+  targetTitles?: string;
+}> = [
+  {
+    label: 'Business Development Manager',
+    mode: 'role',
+    roleQuery: 'Business Development Manager',
+    descriptionQuery: '',
+    targetTitles: 'VP Sales, Head of Sales, CRO, Chief Revenue Officer, Founder, CEO',
+  },
+  {
+    label: 'SDR / Appointment Setter',
+    mode: 'role',
+    roleQuery: 'SDR, Sales Development Representative',
+    descriptionQuery: '',
+    targetTitles: 'VP Sales, Head of Sales, Director of Sales Development, CRO, Founder',
+  },
+  {
+    label: 'Apollo / ZoomInfo / Lusha',
+    mode: 'description',
+    roleQuery: '',
+    descriptionQuery: 'apollo.io, zoominfo, lusha',
+    targetTitles: 'VP Sales, Head of Sales, RevOps, Head of Growth, Founder',
+  },
+  {
+    label: 'HubSpot / Salesforce',
+    mode: 'description',
+    roleQuery: '',
+    descriptionQuery: 'hubspot, salesforce',
+    targetTitles: 'VP Sales, Head of RevOps, Sales Operations, CRO',
+  },
+];
+
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function HighlightedExcerpt({ text, terms }: { text: string; terms: string[] }) {
+  const cleanTerms = terms.map((t) => t.trim()).filter((t) => t.length >= 2);
+  if (!cleanTerms.length) return <span>{text}</span>;
+  const re = new RegExp(`(${cleanTerms.map(escapeRegExp).join('|')})`, 'gi');
+  const parts = text.split(re);
+  return (
+    <>
+      {parts.map((part, idx) =>
+        idx % 2 === 1 ? (
+          <mark
+            key={idx}
+            className="rounded-xs bg-brand-subtle px-1 py-0.5 font-medium text-brand-text"
+          >
+            {part}
+          </mark>
+        ) : (
+          <React.Fragment key={idx}>{part}</React.Fragment>
+        ),
+      )}
+    </>
+  );
+}
+
+function csvCell(v: string | undefined): string {
+  const s = (v || '').replace(/\r?\n/g, ' ').trim();
+  if (/[",]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+  return s;
+}
 
 export default function JobRadarManager() {
-  const [country, setCountry] = useState<JobSignalCountry>('ALL');
-  const [category, setCategory] = useState<JobSignalCategory | 'all'>('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [signals, setSignals] = useState<JobSignalRecord[]>(INITIAL_CURATED_JOB_SIGNALS);
-  const [isLoading, setIsLoading] = useState(false);
-  const [activeSignal, setActiveSignal] = useState<JobSignalRecord | null>(null);
-  const [pushedLeadIds, setPushedLeadIds] = useState<Set<string>>(new Set());
-  const [actionToast, setActionToast] = useState<string | null>(null);
-  const [geminiStatus, setGeminiStatus] = useState<string>('Live Radar Ready');
+  // Usage / status
+  const [usage, setUsage] = useState<GetLeadsUsageSummary | null>(null);
+  const [jobsFairUse, setJobsFairUse] = useState<JobsFairUseSummary | null>(null);
+  const [statusError, setStatusError] = useState<string | null>(null);
 
-  const fetchJobSignals = async (forceGemini: boolean = false) => {
-    setIsLoading(true);
-    setGeminiStatus(forceGemini ? 'Gemini AI Crawling Live Remote Job Posts...' : 'Filtering Signals...');
+  // Step 01 — Search trigger state
+  const [mode, setMode] = useState<JobSignalMode>('role');
+  const [roleQuery, setRoleQuery] = useState('Business Development Manager');
+  const [descriptionQuery, setDescriptionQuery] = useState('');
+  const [companyListInput, setCompanyListInput] = useState('');
+  const [countries, setCountries] = useState<string[]>(['US', 'AU', 'GB', 'CA']);
+  const [linkedinOnly, setLinkedinOnly] = useState(true);
+  const [workplaceType, setWorkplaceType] = useState<'any' | 'remote' | 'hybrid' | 'onsite'>('any');
+  const [postedWithinDays, setPostedWithinDays] = useState<number>(30);
+  const [isSearching, setIsSearching] = useState(false);
+
+  // Step 02 — Qualify accounts state
+  const [companies, setCompanies] = useState<JobSignalCompanyGroup[]>([]);
+  const [totalMatchingPostings, setTotalMatchingPostings] = useState<number>(0);
+  const [hasSearched, setHasSearched] = useState(false);
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const [filterText, setFilterText] = useState('');
+  const [qualifiedIds, setQualifiedIds] = useState<Set<string>>(new Set());
+  const [expandedCompanyIds, setExpandedCompanyIds] = useState<Set<string>>(new Set());
+  const [expandedDescIds, setExpandedDescIds] = useState<Set<string>>(new Set());
+
+  // Step 03 — Pull decision-makers & Review state
+  const [targetTitles, setTargetTitles] = useState(
+    'VP Sales, Head of Sales, CRO, Chief Revenue Officer, Founder, CEO',
+  );
+  const [limitPerCompanyInput, setLimitPerCompanyInput] = useState<string>('2');
+  const [maxTotalLeadsInput, setMaxTotalLeadsInput] = useState<string>('10');
+  const [requirePhone, setRequirePhone] = useState(false);
+  const [isPullingPeople, setIsPullingPeople] = useState(false);
+  const [pullingCompanyId, setPullingCompanyId] = useState<string | null>(null);
+  const [pulledContacts, setPulledContacts] = useState<PulledDecisionMaker[]>([]);
+  const [selectedContactIds, setSelectedContactIds] = useState<Set<string>>(new Set());
+  const [pushedContactIds, setPushedContactIds] = useState<Set<string>>(new Set());
+  const [actionToast, setActionToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/admin/job-radar', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((data) => {
+        if (cancelled) return;
+        if (data?.usage) setUsage(data.usage);
+        if (data?.configured === false) {
+          setStatusError(data.error || 'GetLeads API key is not configured.');
+        }
+      })
+      .catch(() => {
+        // Non-blocking status check
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const toggleCountry = (code: string) => {
+    setCountries((prev) =>
+      prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code],
+    );
+  };
+
+  const applyPreset = (preset: (typeof PRESETS)[number]) => {
+    setMode(preset.mode);
+    setRoleQuery(preset.roleQuery ?? '');
+    setDescriptionQuery(preset.descriptionQuery ?? '');
+    if (preset.targetTitles !== undefined) setTargetTitles(preset.targetTitles);
+  };
+
+  const runSearch = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    setIsSearching(true);
+    setStatusError(null);
+    setWarnings([]);
+
     try {
+      const parsedCompanies = companyListInput
+        .split(/[\n,]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+
       const res = await fetch('/api/admin/job-radar', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          country,
-          category,
-          searchQuery,
-          forceFreshGemini: forceGemini,
+          mode,
+          roleQuery: roleQuery.trim() || undefined,
+          descriptionQuery: descriptionQuery.trim() || undefined,
+          companies: mode === 'enrich' ? parsedCompanies : undefined,
+          countries,
+          linkedinOnly,
+          workplaceType,
+          postedWithinDays,
+          limit: 40,
         }),
       });
       const data = await res.json();
-      if (data?.signals) {
-        setSignals(data.signals);
-        if (data.geminiLiveActive) {
-          setGeminiStatus(`Gemini extracted ${data.totalCount} active job signals`);
-        } else {
-          setGeminiStatus(`Loaded ${data.totalCount} high-yield target signals`);
-        }
+      if (!res.ok || !data.ok) {
+        setStatusError(data.error || 'Could not search job postings.');
+        return;
       }
-    } catch (err) {
-      console.warn('[JobRadar] Fetch failed:', err);
+
+      const found: JobSignalCompanyGroup[] = Array.isArray(data.companies) ? data.companies : [];
+      setCompanies(found);
+      setTotalMatchingPostings(Number(data.totalMatchingPostings || 0));
+      setJobsFairUse(data.jobsFairUse || null);
+      setWarnings(Array.isArray(data.warnings) ? data.warnings : []);
+      setHasSearched(true);
+      setQualifiedIds(new Set());
+      // Auto-expand the first 3 companies so the user immediately sees job excerpts & links
+      setExpandedCompanyIds(new Set(found.slice(0, 3).map((c) => c.id)));
+      setExpandedDescIds(new Set());
+    } catch {
+      setStatusError('Network error while searching job postings.');
     } finally {
-      setIsLoading(false);
+      setIsSearching(false);
     }
   };
 
-  useEffect(() => {
-    fetchJobSignals(false);
-  }, [country, category]);
+  const filteredCompanies = useMemo(() => {
+    const q = filterText.trim().toLowerCase();
+    if (!q) return companies;
+    return companies.filter(
+      (c) =>
+        c.companyName.toLowerCase().includes(q) ||
+        c.companyDomain.toLowerCase().includes(q) ||
+        c.matchedTerms.some((t) => t.toLowerCase().includes(q)) ||
+        c.postings.some(
+          (p) =>
+            p.title.toLowerCase().includes(q) ||
+            p.location.toLowerCase().includes(q) ||
+            p.description.toLowerCase().includes(q),
+        ),
+    );
+  }, [companies, filterText]);
 
-  const handlePushToCallingFloor = (signal: JobSignalRecord) => {
+  const toggleQualified = (id: string) => {
+    setQualifiedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleExpandCompany = (id: string) => {
+    setExpandedCompanyIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleExpandDesc = (postingId: string) => {
+    setExpandedDescIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(postingId)) next.delete(postingId);
+      else next.add(postingId);
+      return next;
+    });
+  };
+
+  const pullPeople = async (targetCompanies: JobSignalCompanyGroup[]) => {
+    if (!targetCompanies.length) return;
+    setIsPullingPeople(true);
+    setPullingCompanyId(targetCompanies.length === 1 ? targetCompanies[0].id : null);
+    setStatusError(null);
+
+    try {
+      const parsedPerCo = Math.min(Math.max(Math.floor(Number(limitPerCompanyInput) || 2), 1), 25);
+      const parsedTotalRaw = maxTotalLeadsInput.trim() ? Math.floor(Number(maxTotalLeadsInput)) : NaN;
+      const parsedTotal =
+        Number.isFinite(parsedTotalRaw) && parsedTotalRaw > 0
+          ? Math.min(parsedTotalRaw, 500)
+          : undefined;
+
+      const res = await fetch('/api/admin/job-radar/decision-makers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          companies: targetCompanies.map((c) => ({
+            companyId: c.id,
+            companyName: c.companyName,
+            companyDomain: c.companyDomain || undefined,
+            companyLinkedinUrl: c.companyLinkedinUrl || undefined,
+            jobTitle: c.postings[0]?.title || '',
+            linkedinJobUrl: c.postings[0]?.primaryUrl || '',
+            matchedTerms: c.matchedTerms,
+          })),
+          targetTitles: targetTitles.trim() || undefined,
+          limitPerCompany: parsedPerCo,
+          maxTotalContacts: targetCompanies.length === 1 ? parsedPerCo : parsedTotal,
+          requirePhone,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setStatusError(data.error || 'Could not pull decision-makers.');
+        return;
+      }
+
+      const incoming: PulledDecisionMaker[] = Array.isArray(data.contacts) ? data.contacts : [];
+      if (data.usage) setUsage(data.usage);
+      if (Array.isArray(data.warnings) && data.warnings.length) {
+        setWarnings((prev) => Array.from(new Set([...prev, ...data.warnings])));
+      }
+
+      if (!incoming.length) {
+        setActionToast('No verified decision-makers matched those companies with the current title filter.');
+        setTimeout(() => setActionToast(null), 5000);
+        return;
+      }
+
+      setPulledContacts((prev) => {
+        const existingIds = new Set(prev.map((p) => p.id));
+        const merged = [...incoming.filter((c) => !existingIds.has(c.id)), ...prev];
+        return merged;
+      });
+      setSelectedContactIds((prev) => {
+        const next = new Set(prev);
+        for (const c of incoming) next.add(c.id);
+        return next;
+      });
+      setActionToast(
+        `Pulled ${incoming.length} decision-maker${incoming.length === 1 ? '' : 's'} for review below before exporting.`,
+      );
+      setTimeout(() => setActionToast(null), 5000);
+    } catch {
+      setStatusError('Network error while pulling decision-makers.');
+    } finally {
+      setIsPullingPeople(false);
+      setPullingCompanyId(null);
+    }
+  };
+
+  const qualifiedCompanies = useMemo(
+    () => companies.filter((c) => qualifiedIds.has(c.id)),
+    [companies, qualifiedIds],
+  );
+
+  const estimatedMaxCredits = useMemo(() => {
+    const perCo = Math.min(Math.max(Math.floor(Number(limitPerCompanyInput) || 2), 1), 25);
+    const raw = qualifiedCompanies.length * perCo;
+    const totalCap = maxTotalLeadsInput.trim() ? Math.floor(Number(maxTotalLeadsInput)) : NaN;
+    if (Number.isFinite(totalCap) && totalCap > 0) return Math.min(raw, totalCap);
+    return raw;
+  }, [qualifiedCompanies.length, limitPerCompanyInput, maxTotalLeadsInput]);
+
+  const selectedContacts = useMemo(
+    () => pulledContacts.filter((c) => selectedContactIds.has(c.id)),
+    [pulledContacts, selectedContactIds],
+  );
+
+  const toggleContactSelected = (id: string) => {
+    setSelectedContactIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handlePushSelectedToDialer = () => {
+    if (!selectedContacts.length) return;
     try {
       const existing = getStoredContacts();
-      const newLead: ContactRecord = {
-        id: `job_lead_${Date.now()}`,
-        name: signal.decisionMaker.name,
-        company: signal.companyName,
-        title: signal.decisionMaker.title,
-        department: 'Sales & Executive Leadership',
-        email: signal.decisionMaker.email || `contact@${signal.website.replace(/^https?:\/\//, '').replace(/\/.*$/, '')}`,
-        phone: signal.decisionMaker.phone || '+1 (555) 019-2831',
-        headcount: '25-150 seats',
-        website: signal.website,
-        linkedinUrl: signal.decisionMaker.linkedinUrl,
-        assignedRep: 'Emil Halili',
-        tenantId: 'APPOINTMENTLYY',
-        folderId: 'folder_job_signals',
-        folderName: `Target Hires: ${signal.categoryLabel}`,
-        industry: signal.country === 'AU' ? 'Australian B2B' : 'US Tech & B2B Services',
-        location: signal.location,
-        status: 'New Lead',
-        dealValue: signal.country === 'AU' ? 8500 : 9500,
-        cadenceDay: 0, // not in a cadence yet
-        touchNumber: 0,
-        leadNotes: `Hiring Signal: Actively recruiting for ${signal.jobTitle}. Stated Budget: ${signal.budgetRange.baseSalary} (${signal.budgetRange.contractType}). Source: ${signal.sourcePlatform}. Why they need us: ${signal.whyTheyNeedUs}`,
-        footprint: [
-          {
-            id: `fp_${Date.now()}`,
-            timestamp: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' • ' + new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
-            isoDate: new Date().toISOString(),
-            type: 'status',
-            title: 'Hiring Signal Captured via Super Admin Job Radar',
-            summary: `Company has open active budget for ${signal.jobTitle}. Budget: ${signal.budgetRange.baseSalary}. Identified hiring authority: ${signal.decisionMaker.name} (${signal.decisionMaker.title}).`,
-            repName: 'Emil Halili',
-          },
-        ],
-      };
+      const now = new Date();
+      const stamp = `${now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })} • ${now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`;
 
-      saveStoredContacts([newLead, ...existing]);
-      setPushedLeadIds((prev) => new Set(prev).add(signal.id));
-      setActionToast(`Pushed "${signal.companyName}" directly to Calling Floor (/cockpit) as a Qualified Lead.`);
-      setTimeout(() => setActionToast(null), 4000);
-    } catch (err) {
-      console.warn('[JobRadar] Failed to push lead:', err);
+      const newLeads: ContactRecord[] = selectedContacts.map((c, idx) => {
+        const triggerLabel = c.signalMatchedTerms.length
+          ? c.signalMatchedTerms.join(', ')
+          : c.signalJobTitle || 'Hiring Signal';
+        return {
+          id: `job_sig_${Date.now()}_${idx}`,
+          name: c.name,
+          company: c.company || c.signalCompanyName,
+          title: c.title || 'Decision Maker',
+          department: c.department || 'Sales & Leadership',
+          email: c.email || '',
+          phone: c.phone || '',
+          headcount: c.headcount || '',
+          website: c.website || (c.companyDomain ? `https://${c.companyDomain}` : ''),
+          linkedinUrl: c.linkedinUrl || '',
+          assignedRep: 'Emil Halili',
+          tenantId: 'APPOINTMENTLYY',
+          folderId: 'folder_job_signals',
+          folderName: `Job Signals: ${triggerLabel.slice(0, 42)}`,
+          industry: c.industry || '',
+          location: c.location || '',
+          status: 'New Lead',
+          dealValue: 9500,
+          cadenceDay: 0,
+          touchNumber: 0,
+          leadNotes: `Job Post Signal: ${c.signalCompanyName} is hiring "${c.signalJobTitle}". Matched trigger: ${triggerLabel}.${c.signalJobUrl ? ` Source: ${c.signalJobUrl}` : ''}`,
+          footprint: [
+            {
+              id: `fp_${Date.now()}_${idx}`,
+              timestamp: stamp,
+              isoDate: now.toISOString(),
+              type: 'status',
+              title: 'Captured from Job Post Signals',
+              summary: `Company hiring "${c.signalJobTitle}" (${triggerLabel}). Decision-maker: ${c.name} (${c.title}).`,
+              repName: 'Emil Halili',
+            },
+          ],
+        };
+      });
+
+      saveStoredContacts([...newLeads, ...existing]);
+      setPushedContactIds((prev) => {
+        const next = new Set(prev);
+        for (const c of selectedContacts) next.add(c.id);
+        return next;
+      });
+      setActionToast(
+        `Pushed ${newLeads.length} decision-maker${newLeads.length === 1 ? '' : 's'} to Leads & Dialer.`,
+      );
+      setTimeout(() => setActionToast(null), 5000);
+    } catch {
+      setStatusError('Could not save selected contacts to Leads.');
     }
   };
 
-  const filteredSignals = useMemo(() => {
-    if (!searchQuery.trim()) return signals;
-    const q = searchQuery.toLowerCase().trim();
-    return signals.filter(
-      (s) =>
-        s.companyName.toLowerCase().includes(q) ||
-        s.jobTitle.toLowerCase().includes(q) ||
-        s.jobSummary.toLowerCase().includes(q) ||
-        s.techStack.some((t) => t.toLowerCase().includes(q)) ||
-        s.decisionMaker.name.toLowerCase().includes(q)
+  const handleExportCsv = () => {
+    if (!selectedContacts.length) return;
+    const headers = [
+      'Name',
+      'Title',
+      'Company',
+      'Company Domain',
+      'Work Email',
+      'Email Verified',
+      'Phone',
+      'LinkedIn URL',
+      'Location',
+      'Matched Job Title',
+      'Matched Signal',
+      'Job Post URL',
+    ];
+    const rows = selectedContacts.map((c) =>
+      [
+        c.name,
+        c.title,
+        c.company || c.signalCompanyName,
+        c.companyDomain,
+        c.email,
+        c.emailVerified ? 'Yes' : 'No',
+        c.phone,
+        c.linkedinUrl,
+        c.location,
+        c.signalJobTitle,
+        c.signalMatchedTerms.join('; '),
+        c.signalJobUrl,
+      ]
+        .map(csvCell)
+        .join(','),
     );
-  }, [signals, searchQuery]);
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `job-signals-decision-makers-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Job signals radar"
-        description="US and Australian companies hiring setters and AI roles, with budget and hiring contact."
+        title="Job post signals"
+        description="Find the company hiring, qualify the job post and excerpt, then pull decision-makers to review before exporting."
         secondaryActions={
-          <span className="text-small text-fg-tertiary">Super Admin only</span>
-        }
-        primaryAction={
-          <Button
-            variant="brand"
-            onClick={() => fetchJobSignals(true)}
-            disabled={isLoading}
-            icon={<RefreshCw className={isLoading ? 'animate-spin' : ''} />}
-          >
-            {isLoading ? 'Scanning postings...' : 'Run live search'}
-          </Button>
+          <div className="flex flex-wrap items-center gap-3 text-small text-fg-secondary">
+            {usage?.creditsRemaining !== null && usage?.creditsRemaining !== undefined && (
+              <span className="rounded-sm border border-line bg-surface px-2.5 py-1 tabular-nums">
+                Contact credits: <strong className="text-fg">{usage.creditsRemaining.toLocaleString('en-US')}</strong>
+              </span>
+            )}
+            {jobsFairUse && (
+              <span className="rounded-sm border border-line bg-surface px-2.5 py-1 tabular-nums">
+                Jobs budget: <strong className="text-fg">{jobsFairUse.dailyRemaining.toLocaleString('en-US')}</strong>/day
+              </span>
+            )}
+            <span className="text-fg-tertiary">Super Admin only</span>
+          </div>
         }
       />
 
-      {/* Live Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Country Selector */}
-          <SegmentedControl
-            label="Country"
-            size="sm"
-            value={country}
-            onChange={(v) => setCountry(v as JobSignalCountry)}
-            items={[
-              { value: 'ALL', label: 'All remote (US + AU)' },
-              { value: 'US', label: 'USA remote' },
-              { value: 'AU', label: 'Australia remote' },
-            ]}
-          />
-
-          {/* Category Dropdown */}
-          <SegmentedControl
-            label="Role"
-            size="sm"
-            value={category}
-            onChange={(v) => setCategory(v as JobSignalCategory | 'all')}
-            items={[
-              { value: 'all', label: 'All 3 roles' },
-              { value: 'b2b_appointment_setter', label: 'B2B setters' },
-              { value: 'ai_automation_specialist', label: 'AI automation' },
-              { value: 'ai_sales_enablement', label: 'AI sales enablement' },
-            ]}
-          />
+      {/* 3-Step Workflow Strip */}
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        <div className="rounded-lg border border-line bg-surface p-3.5">
+          <div className="flex items-center justify-between text-caption uppercase tracking-wide text-brand-text">
+            <span>01 · Search the hiring signal</span>
+            <Search className="h-3.5 w-3.5" />
+          </div>
+          <p className="mt-1 text-small text-fg-secondary">
+            Trigger by open role, tool mention in job descriptions, or enrich a company list. Uses the separate Jobs budget (0 contact credits).
+          </p>
         </div>
 
-        <StatusDot
-          tone={isLoading ? 'warning' : 'success'}
-          live={isLoading}
-          label={<span className="text-small text-fg-secondary">{geminiStatus}</span>}
-        />
+        <div className="rounded-lg border border-line bg-surface p-3.5">
+          <div className="flex items-center justify-between text-caption uppercase tracking-wide text-brand-text">
+            <span>02 · Qualify the account</span>
+            <FileText className="h-3.5 w-3.5" />
+          </div>
+          <p className="mt-1 text-small text-fg-secondary">
+            Inspect the highlighted excerpt, full job description, and LinkedIn post. Check accounts that fit before pulling people.
+          </p>
+        </div>
+
+        <div className="rounded-lg border border-line bg-surface p-3.5">
+          <div className="flex items-center justify-between text-caption uppercase tracking-wide text-brand-text">
+            <span>03 · Pull the people</span>
+            <Users className="h-3.5 w-3.5" />
+          </div>
+          <p className="mt-1 text-small text-fg-secondary">
+            Pull decision-makers for qualified companies (1 credit/contact) and review them before pushing to Dialer or exporting CSV.
+          </p>
+        </div>
       </div>
 
+      {/* Step 01: Search Card */}
+      <Card className="p-5">
+        <form onSubmit={runSearch} className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <SegmentedControl
+              label="Signal type"
+              size="sm"
+              value={mode}
+              onChange={(v) => setMode(v as JobSignalMode)}
+              items={[
+                { value: 'role', label: '01 · Role signal' },
+                { value: 'description', label: '02 · Description / tool signal' },
+                { value: 'enrich', label: '03 · Enrich company list' },
+              ]}
+            />
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-caption text-fg-tertiary">Presets:</span>
+              {PRESETS.map((p) => (
+                <button
+                  key={p.label}
+                  type="button"
+                  onClick={() => applyPreset(p)}
+                  className="focus-ring rounded-sm border border-line bg-subtle px-2 py-1 text-caption text-fg-secondary transition-colors hover:border-line-strong hover:text-fg"
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Mode-specific inputs */}
+          {mode === 'role' && (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-caption font-medium text-fg-secondary">
+                  Open role title(s) <span className="text-fg-tertiary">(comma-separated for OR)</span>
+                </label>
+                <input
+                  type="text"
+                  value={roleQuery}
+                  onChange={(e) => setRoleQuery(e.target.value)}
+                  placeholder="e.g. Business Development Manager, SDR"
+                  className="focus-ring h-10 w-full rounded-sm border border-line-strong bg-surface px-3 text-body text-fg placeholder:text-fg-disabled"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-caption font-medium text-fg-secondary">
+                  Optional description keyword <span className="text-fg-tertiary">(narrow postings)</span>
+                </label>
+                <input
+                  type="text"
+                  value={descriptionQuery}
+                  onChange={(e) => setDescriptionQuery(e.target.value)}
+                  placeholder="e.g. outbound, B2B, cold calling"
+                  className="focus-ring h-10 w-full rounded-sm border border-line-strong bg-surface px-3 text-body text-fg placeholder:text-fg-disabled"
+                />
+              </div>
+            </div>
+          )}
+
+          {mode === 'description' && (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-caption font-medium text-fg-secondary">
+                  Tool or keyword mentioned in job description <span className="text-fg-tertiary">(comma-separated)</span>
+                </label>
+                <input
+                  type="text"
+                  value={descriptionQuery}
+                  onChange={(e) => setDescriptionQuery(e.target.value)}
+                  placeholder="e.g. apollo.io, zoominfo, lusha"
+                  className="focus-ring h-10 w-full rounded-sm border border-line-strong bg-surface px-3 text-body text-fg placeholder:text-fg-disabled"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-caption font-medium text-fg-secondary">
+                  Optional role title filter
+                </label>
+                <input
+                  type="text"
+                  value={roleQuery}
+                  onChange={(e) => setRoleQuery(e.target.value)}
+                  placeholder="Leave blank for any role, or e.g. Sales"
+                  className="focus-ring h-10 w-full rounded-sm border border-line-strong bg-surface px-3 text-body text-fg placeholder:text-fg-disabled"
+                />
+              </div>
+            </div>
+          )}
+
+          {mode === 'enrich' && (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-caption font-medium text-fg-secondary">
+                  Company domains or LinkedIn slugs <span className="text-fg-tertiary">(up to 50, comma or newline separated)</span>
+                </label>
+                <textarea
+                  rows={3}
+                  value={companyListInput}
+                  onChange={(e) => setCompanyListInput(e.target.value)}
+                  placeholder={'acme.com\nstripe.com\nthe-home-depot'}
+                  className="focus-ring w-full rounded-sm border border-line-strong bg-surface p-2.5 text-body text-fg placeholder:text-fg-disabled"
+                />
+              </div>
+              <div className="space-y-3">
+                <div>
+                  <label className="mb-1 block text-caption font-medium text-fg-secondary">
+                    Optional role title filter
+                  </label>
+                  <input
+                    type="text"
+                    value={roleQuery}
+                    onChange={(e) => setRoleQuery(e.target.value)}
+                    placeholder="e.g. Business Development Manager"
+                    className="focus-ring h-10 w-full rounded-sm border border-line-strong bg-surface px-3 text-body text-fg placeholder:text-fg-disabled"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-caption font-medium text-fg-secondary">
+                    Optional description keyword
+                  </label>
+                  <input
+                    type="text"
+                    value={descriptionQuery}
+                    onChange={(e) => setDescriptionQuery(e.target.value)}
+                    placeholder="e.g. apollo.io"
+                    className="focus-ring h-10 w-full rounded-sm border border-line-strong bg-surface px-3 text-body text-fg placeholder:text-fg-disabled"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Filters row */}
+          {mode !== 'enrich' && (
+            <div className="flex flex-wrap items-center gap-4 border-t border-line pt-3">
+              {/* Countries */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-caption text-fg-tertiary">Countries:</span>
+                {COUNTRY_OPTIONS.map((c) => {
+                  const active = countries.includes(c.code);
+                  return (
+                    <button
+                      key={c.code}
+                      type="button"
+                      onClick={() => toggleCountry(c.code)}
+                      className={`focus-ring rounded-sm border px-2 py-1 text-caption transition-colors ${
+                        active
+                          ? 'border-brand bg-brand-subtle font-medium text-brand-text'
+                          : 'border-line bg-surface text-fg-secondary hover:border-line-strong'
+                      }`}
+                    >
+                      {c.code}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => setCountries([])}
+                  className={`focus-ring rounded-sm border px-2 py-1 text-caption transition-colors ${
+                    countries.length === 0
+                      ? 'border-brand bg-brand-subtle font-medium text-brand-text'
+                      : 'border-line bg-surface text-fg-secondary hover:border-line-strong'
+                  }`}
+                >
+                  Global
+                </button>
+              </div>
+
+              {/* LinkedIn source toggle */}
+              <label className="inline-flex cursor-pointer items-center gap-2 text-small text-fg">
+                <input
+                  type="checkbox"
+                  checked={linkedinOnly}
+                  onChange={(e) => setLinkedinOnly(e.target.checked)}
+                  className="h-4 w-4 rounded-xs border-line-strong"
+                />
+                <span className="inline-flex items-center gap-1">
+                  <LinkedinIcon className="h-3.5 w-3.5" />
+                  LinkedIn job posts only
+                </span>
+              </label>
+
+              {/* Workplace */}
+              <div className="flex items-center gap-1.5 text-small">
+                <span className="text-caption text-fg-tertiary">Workplace:</span>
+                <select
+                  value={workplaceType}
+                  onChange={(e) =>
+                    setWorkplaceType(e.target.value as 'any' | 'remote' | 'hybrid' | 'onsite')
+                  }
+                  className="focus-ring h-8 rounded-sm border border-line-strong bg-surface px-2 text-small text-fg"
+                >
+                  <option value="any">Any</option>
+                  <option value="remote">Remote</option>
+                  <option value="hybrid">Hybrid</option>
+                  <option value="onsite">Onsite</option>
+                </select>
+              </div>
+
+              {/* Posted window */}
+              <div className="flex items-center gap-1.5 text-small">
+                <span className="text-caption text-fg-tertiary">Posted:</span>
+                <select
+                  value={postedWithinDays}
+                  onChange={(e) => setPostedWithinDays(Number(e.target.value))}
+                  className="focus-ring h-8 rounded-sm border border-line-strong bg-surface px-2 text-small text-fg"
+                >
+                  <option value={7}>Last 7 days</option>
+                  <option value={14}>Last 14 days</option>
+                  <option value={30}>Last 30 days</option>
+                  <option value={0}>Any open post</option>
+                </select>
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <span className="text-caption text-fg-tertiary">
+              Step 01 searches real open postings and groups them by company (0 contact credits).
+            </span>
+            <Button
+              type="submit"
+              variant="brand"
+              disabled={isSearching}
+              icon={<Search className={isSearching ? 'animate-pulse' : ''} />}
+            >
+              {isSearching ? 'Searching job posts…' : 'Search hiring signals'}
+            </Button>
+          </div>
+        </form>
+      </Card>
+
+      {statusError && (
+        <div className="flex items-center gap-2 rounded-lg border border-danger-fg/30 bg-danger-bg p-3 text-small text-danger-fg">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{statusError}</span>
+        </div>
+      )}
+
+      {warnings.length > 0 && (
+        <div className="space-y-1 rounded-lg border border-warning-fg/30 bg-warning-bg p-3 text-small text-warning-fg">
+          {warnings.map((w, i) => (
+            <div key={i}>{w}</div>
+          ))}
+        </div>
+      )}
+
       {actionToast && (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-success-fg/20 bg-success-bg p-3 text-small text-success-fg animate-in fade-in">
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-success-fg/20 bg-success-bg p-3 text-small text-success-fg">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>{actionToast}</span>
@@ -191,154 +805,491 @@ export default function JobRadarManager() {
         </div>
       )}
 
-      {/* Main Results Grid / Table */}
-      <Card className="overflow-hidden">
-        {/* Search header */}
-        <div className="flex flex-col justify-between gap-3 border-b border-line p-4 sm:flex-row sm:items-center">
-          <div className="max-w-md flex-1">
-            <SearchInput
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter by company, tech stack (Apollo, Make.com, HubSpot) or keyword"
-            />
-          </div>
+      {/* Step 02: Qualify Accounts */}
+      {hasSearched && (
+        <Card className="overflow-hidden">
+          <div className="flex flex-col justify-between gap-3 border-b border-line p-4 lg:flex-row lg:items-center">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-2">
+                <Building2 className="h-4 w-4 text-brand-text" />
+                <h2 className="text-h3 text-fg">02 · Qualify hiring companies</h2>
+              </div>
+              <StatusDot
+                tone={companies.length > 0 ? 'success' : 'neutral'}
+                label={
+                  <span className="text-small text-fg-secondary">
+                    <strong className="tabular-nums text-fg">{filteredCompanies.length}</strong> companies
+                    {totalMatchingPostings > 0 && (
+                      <> · <span className="tabular-nums">{totalMatchingPostings.toLocaleString('en-US')}</span> total open matches</>
+                    )}
+                  </span>
+                }
+              />
+            </div>
 
-          <div className="text-small text-fg-secondary">
-            <span className="tabular-nums text-body-strong text-fg">{filteredSignals.length}</span> hiring signals
-          </div>
-        </div>
-
-        {/* Signals List */}
-        <div className="divide-y divide-line">
-          {filteredSignals.map((sig) => {
-            const isPushed = pushedLeadIds.has(sig.id);
-            return (
-              <div
-                key={sig.id}
-                className="group space-y-4 p-5 transition-colors hover:bg-subtle"
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="w-64">
+                <SearchInput
+                  value={filterText}
+                  onChange={(e) => setFilterText(e.target.value)}
+                  placeholder="Filter companies or excerpts…"
+                />
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() =>
+                  setQualifiedIds(
+                    qualifiedIds.size === filteredCompanies.length
+                      ? new Set()
+                      : new Set(filteredCompanies.map((c) => c.id)),
+                  )
+                }
+                disabled={filteredCompanies.length === 0}
               >
-                {/* Header row: Company, Category, Country, Source, and Stated Budget */}
-                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span className="text-h3 text-fg">{sig.companyName}</span>
-                      <a
-                        href={sig.website}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="focus-ring inline-flex items-center gap-1 rounded-sm text-small text-fg-tertiary underline underline-offset-2 hover:text-fg"
-                      >
-                        <span>{sig.website.replace(/^https?:\/\//, '')}</span>
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
-                      <span className="text-small text-fg-secondary">
-                        {sig.country === 'US' ? 'USA' : 'AU'} · {sig.workType} · {sig.categoryLabel}
-                      </span>
+                {qualifiedIds.size === filteredCompanies.length && filteredCompanies.length > 0
+                  ? 'Clear selection'
+                  : 'Qualify all'}
+              </Button>
+            </div>
+          </div>
+
+          {mode === 'description' && companies.length > 0 && (
+            <div className="border-b border-line bg-subtle px-4 py-2 text-caption text-fg-secondary">
+              <strong>Context check:</strong> A tool mention in a job description is context to inspect, not proof that the company uses it. Review the excerpt and LinkedIn posting before qualifying.
+            </div>
+          )}
+
+          {filteredCompanies.length === 0 ? (
+            <div className="p-10 text-center text-small text-fg-secondary">
+              No matching open job postings found for those filters. Try broadening the role keyword, countries, or unchecking &ldquo;LinkedIn job posts only&rdquo;.
+            </div>
+          ) : (
+            <div className="divide-y divide-line">
+              {filteredCompanies.map((co) => {
+                const isQualified = qualifiedIds.has(co.id);
+                const isExpanded = expandedCompanyIds.has(co.id);
+                const isPullingThis = isPullingPeople && pullingCompanyId === co.id;
+
+                return (
+                  <div
+                    key={co.id}
+                    className={`p-4 transition-colors ${isQualified ? 'bg-brand-subtle/20' : 'hover:bg-subtle/50'}`}
+                  >
+                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                      <div className="flex items-start gap-3">
+                        <input
+                          type="checkbox"
+                          checked={isQualified}
+                          onChange={() => toggleQualified(co.id)}
+                          aria-label={`Qualify ${co.companyName}`}
+                          className="mt-1 h-4 w-4 rounded-xs border-line-strong"
+                        />
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                            <span className="text-body-strong text-fg">{co.companyName}</span>
+                            {co.companyDomain && (
+                              <a
+                                href={`https://${co.companyDomain}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="focus-ring inline-flex items-center gap-1 rounded-sm text-small text-fg-tertiary underline underline-offset-2 hover:text-fg"
+                              >
+                                {co.companyDomain}
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            )}
+                            {co.companyLinkedinUrl && (
+                              <a
+                                href={co.companyLinkedinUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="focus-ring rounded-sm p-0.5 text-fg-tertiary hover:text-fg"
+                                title="Company LinkedIn page"
+                              >
+                                <LinkedinIcon className="h-3.5 w-3.5" />
+                              </a>
+                            )}
+                            <span className="rounded-sm border border-line bg-surface px-1.5 py-0.5 text-caption tabular-nums text-fg-secondary">
+                              {co.openRoleCount} open {co.openRoleCount === 1 ? 'post' : 'posts'}
+                            </span>
+                            {co.countries.length > 0 && (
+                              <span className="text-caption text-fg-tertiary">
+                                {co.countries.join(', ')}
+                              </span>
+                            )}
+                            {co.latestPostedAt && (
+                              <span className="text-caption text-fg-tertiary">
+                                Latest: {co.latestPostedAt}
+                              </span>
+                            )}
+                          </div>
+
+                          {co.matchedTerms.length > 0 && (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {co.matchedTerms.map((term) => (
+                                <span
+                                  key={term}
+                                  className="rounded-sm bg-brand-subtle px-1.5 py-0.5 text-caption font-medium text-brand-text"
+                                >
+                                  Signal: {term}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-2 pl-7 sm:pl-0">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => toggleExpandCompany(co.id)}
+                          icon={isExpanded ? <ChevronUp /> : <ChevronDown />}
+                        >
+                          {isExpanded ? 'Hide posts' : 'Inspect posts'}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          disabled={isPullingPeople}
+                          onClick={() => pullPeople([co])}
+                          icon={<Users />}
+                        >
+                          {isPullingThis ? 'Pulling…' : 'Find decision-makers'}
+                        </Button>
+                      </div>
                     </div>
 
-                    <h4 className="text-body-strong text-fg">{sig.jobTitle}</h4>
-                    <p className="max-w-3xl text-small text-fg-secondary">{sig.jobSummary}</p>
-                  </div>
+                    {/* Expanded postings + excerpts */}
+                    {isExpanded && (
+                      <div className="mt-3 space-y-2.5 pl-7">
+                        {co.postings.map((post) => {
+                          const showFull = expandedDescIds.has(post.id);
+                          return (
+                            <div
+                              key={post.id}
+                              className="rounded-md border border-line bg-surface p-3.5 space-y-2"
+                            >
+                              <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-start">
+                                <div>
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <Briefcase className="h-3.5 w-3.5 text-fg-tertiary" />
+                                    <span className="text-body-strong text-fg">{post.title}</span>
+                                    {post.workplaceType && (
+                                      <span className="rounded-sm bg-subtle px-1.5 py-0.5 text-caption capitalize text-fg-secondary">
+                                        {post.workplaceType}
+                                      </span>
+                                    )}
+                                    {post.salaryLabel && (
+                                      <span className="rounded-sm border border-line px-1.5 py-0.5 text-caption tabular-nums text-fg">
+                                        {post.salaryLabel}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="mt-0.5 text-caption text-fg-tertiary">
+                                    {[
+                                      post.location,
+                                      post.postedAt ? `Posted ${post.postedAt}` : '',
+                                      post.sources.length ? `Sources: ${post.sources.join(', ')}` : '',
+                                    ]
+                                      .filter(Boolean)
+                                      .join(' · ')}
+                                  </div>
+                                </div>
 
-                  {/* Budget Highlight Card */}
-                  <div className="min-w-[240px] shrink-0 space-y-0.5 rounded-md border border-line bg-surface p-3 sm:text-right">
-                    <div className="text-caption text-fg-tertiary">Stated budget</div>
-                    <div className="text-h3 tabular-nums text-fg">
-                      {sig.budgetRange.baseSalary}
-                    </div>
-                    {sig.budgetRange.oteOrBonus && (
-                      <div className="text-small text-fg-secondary">
-                        {sig.budgetRange.oteOrBonus}
+                                {post.primaryUrl && (
+                                  <a
+                                    href={post.primaryUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="focus-ring inline-flex shrink-0 items-center gap-1 rounded-sm border border-line bg-subtle px-2.5 py-1 text-caption font-medium text-fg hover:border-line-strong"
+                                  >
+                                    {post.linkedinJobUrl ? (
+                                      <>
+                                        <LinkedinIcon className="h-3.5 w-3.5" />
+                                        View LinkedIn post
+                                      </>
+                                    ) : (
+                                      <>
+                                        View source post
+                                        <ExternalLink className="h-3 w-3" />
+                                      </>
+                                    )}
+                                  </a>
+                                )}
+                              </div>
+
+                              {/* Relevant excerpts */}
+                              {post.excerpts.length > 0 && (
+                                <div className="space-y-1.5 rounded-sm bg-subtle p-2.5 text-small text-fg-secondary">
+                                  {post.excerpts.map((ex, idx) => (
+                                    <p key={idx} className="leading-relaxed">
+                                      <HighlightedExcerpt text={ex} terms={post.matchedTerms} />
+                                    </p>
+                                  ))}
+                                </div>
+                              )}
+
+                              {post.description && (
+                                <div>
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleExpandDesc(post.id)}
+                                    className="focus-ring rounded-sm text-caption font-medium text-brand-text underline underline-offset-2"
+                                  >
+                                    {showFull ? 'Hide full description' : 'Read full job description'}
+                                  </button>
+                                  {showFull && (
+                                    <pre className="mt-2 max-h-72 overflow-y-auto whitespace-pre-wrap rounded-sm border border-line bg-subtle p-3 font-sans text-small leading-relaxed text-fg-secondary">
+                                      {post.description}
+                                    </pre>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
                     )}
-                    <div className="text-small text-fg-tertiary">
-                      {sig.budgetRange.contractType} · {sig.budgetRange.confidence}
-                    </div>
                   </div>
+                );
+              })}
+            </div>
+          )}
+        </Card>
+      )}
+
+      {/* Step 03: Pull Decision-Makers & Review Before Exporting */}
+      {(hasSearched || pulledContacts.length > 0) && (
+        <Card className="overflow-hidden">
+          <div className="space-y-4 border-b border-line p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-brand-text" />
+                <h2 className="text-h3 text-fg">03 · Pull decision-makers &amp; review before exporting</h2>
+              </div>
+              <span className="text-caption text-fg-tertiary">
+                1 contact credit per person returned
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-end">
+              <div className="md:col-span-5">
+                <label className="mb-1 block text-caption font-medium text-fg-secondary">
+                  Target titles <span className="text-fg-tertiary">(blank = auto C-level / VP / Director)</span>
+                </label>
+                <input
+                  type="text"
+                  value={targetTitles}
+                  onChange={(e) => setTargetTitles(e.target.value)}
+                  placeholder="VP Sales, Head of Sales, CRO, Founder, CEO"
+                  className="focus-ring h-9 w-full rounded-sm border border-line-strong bg-surface px-3 text-small text-fg"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="mb-1 block text-caption font-medium text-fg-secondary">
+                  Leads / company
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={25}
+                  value={limitPerCompanyInput}
+                  onChange={(e) => setLimitPerCompanyInput(e.target.value)}
+                  placeholder="2"
+                  className="focus-ring h-9 w-full rounded-sm border border-line-strong bg-surface px-2.5 text-small tabular-nums text-fg"
+                />
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="mb-1 block text-caption font-medium text-fg-secondary">
+                  Total leads cap
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={500}
+                  value={maxTotalLeadsInput}
+                  onChange={(e) => setMaxTotalLeadsInput(e.target.value)}
+                  placeholder="No cap"
+                  className="focus-ring h-9 w-full rounded-sm border border-line-strong bg-surface px-2.5 text-small tabular-nums text-fg"
+                />
+              </div>
+
+              <div className="flex items-center pb-1.5 md:col-span-1">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 text-caption text-fg">
+                  <input
+                    type="checkbox"
+                    checked={requirePhone}
+                    onChange={(e) => setRequirePhone(e.target.checked)}
+                    className="h-4 w-4 rounded-xs border-line-strong"
+                  />
+                  <span>Phone</span>
+                </label>
+              </div>
+
+              <div className="md:col-span-2">
+                <Button
+                  variant="brand"
+                  className="w-full"
+                  disabled={isPullingPeople || qualifiedCompanies.length === 0}
+                  onClick={() => pullPeople(qualifiedCompanies)}
+                  icon={<Users />}
+                >
+                  {isPullingPeople && !pullingCompanyId
+                    ? 'Pulling…'
+                    : `Pull (${qualifiedCompanies.length})`}
+                </Button>
+              </div>
+            </div>
+
+            {qualifiedCompanies.length > 0 && (
+              <div className="text-caption text-fg-secondary">
+                Credit guard: this pull will fetch at most{' '}
+                <strong className="tabular-nums text-fg">
+                  {estimatedMaxCredits} {estimatedMaxCredits === 1 ? 'lead' : 'leads'}
+                </strong>{' '}
+                (up to {estimatedMaxCredits} {estimatedMaxCredits === 1 ? 'credit' : 'credits'}) across{' '}
+                {qualifiedCompanies.length} qualified {qualifiedCompanies.length === 1 ? 'company' : 'companies'}.
+              </div>
+            )}
+          </div>
+
+          {/* Review list */}
+          {pulledContacts.length === 0 ? (
+            <div className="p-8 text-center text-small text-fg-secondary">
+              Qualify one or more companies above and click <strong>Find decision-makers</strong> (or <strong>Pull</strong>) to review contacts here before pushing to Dialer or exporting CSV.
+            </div>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-subtle px-4 py-2.5">
+                <div className="flex items-center gap-3 text-small text-fg-secondary">
+                  <label className="inline-flex cursor-pointer items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={selectedContactIds.size === pulledContacts.length}
+                      onChange={() =>
+                        setSelectedContactIds(
+                          selectedContactIds.size === pulledContacts.length
+                            ? new Set()
+                            : new Set(pulledContacts.map((c) => c.id)),
+                        )
+                      }
+                      className="h-4 w-4 rounded-xs border-line-strong"
+                    />
+                    <span>
+                      <strong className="tabular-nums text-fg">{selectedContacts.length}</strong> of{' '}
+                      <span className="tabular-nums">{pulledContacts.length}</span> selected for export
+                    </span>
+                  </label>
                 </div>
 
-                {/* Mid row: Tech Stack & Why They Need Us */}
-                <div className="grid grid-cols-1 gap-4 rounded-md bg-subtle p-3 md:grid-cols-2">
-                  <div>
-                    <div className="mb-1.5 flex items-center gap-1.5 text-caption text-fg-tertiary">
-                      <SlidersHorizontal className="h-3.5 w-3.5" />
-                      <span>Tech stack</span>
-                    </div>
-                    <div className="flex flex-wrap gap-1">
-                      {sig.techStack.map((tech) => (
-                        <span
-                          key={tech}
-                          className="rounded-sm border border-line bg-surface px-1.5 py-0.5 text-caption text-fg-secondary"
-                        >
-                          {tech}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="mb-1.5 flex items-center gap-1.5 text-caption text-fg-tertiary">
-                      <Zap className="h-3.5 w-3.5" />
-                      <span>Why they need us</span>
-                    </div>
-                    <p className="text-small text-fg-secondary">{sig.whyTheyNeedUs}</p>
-                  </div>
-                </div>
-
-                {/* Bottom row: Best Decision-Maker to Reach & 1-Click Action */}
-                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                  <div className="flex items-center gap-3">
-                    <Avatar name={sig.decisionMaker.name} size="md" />
-                    <div className="text-small">
-                      <div className="flex items-center gap-2">
-                        <span className="text-body-strong text-fg">{sig.decisionMaker.name}</span>
-                        <a
-                          href={sig.decisionMaker.linkedinUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="focus-ring rounded-sm p-0.5 text-fg-tertiary hover:text-fg"
-                          title="View LinkedIn Profile"
-                        >
-                          <LinkedinIcon className="h-3.5 w-3.5" />
-                        </a>
-                      </div>
-                      <div className="text-fg-secondary">{sig.decisionMaker.title}</div>
-                    </div>
-
-                    <div className="hidden items-center gap-3 border-l border-line pl-3 font-mono text-small text-fg-secondary md:flex">
-                      {sig.decisionMaker.phone && (
-                        <span className="flex items-center gap-1">
-                          <Phone className="h-3.5 w-3.5 text-fg-tertiary" />
-                          <span>{sig.decisionMaker.phone}</span>
-                        </span>
-                      )}
-                      {sig.decisionMaker.email && (
-                        <span className="flex items-center gap-1">
-                          <Mail className="h-3.5 w-3.5 text-fg-tertiary" />
-                          <span>{sig.decisionMaker.email}</span>
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex shrink-0 items-center gap-2">
-                    {isPushed ? (
-                      <Button size="sm" variant="ghost" disabled className="text-success-fg disabled:opacity-100" icon={<CheckCircle2 />}>
-                        Added to dialer
-                      </Button>
-                    ) : (
-                      <Button size="sm" variant="secondary" onClick={() => handlePushToCallingFloor(sig)} icon={<Phone />}>
-                        Add to dialer
-                      </Button>
-                    )}
-                  </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={selectedContacts.length === 0}
+                    onClick={handleExportCsv}
+                    icon={<Download />}
+                  >
+                    Export CSV ({selectedContacts.length})
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="brand"
+                    disabled={selectedContacts.length === 0}
+                    onClick={handlePushSelectedToDialer}
+                    icon={<Phone />}
+                  >
+                    Push to Dialer ({selectedContacts.length})
+                  </Button>
                 </div>
               </div>
-            );
-          })}
-        </div>
-      </Card>
+
+              <div className="divide-y divide-line">
+                {pulledContacts.map((c) => {
+                  const checked = selectedContactIds.has(c.id);
+                  const pushed = pushedContactIds.has(c.id);
+                  return (
+                    <div
+                      key={c.id}
+                      className="flex flex-col justify-between gap-3 p-4 hover:bg-subtle/50 md:flex-row md:items-center"
+                    >
+                      <div className="flex items-start gap-3">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleContactSelected(c.id)}
+                          aria-label={`Select ${c.name}`}
+                          className="mt-1 h-4 w-4 rounded-xs border-line-strong"
+                        />
+                        <Avatar name={c.name} size="md" />
+                        <div className="space-y-0.5 text-small">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-body-strong text-fg">{c.name}</span>
+                            {c.linkedinUrl && (
+                              <a
+                                href={c.linkedinUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="focus-ring rounded-sm p-0.5 text-fg-tertiary hover:text-fg"
+                                title="View LinkedIn Profile"
+                              >
+                                <LinkedinIcon className="h-3.5 w-3.5" />
+                              </a>
+                            )}
+                            {pushed && (
+                              <span className="inline-flex items-center gap-1 rounded-sm bg-success-bg px-1.5 py-0.5 text-caption text-success-fg">
+                                <CheckCircle2 className="h-3 w-3" />
+                                Added to dialer
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-fg-secondary">
+                            {c.title} · <strong className="text-fg">{c.company || c.signalCompanyName}</strong>
+                          </div>
+                          {c.signalJobTitle && (
+                            <div className="flex flex-wrap items-center gap-1.5 text-caption text-fg-tertiary">
+                              <span>Hiring: {c.signalJobTitle}</span>
+                              {c.signalJobUrl && (
+                                <a
+                                  href={c.signalJobUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="underline underline-offset-2 hover:text-fg"
+                                >
+                                  (job post)
+                                </a>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3 pl-7 font-mono text-small text-fg-secondary md:pl-0">
+                        {c.email && (
+                          <span className="inline-flex items-center gap-1">
+                            <Mail className="h-3.5 w-3.5 text-fg-tertiary" />
+                            <span>{c.email}</span>
+                          </span>
+                        )}
+                        {c.phone && (
+                          <span className="inline-flex items-center gap-1">
+                            <Phone className="h-3.5 w-3.5 text-fg-tertiary" />
+                            <span>{c.phone}</span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </Card>
+      )}
     </div>
   );
 }
-
