@@ -289,9 +289,23 @@ const AU_STATES: Record<string, string> = {
 /** Region placeholders that are not a state name (e.g. a blueprint's "Global BPO Hubs"). */
 const NOT_A_STATE = /\b(global|hubs?|any|all|nationwide|worldwide|remote|various|multiple|regions?|everywhere)\b/i;
 
+const BPO_BROAD_INDUSTRIES = [
+  'Outsourcing and Offshoring Consulting',
+  'Telephone Call Centers',
+  'Business Consulting and Services',
+  'Staffing and Recruiting',
+  'Human Resources Services',
+  'IT Services and IT Consulting',
+  'Administrative and Support Services',
+  'Operations Consulting',
+];
+
+const BPO_INDUSTRY_RE = /\b(bpo|kpo|rpo|eor)\b|outsourc|offshor|employer of record/i;
+
 /** Lead Finder industry presets -> canonical LinkedIn labels (checked against the spec's 441). */
 const INDUSTRY_PRESET_LABELS: Record<string, string[]> = {
-  'outsourcing / offshoring (bpo)': ['Outsourcing and Offshoring Consulting', 'Telephone Call Centers'],
+  'outsourcing / offshoring (bpo)': BPO_BROAD_INDUSTRIES,
+  'bpo / kpo / rpo / eor': BPO_BROAD_INDUSTRIES,
   'construction & commercial hvac': [
     'Construction',
     'Building Construction',
@@ -318,7 +332,7 @@ const INDUSTRY_PRESET_LABELS: Record<string, string[]> = {
 };
 
 const INDUSTRY_KEYWORDS: [RegExp, string[]][] = [
-  [/\bbpo\b|outsourc|offshor/i, ['Outsourcing and Offshoring Consulting']],
+  [BPO_INDUSTRY_RE, BPO_BROAD_INDUSTRIES],
   [/call cent|contact cent/i, ['Telephone Call Centers']],
   [/\bsaas\b|software/i, ['Software Development']],
   [/staffing|recruit/i, ['Staffing and Recruiting']],
@@ -475,7 +489,13 @@ export async function buildGetLeadsFilters(f: IcpFilters, cfg: GetLeadsConfig): 
       const excluded = await resolveIndustries(cfg, f.excludeIndustries, notes);
       if (excluded.length) out.exclude_industries = excluded;
     }
-    if (words.length) out.company_description = words.join(' ');
+    if (words.length) {
+      out.company_description = words.join(' ');
+    } else if (!domains.length && f.industry?.trim() && BPO_INDUSTRY_RE.test(f.industry)) {
+      // Most BPO/KPO/RPO/EOR firms list under Consulting, Staffing, HR, or IT Services on LinkedIn
+      // rather than the tiny "Outsourcing and Offshoring Consulting" tag; anchor on "outsourcing".
+      out.company_description = 'outsourcing';
+    }
 
     // "Tools they use": tool names only (a website is not a technology).
     const tech = splitList(f.technologies).filter((t) => !looksLikeDomain(cleanDomain(t)));

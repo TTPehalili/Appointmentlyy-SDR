@@ -137,6 +137,7 @@ const HEADCOUNT_OPTIONS = [
 ];
 
 const INDUSTRY_PRESETS = [
+  'BPO / KPO / RPO / EOR',
   'BPO & Virtual Assistant Agencies',
   'Outsourcing / Offshoring (BPO)',
   'Construction & Commercial HVAC',
@@ -230,6 +231,22 @@ const SMART_ICP_BLUEPRINTS: IcpSmartBlueprint[] = [
     state: '',
     technologies: '',
     suggestedFolder: 'US & AU Companies Ready to Outsource',
+  },
+  {
+    id: 'bp_bpo_kpo_rpo_eor',
+    title: 'BPO, KPO, RPO & EOR Owners & Growth',
+    subtitle: 'Owners, Founders & Heads of BD/Growth in USA, Australia & Philippines',
+    tag: 'BPO / KPO / RPO / EOR',
+    titles:
+      'Owner, Founder, Co-Founder, CEO, Chief Executive Officer, Managing Director, Head of Business Development, VP Business Development, Head of Growth, Chief Growth Officer, VP of Sales',
+    excludeTitles: 'Agent, Intern, Support, Junior',
+    seniority: ['C-Suite', 'VP', 'Director', 'Owner', 'Partner'],
+    industry: 'BPO / KPO / RPO / EOR',
+    headcount: '',
+    country: 'United States, Australia, Philippines',
+    state: '',
+    technologies: '',
+    suggestedFolder: 'BPO / KPO / RPO / EOR Owners & Growth (US, AU, PH)',
   },
   {
     id: 'bp_oa_bpo',
