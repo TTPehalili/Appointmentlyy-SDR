@@ -625,6 +625,9 @@ export default function IcpListBuilderHub() {
   // True when the provider's total is a lower bound ("500,001+"), never shown as exact.
   const [totalIsMinimum, setTotalIsMinimum] = useState(false);
   const [pullOffsetTick, setPullOffsetTick] = useState(0);
+  // Platform staff only: live GetLeads account credit balance & credits spent this session.
+  const [providerCreditsRemaining, setProviderCreditsRemaining] = useState<number | null>(null);
+  const [sessionCreditsUsed, setSessionCreditsUsed] = useState<number>(0);
   // Filters the provider could not apply as typed (e.g. an unknown industry label).
   const [filterNotes, setFilterNotes] = useState<string[]>([]);
   // The step-2 match count, animated up when a new count arrives.
@@ -702,6 +705,9 @@ export default function IcpListBuilderHub() {
           const max = d.maxPullPerRequest;
           setMaxPullPerRequest(max);
           setPullCount((n) => (n <= max ? n : PULL_SIZE_OPTIONS.filter(([v]) => v <= max).pop()?.[0] ?? n));
+        }
+        if (!cancelled && d && typeof d.providerCreditsRemaining === 'number') {
+          setProviderCreditsRemaining(d.providerCreditsRemaining);
         }
       })
       .catch(() => {});
@@ -1156,6 +1162,18 @@ export default function IcpListBuilderHub() {
         savePullOffset(offsetSignature, data.nextOffset);
         setPullOffsetTick((t) => t + 1);
       }
+      if (pulledProspects.length > 0) {
+        setSessionCreditsUsed((u) => u + pulledProspects.length);
+        // Refresh real provider credit balance (free check, Platform staff only).
+        fetch('/api/intelligence/icp', { cache: 'no-store' })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            if (d && typeof d.providerCreditsRemaining === 'number') {
+              setProviderCreditsRemaining(d.providerCreditsRemaining);
+            }
+          })
+          .catch(() => {});
+      }
 
       const deduction = deductTenantQuota(
         activeQuota.tenantCode,
@@ -1402,13 +1420,27 @@ export default function IcpListBuilderHub() {
                 </div>
               }
               secondaryActions={
-                <Button
-                  variant={activeTab === 'academy' ? 'primary' : 'ghost'}
-                  icon={<GraduationCap />}
-                  onClick={() => setActiveTab('academy')}
-                >
-                  User guide (2 min)
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {providerCreditsRemaining !== null && (
+                    <span className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-surface px-2.5 py-1 text-small tabular-nums text-fg-secondary">
+                      <span>Live credits:</span>
+                      <strong className="text-fg">{providerCreditsRemaining.toLocaleString('en-US')}</strong>
+                      <span>left</span>
+                      {sessionCreditsUsed > 0 && (
+                        <span className="text-fg-tertiary">
+                          &middot; {sessionCreditsUsed.toLocaleString('en-US')} used
+                        </span>
+                      )}
+                    </span>
+                  )}
+                  <Button
+                    variant={activeTab === 'academy' ? 'primary' : 'ghost'}
+                    icon={<GraduationCap />}
+                    onClick={() => setActiveTab('academy')}
+                  >
+                    User guide (2 min)
+                  </Button>
+                </div>
               }
             />
 

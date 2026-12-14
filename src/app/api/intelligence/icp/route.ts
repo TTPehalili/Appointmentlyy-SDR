@@ -22,6 +22,7 @@ import {
   type ProviderErrorKind,
 } from '@/lib/server/leadData/provider';
 import { getLeadsConfigFromEnv, runGetLeadsRequest } from '@/lib/server/leadData/getleads';
+import { fetchGetLeadsUsage } from '@/lib/server/leadData/getleadsJobs';
 import { leadPullLimits, reserveLeadPull, type LeadPullReservation } from '@/lib/server/leadData/pullCaps';
 import { OA_DIRECTORY_BPO_DOMAINS, isOaBpoDirectorySearch } from '@/lib/server/leadData/oaDirectory';
 import { companySizeBandKeys } from '@/lib/leadData/companySize';
@@ -888,7 +889,18 @@ export async function GET(req: NextRequest) {
   if (isDemoMode()) {
     return NextResponse.json({ success: true, provider: 'leadocean', previewRows: true, extraFilters: false, maxPullPerRequest: 25, demo: true }, { headers: { 'Cache-Control': 'no-store' } });
   }
-  const provider = selectLeadDataProvider().id;
+  const resolved = selectLeadDataProvider();
+  const provider = resolved.id;
+  // Platform staff only: include live GetLeads credit balance (free GET /usage/fair-use, 0 credits).
+  let providerCreditsRemaining: number | null = null;
+  let providerPlan: string | null = null;
+  if (session.isPlatformAdmin && resolved.id === 'getleads') {
+    const usage = await fetchGetLeadsUsage(resolved.apiKey);
+    if (usage) {
+      providerCreditsRemaining = usage.creditsRemaining;
+      providerPlan = usage.plan;
+    }
+  }
   return NextResponse.json(
     {
       success: true,
@@ -898,6 +910,7 @@ export async function GET(req: NextRequest) {
       extraFilters: provider === 'getleads',
       // The largest pull the server accepts (the UI hides bigger sizes).
       maxPullPerRequest: Math.min(leadPullLimits().perRequest, MAX_PULL_PER_REQUEST),
+      ...(session.isPlatformAdmin ? { providerCreditsRemaining, providerPlan } : {}),
     },
     { headers: { 'Cache-Control': 'no-store' } }
   );
