@@ -141,6 +141,7 @@ export default function JobRadarManager() {
   const [hasSearched, setHasSearched] = useState(false);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [filterText, setFilterText] = useState('');
+  const [showSelectedOnly, setShowSelectedOnly] = useState(false);
   const [qualifiedIds, setQualifiedIds] = useState<Set<string>>(new Set());
   const [expandedCompanyIds, setExpandedCompanyIds] = useState<Set<string>>(new Set());
   const [expandedDescIds, setExpandedDescIds] = useState<Set<string>>(new Set());
@@ -264,6 +265,7 @@ export default function JobRadarManager() {
       } else {
         setCompanies(found);
         setQualifiedIds(new Set());
+        setShowSelectedOnly(false);
         setExpandedCompanyIds(new Set(found.slice(0, 3).map((c) => c.id)));
         setExpandedDescIds(new Set());
       }
@@ -282,9 +284,10 @@ export default function JobRadarManager() {
 
   const filteredCompanies = useMemo(() => {
     const q = filterText.trim().toLowerCase();
-    if (!q) return companies;
-    return companies.filter(
-      (c) =>
+    return companies.filter((c) => {
+      if (showSelectedOnly && !qualifiedIds.has(c.id)) return false;
+      if (!q) return true;
+      return (
         c.companyName.toLowerCase().includes(q) ||
         c.companyDomain.toLowerCase().includes(q) ||
         c.matchedTerms.some((t) => t.toLowerCase().includes(q)) ||
@@ -293,9 +296,10 @@ export default function JobRadarManager() {
             p.title.toLowerCase().includes(q) ||
             p.location.toLowerCase().includes(q) ||
             p.description.toLowerCase().includes(q),
-        ),
-    );
-  }, [companies, filterText]);
+        )
+      );
+    });
+  }, [companies, filterText, showSelectedOnly, qualifiedIds]);
 
   const toggleQualified = (id: string) => {
     setQualifiedIds((prev) => {
@@ -871,13 +875,33 @@ export default function JobRadarManager() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="w-64">
+              <div className="w-60">
                 <SearchInput
                   value={filterText}
                   onChange={(e) => setFilterText(e.target.value)}
                   placeholder="Filter companies or excerpts…"
                 />
               </div>
+              <Button
+                size="sm"
+                variant={showSelectedOnly ? 'brand' : 'secondary'}
+                onClick={() => setShowSelectedOnly((v) => !v)}
+                disabled={qualifiedIds.size === 0 && !showSelectedOnly}
+              >
+                Selected ({qualifiedIds.size})
+              </Button>
+              {qualifiedIds.size > 0 && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setQualifiedIds(new Set());
+                    setShowSelectedOnly(false);
+                  }}
+                >
+                  Clear
+                </Button>
+              )}
               <Button
                 size="sm"
                 variant="secondary"
@@ -891,8 +915,8 @@ export default function JobRadarManager() {
                 disabled={filteredCompanies.length === 0}
               >
                 {qualifiedIds.size === filteredCompanies.length && filteredCompanies.length > 0
-                  ? 'Clear selection'
-                  : 'Qualify all'}
+                  ? 'Unselect all'
+                  : 'Select all'}
               </Button>
             </div>
           </div>
@@ -1203,13 +1227,37 @@ export default function JobRadarManager() {
             </div>
 
             {qualifiedCompanies.length > 0 && (
-              <div className="text-caption text-fg-secondary">
-                Credit guard: this pull will fetch at most{' '}
-                <strong className="tabular-nums text-fg">
-                  {estimatedMaxCredits} {estimatedMaxCredits === 1 ? 'lead' : 'leads'}
-                </strong>{' '}
-                (up to {estimatedMaxCredits} {estimatedMaxCredits === 1 ? 'credit' : 'credits'}) across{' '}
-                {qualifiedCompanies.length} qualified {qualifiedCompanies.length === 1 ? 'company' : 'companies'}.
+              <div className="space-y-2 rounded-md border border-line bg-subtle p-3">
+                <div className="text-caption text-fg-secondary">
+                  Credit guard: pulling ONLY from your{' '}
+                  <strong className="tabular-nums text-fg">
+                    {qualifiedCompanies.length} manually selected{' '}
+                    {qualifiedCompanies.length === 1 ? 'company' : 'companies'}
+                  </strong>{' '}
+                  — up to{' '}
+                  <strong className="tabular-nums text-fg">
+                    {estimatedMaxCredits} {estimatedMaxCredits === 1 ? 'lead' : 'leads'}
+                  </strong>{' '}
+                  ({estimatedMaxCredits} {estimatedMaxCredits === 1 ? 'credit' : 'credits'} max).
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {qualifiedCompanies.map((co) => (
+                    <span
+                      key={co.id}
+                      className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-surface px-2 py-0.5 text-caption text-fg"
+                    >
+                      <span>{co.companyName}</span>
+                      <button
+                        type="button"
+                        onClick={() => toggleQualified(co.id)}
+                        aria-label={`Remove ${co.companyName} from pull`}
+                        className="text-fg-tertiary hover:text-fg"
+                      >
+                        &times;
+                      </button>
+                    </span>
+                  ))}
+                </div>
               </div>
             )}
           </div>
