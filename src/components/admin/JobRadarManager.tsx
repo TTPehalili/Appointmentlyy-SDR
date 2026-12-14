@@ -42,6 +42,7 @@ const COUNTRY_OPTIONS = [
   { code: 'AU', label: 'Australia' },
   { code: 'GB', label: 'United Kingdom' },
   { code: 'CA', label: 'Canada' },
+  { code: 'PH', label: 'Philippines' },
 ] as const;
 
 const PRESETS: Array<{
@@ -125,7 +126,7 @@ export default function JobRadarManager() {
   const [roleQuery, setRoleQuery] = useState('Business Development Manager');
   const [descriptionQuery, setDescriptionQuery] = useState('');
   const [companyListInput, setCompanyListInput] = useState('');
-  const [countries, setCountries] = useState<string[]>(['US', 'AU', 'GB', 'CA']);
+  const [countries, setCountries] = useState<string[]>(['US', 'AU', 'GB', 'CA', 'PH']);
   const [linkedinOnly, setLinkedinOnly] = useState(true);
   const [workplaceType, setWorkplaceType] = useState<'any' | 'remote' | 'hybrid' | 'onsite'>('any');
   const [postedWithinDays, setPostedWithinDays] = useState<number>(30);
