@@ -1002,7 +1002,7 @@ export function createIcpFolderWithLeads(params: {
    * the first history line on each lead and the activity event source. Unset = Lead Finder pull.
    */
   origin?: { footprintTitle: string; source: string };
-}): { folder: IcpFolder; addedContacts: ContactRecord[] } {
+}): { folder: IcpFolder; addedContacts: ContactRecord[]; skippedDuplicates: number } {
   const folderId = `folder_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
   const cleanReps = params.selectedReps.filter(Boolean);
   const repCounts: Record<string, number> = {};
@@ -1057,10 +1057,22 @@ export function createIcpFolderWithLeads(params: {
     };
   });
 
+  const existingContacts = getStoredContacts();
+  // De-duplicate by ID within the same tenant before finalizing folder counts
+  const existingIds = new Set(existingContacts.map((c) => `${c.tenantId}:${c.id}`));
+  const uniqueNew = stampedLeads.filter((c) => !existingIds.has(`${c.tenantId}:${c.id}`));
+  const skippedDuplicates = stampedLeads.length - uniqueNew.length;
+
+  const actualRepCounts: Record<string, number> = {};
+  cleanReps.forEach((r) => (actualRepCounts[r] = 0));
+  uniqueNew.forEach((c) => {
+    if (c.assignedRep) actualRepCounts[c.assignedRep] = (actualRepCounts[c.assignedRep] || 0) + 1;
+  });
+
   const distributedReps: IcpFolderRepSlice[] =
     cleanReps.length > 0
-      ? cleanReps.map((repName) => ({ repName, leadCount: repCounts[repName] || 0 }))
-      : [{ repName: params.createdBy || 'Unassigned', leadCount: stampedLeads.length }];
+      ? cleanReps.map((repName) => ({ repName, leadCount: actualRepCounts[repName] || 0 }))
+      : [{ repName: params.createdBy || 'Unassigned', leadCount: uniqueNew.length }];
 
   const newFolder: IcpFolder = {
     id: folderId,
@@ -1070,21 +1082,17 @@ export function createIcpFolderWithLeads(params: {
     createdBy: params.createdBy,
     createdAt: now.toISOString(),
     filtersSummary: params.filtersSummary,
-    totalLeads: stampedLeads.length,
+    totalLeads: uniqueNew.length,
     distributedReps,
   };
 
   const existingFolders = getStoredFolders();
   saveStoredFolders([newFolder, ...existingFolders]);
 
-  const existingContacts = getStoredContacts();
-  // De-duplicate by ID or email within the same tenant
-  const existingIds = new Set(existingContacts.map((c) => `${c.tenantId}:${c.id}`));
-  const uniqueNew = stampedLeads.filter((c) => !existingIds.has(`${c.tenantId}:${c.id}`));
   saveStoredContacts([...uniqueNew, ...existingContacts]);
   emitContactsCreated(uniqueNew, { source: params.origin?.source || 'Lead Finder pull' });
 
-  return { folder: newFolder, addedContacts: stampedLeads };
+  return { folder: newFolder, addedContacts: uniqueNew, skippedDuplicates };
 }
 
 /**

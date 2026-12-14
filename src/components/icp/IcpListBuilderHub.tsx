@@ -624,6 +624,7 @@ export default function IcpListBuilderHub() {
   const [totalMatching, setTotalMatching] = useState<number | null>(null);
   // True when the provider's total is a lower bound ("500,001+"), never shown as exact.
   const [totalIsMinimum, setTotalIsMinimum] = useState(false);
+  const [pullOffsetTick, setPullOffsetTick] = useState(0);
   // Filters the provider could not apply as typed (e.g. an unknown industry label).
   const [filterNotes, setFilterNotes] = useState<string[]>([]);
   // The step-2 match count, animated up when a new count arrives.
@@ -1153,6 +1154,7 @@ export default function IcpListBuilderHub() {
       const pulledProspects: SanitizedIcpProspect[] = data.prospects;
       if (data.provider === 'getleads' && typeof data.nextOffset === 'number') {
         savePullOffset(offsetSignature, data.nextOffset);
+        setPullOffsetTick((t) => t + 1);
       }
 
       const deduction = deductTenantQuota(
@@ -1205,7 +1207,7 @@ export default function IcpListBuilderHub() {
           ? selectedRepsForPull
           : [repName || 'Admin'];
 
-      const { folder } = createIcpFolderWithLeads({
+      const { folder, addedContacts, skippedDuplicates } = createIcpFolderWithLeads({
         folderName: folderNameInput.trim(),
         tenantCode: activeQuota.tenantCode,
         tenantName: activeQuota.tenantName,
@@ -1228,15 +1230,24 @@ export default function IcpListBuilderHub() {
       setFolders(getStoredFolders());
       setExpandedFolderId(folder.id);
 
-      const perRepCount = Math.floor(pulledProspects.length / targetReps.length);
+      const savedCount = addedContacts.length;
+      const perRepCount = Math.floor(savedCount / targetReps.length);
+      const dupNote =
+        skippedDuplicates > 0
+          ? ` (${skippedDuplicates} already in your Global Contacts were skipped as duplicates.)`
+          : '';
+      const shortNote =
+        pulledProspects.length < pullCount
+          ? ` Provider returned ${pulledProspects.length} of ${pullCount} requested — broaden filters or check "Include previously pulled" if you want more.`
+          : '';
       setPullBanner({
         type: 'success',
-        message: `Pulled ${pulledProspects.length} verified records into folder "${folder.name}" and distributed equally across ${targetReps.length} rep(s) (~${perRepCount} leads/rep). Synced to Global Contacts & Calling Floor.${
+        message: `Saved ${savedCount} new verified record${savedCount === 1 ? '' : 's'} into folder "${folder.name}" across ${targetReps.length} rep(s) (~${perRepCount} leads/rep).${dupNote}${shortNote}${
           typeof data.notice === 'string' && data.notice ? ` ${data.notice}` : ''
         }`,
         folderId: folder.id,
       });
-      patchProgress({ phase: 'done', savedCount: pulledProspects.length, folderName: folder.name });
+      patchProgress({ phase: 'done', savedCount, folderName: folder.name });
       // Brief success state on the panel, then hand over to the success banner above.
       pullProgressTimerRef.current = window.setTimeout(() => {
         pullProgressTimerRef.current = null;
@@ -1307,6 +1318,14 @@ export default function IcpListBuilderHub() {
           Math.round((activeQuota.weeklyUsed / activeQuota.weeklyAllowance) * 100)
         )
       : 100;
+
+  const currentPulledOffset =
+    pullOffsetTick >= 0 && extraFiltersAvailable && excludePreviouslyPulled
+      ? readPullOffset(pullOffsetSignature(activeQuota.tenantCode, buildFiltersPayload()))
+      : 0;
+
+  const availableForPull =
+    totalMatching === null ? null : Math.max(0, totalMatching - currentPulledOffset);
 
   return (
     <div className="flex h-full min-h-0 flex-1 w-full overflow-hidden bg-app font-sans antialiased text-fg">
@@ -2350,25 +2369,40 @@ export default function IcpListBuilderHub() {
                           {previewRowsAvailable ? 'Matching people and sample profiles' : 'Matching people'}
                         </h3>
                       </div>
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-kpi tabular-nums text-fg" data-testid="lf-match-count" data-total={totalMatching ?? ''}>
-                          {totalMatching !== null
-                            ? `${(shownTotal ?? totalMatching).toLocaleString()}${totalIsMinimum ? '+' : ''}`
-                            : previewProspects.length > 0
-                            ? `${(previewPage - 1) * 25 + previewProspects.length}+`
-                            : '–'}
-                        </span>
-                        <span className="text-small text-fg-secondary">
-                          {totalMatching !== null
-                            ? previewRowsAvailable
-                              ? 'verified decision-makers'
-                              : totalIsMinimum
-                              ? 'matching contacts, at least'
-                              : 'matching contacts'
-                            : previewProspects.length > 0
-                            ? 'matching (the provider gave no total)'
-                            : 'matching'}
-                        </span>
+                      <div className="flex flex-col items-end">
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-kpi tabular-nums text-fg" data-testid="lf-match-count" data-total={totalMatching ?? ''}>
+                            {totalMatching !== null
+                              ? `${(shownTotal ?? totalMatching).toLocaleString()}${totalIsMinimum ? '+' : ''}`
+                              : previewProspects.length > 0
+                              ? `${(previewPage - 1) * 25 + previewProspects.length}+`
+                              : '–'}
+                          </span>
+                          <span className="text-small text-fg-secondary">
+                            {totalMatching !== null
+                              ? previewRowsAvailable
+                                ? 'verified decision-makers'
+                                : totalIsMinimum
+                                ? 'matching contacts, at least'
+                                : 'matching contacts'
+                              : previewProspects.length > 0
+                              ? 'matching (the provider gave no total)'
+                              : 'matching'}
+                          </span>
+                        </div>
+                        {availableForPull !== null && (
+                          <div className="text-caption text-fg-secondary tabular-nums mt-0.5">
+                            <strong className="text-fg">
+                              {availableForPull.toLocaleString()}{totalIsMinimum ? '+' : ''}
+                            </strong>{' '}
+                            available to pull
+                            {currentPulledOffset > 0 && (
+                              <span className="text-fg-tertiary">
+                                {' '}({currentPulledOffset.toLocaleString()} already pulled from this filter)
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -2663,6 +2697,19 @@ export default function IcpListBuilderHub() {
                                 </option>
                               ))}
                             </select>
+                            <p className="text-caption mt-1 tabular-nums text-fg-secondary">
+                              {availableForPull !== null ? (
+                                <>
+                                  Available to pull:{' '}
+                                  <strong className={availableForPull < pullCount && !totalIsMinimum ? 'text-warning-fg' : 'text-fg'}>
+                                    {availableForPull.toLocaleString()}{totalIsMinimum ? '+' : ''}
+                                  </strong>
+                                  {currentPulledOffset > 0 ? ` (${currentPulledOffset.toLocaleString()} pulled)` : ''}
+                                </>
+                              ) : (
+                                <>Quota left: <strong className="text-fg">{balance.totalPullableNow.toLocaleString()}</strong></>
+                              )}
+                            </p>
                           </div>
                         </div>
 

@@ -650,14 +650,12 @@ export async function pullDecisionMakersForCompanies(
     let callErr: string | null = null;
 
     if (customTitles.length > 0 && domain) {
-      // Targeted title search via /contacts/search when we have the company domain
+      // Targeted title search via /contacts/search when we have the company domain (top-level SearchFilters)
       const searchRes = await callGetLeadsApi(cfg, 'POST', '/contacts/search', {
-        filters: {
-          domains: [domain],
-          job_titles: customTitles,
-          email_status: ['VALID'],
-          ...(params.requirePhone ? { require_phone: true } : {}),
-        },
+        domains: [domain],
+        job_titles: customTitles,
+        email_status: ['VALID'],
+        ...(params.requirePhone ? { require_phone: true } : {}),
         columns: GETLEADS_COLUMNS,
         limit: reqLimit,
         offset: 0,
