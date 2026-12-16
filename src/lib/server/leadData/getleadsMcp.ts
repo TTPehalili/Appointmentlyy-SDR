@@ -348,11 +348,123 @@ export interface FundingSignalRound {
   amountUsd: number | null;
   announcedAt: string;
   country: string;
+  hqCity?: string;
   region: string;
   industry: string;
+  employeeCountRange?: string;
+  revenueRange?: string;
+  contactCount?: number | null;
   investors: string[];
   summary: string;
   sourceUrl: string;
+}
+
+export interface IcpFundedCompaniesParams {
+  industries?: string[];
+  headquartersCountries?: string[];
+  roundTypes?: string[];
+  announcedFrom?: string; // YYYY-MM-DD
+  announcedTo?: string; // YYYY-MM-DD
+  amountMinUsd?: number;
+  amountMaxUsd?: number;
+  employeesMin?: number;
+  employeesMax?: number;
+  companyDescription?: string;
+  investor?: string;
+  limit?: number;
+  offset?: number;
+}
+
+function buildFundedCompaniesArgs(p: IcpFundedCompaniesParams, includePaging: boolean): Json {
+  const args: Json = { context: 'Appointmentlyy Lead Finder — ICP Funded Companies' };
+  if (p.industries?.length) args.industries = p.industries;
+  if (p.headquartersCountries?.length) args.headquarters_countries = p.headquartersCountries;
+  if (p.roundTypes?.length) args.funding_round_types = p.roundTypes;
+  if (p.announcedFrom?.trim()) args.funding_announced_from = p.announcedFrom.trim();
+  if (p.announcedTo?.trim()) args.funding_announced_to = p.announcedTo.trim();
+  if (typeof p.amountMinUsd === 'number' && p.amountMinUsd > 0) args.funding_amount_min = p.amountMinUsd;
+  if (typeof p.amountMaxUsd === 'number' && p.amountMaxUsd > 0) args.funding_amount_max = p.amountMaxUsd;
+  if (typeof p.employeesMin === 'number' && p.employeesMin > 0) args.company_size_min = p.employeesMin;
+  if (typeof p.employeesMax === 'number' && p.employeesMax > 0) args.company_size_max = p.employeesMax;
+  if (p.companyDescription?.trim()) args.company_description = p.companyDescription.trim();
+  if (p.investor?.trim()) args.funding_investor = p.investor.trim();
+  if (includePaging) {
+    args.limit = Math.max(1, Math.min(100, p.limit ?? 25));
+    if (typeof p.offset === 'number' && p.offset > 0) args.offset = p.offset;
+  }
+  return args;
+}
+
+export async function countIcpFundedCompanies(apiKey: string, params: IcpFundedCompaniesParams) {
+  return callGetLeadsMcpTool<{ total_matching?: number; count?: number; creditsRemaining?: number }>(
+    apiKey,
+    'count_companies',
+    buildFundedCompaniesArgs(params, false),
+  );
+}
+
+export async function searchIcpFundedCompanies(
+  apiKey: string,
+  params: IcpFundedCompaniesParams,
+): Promise<
+  McpResult<{
+    rounds: FundingSignalRound[];
+    totalAvailable: number | null;
+    nextOffset: number | null;
+    hasMore: boolean;
+    raw: Json;
+  }>
+> {
+  const res = await callGetLeadsMcpTool<Json>(
+    apiKey,
+    'search_companies',
+    buildFundedCompaniesArgs(params, true),
+  );
+  if (!res.ok) return res;
+
+  const rows: Json[] = Array.isArray(res.data.companies)
+    ? res.data.companies
+    : Array.isArray(res.data.items)
+      ? res.data.items
+      : [];
+
+  const rounds: FundingSignalRound[] = rows.map((r, i) => {
+    const mf: Json = r.matched_funding && typeof r.matched_funding === 'object' ? (r.matched_funding as Json) : {};
+    const invRaw = mf.investors ?? [];
+    const investors = Array.isArray(invRaw)
+      ? invRaw
+          .map((x) => (typeof x === 'string' ? x : typeof x?.name === 'string' ? x.name : ''))
+          .filter(Boolean)
+      : [];
+    const rawAmt = mf.amount_usd ?? mf.total_funding_usd;
+    const amt = typeof rawAmt === 'number' ? rawAmt : rawAmt ? Number(rawAmt) : null;
+    return {
+      id: String(
+        r.company_domain || r._company_li_slug || `icp-fund-${i}-${r.company_name || ''}`,
+      ),
+      companyName: String(r.company_name || mf.funding_company_name || r.company_domain || 'Unknown Company'),
+      domain: String(r.company_domain || r.company_website || ''),
+      companyLinkedinUrl: String(r.company_linkedin_url || ''),
+      roundType: String(mf.round_type || 'Funded'),
+      amountUsd: amt !== null && Number.isFinite(amt) ? amt : null,
+      announcedAt: String(mf.announced_date || ''),
+      country: String(r.company_hq_country || ''),
+      hqCity: String(r.company_hq_city || ''),
+      region: '',
+      industry: String(r.company_industry || r.main_industry || ''),
+      employeeCountRange: String(r.employee_count_range || ''),
+      revenueRange: String(r.revenue_range || ''),
+      contactCount: typeof r.contact_count === 'number' ? r.contact_count : null,
+      investors,
+      summary: String(r.company_description || ''),
+      sourceUrl: String(mf.source_url || ''),
+    };
+  });
+
+  const totalAvailable = typeof res.data.total_available === 'number' ? res.data.total_available : null;
+  const hasMore = Boolean(res.data.has_more);
+  const nextOffset = typeof res.data.next_offset === 'number' ? res.data.next_offset : null;
+  return { ok: true, data: { rounds, totalAvailable, nextOffset, hasMore, raw: res.data } };
 }
 
 export async function listFundingSignals(

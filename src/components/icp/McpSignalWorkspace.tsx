@@ -64,6 +64,17 @@ function parseCsvList(input: string): string[] {
 }
 
 const US_REGIONS = ['US', 'NORAM', 'EMEA', 'APAC', 'LATAM', 'EU', 'GLOBAL'] as const;
+const FUNDING_ROUND_CHIPS = ['Pre-Seed', 'Seed', 'Series A', 'Series B', 'Series C', 'Growth'] as const;
+const FUNDING_INDUSTRY_PRESETS = [
+  'Software Development',
+  'Financial Services',
+  'Hospitals and Health Care',
+  'Real Estate',
+  'Insurance',
+  'IT Services and IT Consulting',
+  'Retail',
+  'Transportation, Logistics, Supply Chain and Storage',
+] as const;
 const JOB_COUNTRIES = [
   { code: 'US', label: 'US' },
   { code: 'CA', label: 'Canada' },
@@ -119,8 +130,23 @@ export default function McpSignalWorkspace({
   const [jobTotalPostings, setJobTotalPostings] = useState<number | null>(null);
 
   /* ---------------------- 3. FUNDING SIGNALS STATE ---------------------- */
+  const [fundingSubMode, setFundingSubMode] = useState<'icp' | 'feed'>('icp');
+  const [fundingIndustries, setFundingIndustries] = useState<string>('Software Development');
+  const [fundingCountries, setFundingCountries] = useState<string>('United States');
+  const [fundingRoundTypes, setFundingRoundTypes] = useState<string[]>(['Seed', 'Series A']);
+  const [fundingAmountMin, setFundingAmountMin] = useState<string>('1000000');
+  const [fundingAmountMax, setFundingAmountMax] = useState<string>('');
+  const [fundingEmpMin, setFundingEmpMin] = useState<string>('11');
+  const [fundingEmpMax, setFundingEmpMax] = useState<string>('500');
+  const [fundingKeywords, setFundingKeywords] = useState<string>('');
+  const [fundingInvestor, setFundingInvestor] = useState<string>('');
+  const [fundingIcpCount, setFundingIcpCount] = useState<number | null>(null);
+  const [fundingCountLoading, setFundingCountLoading] = useState(false);
+  const [fundingNextOffset, setFundingNextOffset] = useState<number | null>(null);
+  const [fundingHasMore, setFundingHasMore] = useState(false);
+
   const [fundingRegion, setFundingRegion] = useState<string>('US');
-  const [fundingSince, setFundingSince] = useState<string>(() => defaultSinceDate(30));
+  const [fundingSince, setFundingSince] = useState<string>(() => defaultSinceDate(90));
   const [fundingLimit, setFundingLimit] = useState<number>(25);
   const [fundingLoading, setFundingLoading] = useState(false);
   const [fundingRounds, setFundingRounds] = useState<FundingSignalRound[]>([]);
@@ -402,6 +428,59 @@ export default function McpSignalWorkspace({
   }
 
   /* ---------------------- 3. FUNDING SIGNALS HANDLERS ---------------------- */
+  function buildFundingIcpParams(offset = 0) {
+    return {
+      industries: parseCsvList(fundingIndustries),
+      headquartersCountries: parseCsvList(fundingCountries),
+      roundTypes: fundingRoundTypes,
+      announcedFrom: fundingSince || undefined,
+      amountMinUsd: fundingAmountMin ? Number(fundingAmountMin) : undefined,
+      amountMaxUsd: fundingAmountMax ? Number(fundingAmountMax) : undefined,
+      employeesMin: fundingEmpMin ? Number(fundingEmpMin) : undefined,
+      employeesMax: fundingEmpMax ? Number(fundingEmpMax) : undefined,
+      companyDescription: fundingKeywords.trim() || undefined,
+      investor: fundingInvestor.trim() || undefined,
+      limit: fundingLimit,
+      offset,
+    };
+  }
+
+  async function handleFundingIcpCount() {
+    setError(null);
+    setStatusBanner(null);
+    setFundingCountLoading(true);
+    try {
+      const data = await callMcpApi({ action: 'funding_icp_count', params: buildFundingIcpParams(0) });
+      const total = data.data?.total_matching ?? data.data?.count ?? 0;
+      setFundingIcpCount(Number(total));
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'ICP funding count failed.');
+    } finally {
+      setFundingCountLoading(false);
+    }
+  }
+
+  async function handleFundingIcpSearch(append = false) {
+    setError(null);
+    setStatusBanner(null);
+    setFundingLoading(true);
+    try {
+      const offset = append && fundingNextOffset !== null ? fundingNextOffset : 0;
+      const data = await callMcpApi({ action: 'funding_icp_search', params: buildFundingIcpParams(offset) });
+      const rounds = (data.rounds || []) as FundingSignalRound[];
+      setFundingRounds((prev) => (append ? [...prev, ...rounds] : rounds));
+      if (typeof data.totalAvailable === 'number') setFundingIcpCount(data.totalAvailable);
+      setFundingHasMore(Boolean(data.hasMore));
+      setFundingNextOffset(typeof data.nextOffset === 'number' ? data.nextOffset : null);
+      setFundingCursor(null);
+      onCreditsChanged?.();
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'ICP funded company search failed.');
+    } finally {
+      setFundingLoading(false);
+    }
+  }
+
   async function handleFundingFetch(append = false) {
     setError(null);
     setStatusBanner(null);
@@ -417,6 +496,8 @@ export default function McpSignalWorkspace({
       const rounds = (data.rounds || []) as FundingSignalRound[];
       setFundingRounds((prev) => (append ? [...prev, ...rounds] : rounds));
       setFundingCursor(typeof data.nextCursor === 'string' ? data.nextCursor : null);
+      setFundingHasMore(false);
+      setFundingNextOffset(null);
       onCreditsChanged?.();
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Funding signals fetch failed.');
@@ -1123,73 +1204,284 @@ export default function McpSignalWorkspace({
               <div>
                 <div className="flex items-center gap-2">
                   <TrendingUp className="h-4 w-4 text-brand" />
-                  <h2 className="text-heading font-semibold text-fg">Funding Signals (Recent Capital Raises)</h2>
-                  <Badge tone="neutral">1 credit / round</Badge>
+                  <h2 className="text-heading font-semibold text-fg">Funding Signals (ICP &amp; Capital Raises)</h2>
+                  <Badge tone="neutral">
+                    {fundingSubMode === 'icp' ? 'Free count · 1 credit/company' : '1 credit / round'}
+                  </Badge>
                 </div>
                 <p className="mt-1 text-small text-fg-secondary">
-                  Surface newly funded companies (newest first) via GetLeads MCP <code className="text-caption">list_funding_signals</code>, then pull decision-makers with round details injected into lead notes.
+                  {fundingSubMode === 'icp'
+                    ? 'Filter recently funded companies by your exact ICP industry, round type, raise size, headcount, and HQ country—then pull decision-makers.'
+                    : 'Browse the newest capital raises across a region via GetLeads list_funding_signals, then pull decision-makers.'}
                 </p>
               </div>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => setFundingAlertOpen((v) => !v)}
-                icon={<Sparkles />}
-              >
-                {fundingAlertOpen ? 'Hide alert setup' : 'Create live alert'}
-              </Button>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-              <label className="space-y-1 text-small">
-                <span className="font-medium text-fg">Region</span>
-                <select
-                  value={fundingRegion}
-                  onChange={(e) => setFundingRegion(e.target.value)}
-                  className="w-full rounded-md border border-line bg-surface px-3 py-2 text-body text-fg focus:border-brand focus:outline-none"
-                >
-                  {US_REGIONS.map((r) => (
-                    <option key={r} value={r}>
-                      {r}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="space-y-1 text-small">
-                <span className="font-medium text-fg">Announced since</span>
-                <input
-                  type="date"
-                  value={fundingSince}
-                  onChange={(e) => setFundingSince(e.target.value)}
-                  className="w-full rounded-md border border-line bg-surface px-3 py-2 text-body text-fg focus:border-brand focus:outline-none"
-                />
-              </label>
-              <label className="space-y-1 text-small">
-                <span className="font-medium text-fg">Rounds per page</span>
-                <select
-                  value={fundingLimit}
-                  onChange={(e) => setFundingLimit(Number(e.target.value))}
-                  className="w-full rounded-md border border-line bg-surface px-3 py-2 text-body text-fg focus:border-brand focus:outline-none"
-                >
-                  {[10, 25, 50, 100].map((n) => (
-                    <option key={n} value={n}>
-                      {n} rounds
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="flex items-end">
+              <div className="flex items-center gap-2">
+                {fundingSubMode === 'icp' && fundingIcpCount !== null && (
+                  <div className="rounded-md border border-line bg-surface-subtle px-3 py-1.5 text-small tabular-nums">
+                    Matching funded companies: <strong className="text-fg">{fundingIcpCount.toLocaleString('en-US')}</strong>
+                  </div>
+                )}
                 <Button
-                  variant="primary"
-                  className="w-full"
-                  onClick={() => handleFundingFetch(false)}
-                  disabled={fundingLoading}
-                  icon={fundingLoading ? <Loader2 className="animate-spin" /> : <DollarSign />}
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setFundingAlertOpen((v) => !v)}
+                  icon={<Sparkles />}
                 >
-                  Fetch funding rounds
+                  {fundingAlertOpen ? 'Hide alert setup' : 'Create live alert'}
                 </Button>
               </div>
             </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Button
+                size="sm"
+                variant={fundingSubMode === 'icp' ? 'primary' : 'secondary'}
+                onClick={() => setFundingSubMode('icp')}
+              >
+                ICP Funded Companies (By Industry &amp; Round)
+              </Button>
+              <Button
+                size="sm"
+                variant={fundingSubMode === 'feed' ? 'primary' : 'secondary'}
+                onClick={() => setFundingSubMode('feed')}
+              >
+                Latest Global Feed
+              </Button>
+            </div>
+
+            {fundingSubMode === 'icp' ? (
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                  <label className="space-y-1 text-small md:col-span-2">
+                    <span className="font-medium text-fg">Target Industries (LinkedIn industry names, comma-separated)</span>
+                    <input
+                      value={fundingIndustries}
+                      onChange={(e) => setFundingIndustries(e.target.value)}
+                      placeholder="e.g. Software Development, Financial Services, Hospitals and Health Care"
+                      className="w-full rounded-md border border-line bg-surface px-3 py-2 text-body text-fg focus:border-brand focus:outline-none"
+                    />
+                  </label>
+                  <label className="space-y-1 text-small">
+                    <span className="font-medium text-fg">HQ Countries (comma-separated)</span>
+                    <input
+                      value={fundingCountries}
+                      onChange={(e) => setFundingCountries(e.target.value)}
+                      placeholder="e.g. United States, Canada"
+                      className="w-full rounded-md border border-line bg-surface px-3 py-2 text-body text-fg focus:border-brand focus:outline-none"
+                    />
+                  </label>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 text-caption">
+                  <span className="text-fg-tertiary mr-1">Quick industries:</span>
+                  {FUNDING_INDUSTRY_PRESETS.map((ind) => {
+                    const current = parseCsvList(fundingIndustries);
+                    const active = current.some((x) => x.toLowerCase() === ind.toLowerCase());
+                    return (
+                      <button
+                        key={ind}
+                        type="button"
+                        onClick={() => {
+                          if (active) {
+                            setFundingIndustries(current.filter((x) => x.toLowerCase() !== ind.toLowerCase()).join(', '));
+                          } else {
+                            setFundingIndustries([...current, ind].join(', '));
+                          }
+                        }}
+                        className={`rounded-sm border px-2 py-0.5 transition-colors cursor-pointer ${
+                          active
+                            ? 'border-selected bg-selected-soft text-selected-soft-fg font-medium'
+                            : 'border-line bg-surface text-fg-secondary hover:text-fg'
+                        }`}
+                      >
+                        {ind}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 text-caption">
+                  <span className="text-fg-tertiary mr-1">Round types:</span>
+                  {FUNDING_ROUND_CHIPS.map((rt) => {
+                    const active = fundingRoundTypes.includes(rt);
+                    return (
+                      <button
+                        key={rt}
+                        type="button"
+                        onClick={() =>
+                          setFundingRoundTypes((prev) =>
+                            prev.includes(rt) ? prev.filter((x) => x !== rt) : [...prev, rt],
+                          )
+                        }
+                        className={`rounded-sm border px-2.5 py-1 font-medium transition-colors cursor-pointer ${
+                          active
+                            ? 'border-selected bg-selected-soft text-selected-soft-fg'
+                            : 'border-line bg-surface text-fg-secondary hover:text-fg'
+                        }`}
+                      >
+                        {rt}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
+                  <label className="space-y-1 text-small">
+                    <span className="font-medium text-fg">Announced since</span>
+                    <input
+                      type="date"
+                      value={fundingSince}
+                      onChange={(e) => setFundingSince(e.target.value)}
+                      className="w-full rounded-md border border-line bg-surface px-2.5 py-2 text-small text-fg focus:border-brand focus:outline-none"
+                    />
+                  </label>
+                  <label className="space-y-1 text-small">
+                    <span className="font-medium text-fg">Min raise (USD)</span>
+                    <input
+                      type="number"
+                      value={fundingAmountMin}
+                      onChange={(e) => setFundingAmountMin(e.target.value)}
+                      placeholder="1000000"
+                      className="w-full rounded-md border border-line bg-surface px-2.5 py-2 text-small text-fg focus:border-brand focus:outline-none"
+                    />
+                  </label>
+                  <label className="space-y-1 text-small">
+                    <span className="font-medium text-fg">Max raise (USD)</span>
+                    <input
+                      type="number"
+                      value={fundingAmountMax}
+                      onChange={(e) => setFundingAmountMax(e.target.value)}
+                      placeholder="Optional"
+                      className="w-full rounded-md border border-line bg-surface px-2.5 py-2 text-small text-fg focus:border-brand focus:outline-none"
+                    />
+                  </label>
+                  <label className="space-y-1 text-small">
+                    <span className="font-medium text-fg">Min employees</span>
+                    <input
+                      type="number"
+                      value={fundingEmpMin}
+                      onChange={(e) => setFundingEmpMin(e.target.value)}
+                      placeholder="11"
+                      className="w-full rounded-md border border-line bg-surface px-2.5 py-2 text-small text-fg focus:border-brand focus:outline-none"
+                    />
+                  </label>
+                  <label className="space-y-1 text-small">
+                    <span className="font-medium text-fg">Max employees</span>
+                    <input
+                      type="number"
+                      value={fundingEmpMax}
+                      onChange={(e) => setFundingEmpMax(e.target.value)}
+                      placeholder="500"
+                      className="w-full rounded-md border border-line bg-surface px-2.5 py-2 text-small text-fg focus:border-brand focus:outline-none"
+                    />
+                  </label>
+                  <label className="space-y-1 text-small">
+                    <span className="font-medium text-fg">Pull size</span>
+                    <select
+                      value={fundingLimit}
+                      onChange={(e) => setFundingLimit(Number(e.target.value))}
+                      className="w-full rounded-md border border-line bg-surface px-2.5 py-2 text-small text-fg focus:border-brand focus:outline-none"
+                    >
+                      {[10, 25, 50, 100].map((n) => (
+                        <option key={n} value={n}>
+                          {n} companies
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+                  <label className="space-y-1 text-small">
+                    <span className="font-medium text-fg">Company description keyword (optional)</span>
+                    <input
+                      value={fundingKeywords}
+                      onChange={(e) => setFundingKeywords(e.target.value)}
+                      placeholder="e.g. SaaS, fintech, healthcare, e-commerce"
+                      className="w-full rounded-md border border-line bg-surface px-3 py-2 text-small text-fg focus:border-brand focus:outline-none"
+                    />
+                  </label>
+                  <label className="space-y-1 text-small">
+                    <span className="font-medium text-fg">Investor name (optional)</span>
+                    <input
+                      value={fundingInvestor}
+                      onChange={(e) => setFundingInvestor(e.target.value)}
+                      placeholder="e.g. Sequoia, a16z, Y Combinator"
+                      className="w-full rounded-md border border-line bg-surface px-3 py-2 text-small text-fg focus:border-brand focus:outline-none"
+                    />
+                  </label>
+                  <div className="flex items-end justify-end gap-2">
+                    <Button
+                      variant="secondary"
+                      onClick={handleFundingIcpCount}
+                      disabled={fundingCountLoading}
+                      icon={fundingCountLoading ? <Loader2 className="animate-spin" /> : <Search />}
+                    >
+                      Check count (Free)
+                    </Button>
+                    <Button
+                      variant="primary"
+                      onClick={() => handleFundingIcpSearch(false)}
+                      disabled={fundingLoading}
+                      icon={fundingLoading ? <Loader2 className="animate-spin" /> : <DollarSign />}
+                    >
+                      Pull {fundingLimit} funded
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+                <label className="space-y-1 text-small">
+                  <span className="font-medium text-fg">Region</span>
+                  <select
+                    value={fundingRegion}
+                    onChange={(e) => setFundingRegion(e.target.value)}
+                    className="w-full rounded-md border border-line bg-surface px-3 py-2 text-body text-fg focus:border-brand focus:outline-none"
+                  >
+                    {US_REGIONS.map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="space-y-1 text-small">
+                  <span className="font-medium text-fg">Announced since</span>
+                  <input
+                    type="date"
+                    value={fundingSince}
+                    onChange={(e) => setFundingSince(e.target.value)}
+                    className="w-full rounded-md border border-line bg-surface px-3 py-2 text-body text-fg focus:border-brand focus:outline-none"
+                  />
+                </label>
+                <label className="space-y-1 text-small">
+                  <span className="font-medium text-fg">Rounds per page</span>
+                  <select
+                    value={fundingLimit}
+                    onChange={(e) => setFundingLimit(Number(e.target.value))}
+                    className="w-full rounded-md border border-line bg-surface px-3 py-2 text-body text-fg focus:border-brand focus:outline-none"
+                  >
+                    {[10, 25, 50, 100].map((n) => (
+                      <option key={n} value={n}>
+                        {n} rounds
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="flex items-end">
+                  <Button
+                    variant="primary"
+                    className="w-full"
+                    onClick={() => handleFundingFetch(false)}
+                    disabled={fundingLoading}
+                    icon={fundingLoading ? <Loader2 className="animate-spin" /> : <DollarSign />}
+                  >
+                    Fetch funding rounds
+                  </Button>
+                </div>
+              </div>
+            )}
 
             {fundingAlertOpen && (
               <div className="rounded-md border border-line bg-surface-subtle p-4 space-y-3">
@@ -1289,6 +1581,11 @@ export default function McpSignalWorkspace({
                           <div className="flex flex-wrap items-center gap-3 text-caption text-fg-tertiary">
                             {r.domain && <span>{r.domain}</span>}
                             {r.industry && <span>&middot; {r.industry}</span>}
+                            {r.employeeCountRange && <span>&middot; {r.employeeCountRange} employees</span>}
+                            {r.hqCity && <span>&middot; {r.hqCity}</span>}
+                            {typeof r.contactCount === 'number' && r.contactCount > 0 && (
+                              <span>&middot; {r.contactCount.toLocaleString('en-US')} contacts</span>
+                            )}
                             {r.investors.length > 0 && (
                               <span>&middot; Investors: {r.investors.slice(0, 4).join(', ')}</span>
                             )}
@@ -1339,16 +1636,16 @@ export default function McpSignalWorkspace({
                 })}
               </div>
 
-              {fundingCursor && (
+              {(fundingCursor || fundingHasMore) && (
                 <div className="pt-2 flex justify-center">
                   <Button
                     variant="secondary"
                     size="sm"
                     disabled={fundingLoading}
-                    onClick={() => handleFundingFetch(true)}
+                    onClick={() => (fundingHasMore ? handleFundingIcpSearch(true) : handleFundingFetch(true))}
                     icon={fundingLoading ? <Loader2 className="animate-spin" /> : <RefreshCw />}
                   >
-                    Load more funding rounds
+                    Load more funded companies
                   </Button>
                 </div>
               )}

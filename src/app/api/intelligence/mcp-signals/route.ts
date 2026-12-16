@@ -5,6 +5,7 @@ import { liveKey } from '@/lib/demoDeployment';
 import { demoRouteBlocked } from '@/demo/server/http';
 import { fetchGetLeadsUsage, searchJobSignals, type JobSignalsSearchParams } from '@/lib/server/leadData/getleadsJobs';
 import {
+  countIcpFundedCompanies,
   countLocalBusinesses,
   createFundingSignalMonitor,
   createKeywordEngagementSignal,
@@ -16,7 +17,9 @@ import {
   listSocialSignalLeads,
   lookupDecisionMakersMcp,
   scrapeLinkedinPostEngagers,
+  searchIcpFundedCompanies,
   searchLocalBusinesses,
+  type IcpFundedCompaniesParams,
   type LocalBusinessSearchParams,
 } from '@/lib/server/leadData/getleadsMcp';
 
@@ -134,6 +137,16 @@ export async function POST(req: NextRequest) {
     }
 
     /* -------------------- 3. FUNDING SIGNALS -------------------- */
+    case 'funding_icp_count': {
+      const res = await countIcpFundedCompanies(apiKey, (body.params || {}) as IcpFundedCompaniesParams);
+      if (!res.ok) return NextResponse.json({ ok: false, error: res.error, code: res.code }, { status: res.status });
+      return NextResponse.json({ ok: true, data: res.data }, { headers: { 'Cache-Control': 'no-store' } });
+    }
+    case 'funding_icp_search': {
+      const res = await searchIcpFundedCompanies(apiKey, (body.params || {}) as IcpFundedCompaniesParams);
+      if (!res.ok) return NextResponse.json({ ok: false, error: res.error, code: res.code }, { status: res.status });
+      return NextResponse.json({ ok: true, ...res.data }, { headers: { 'Cache-Control': 'no-store' } });
+    }
     case 'funding_list': {
       const res = await listFundingSignals(apiKey, {
         region: typeof body.region === 'string' ? body.region : 'US',
