@@ -36,6 +36,9 @@ import {
   Globe,
   ExternalLink,
   Link2,
+  Briefcase,
+  TrendingUp,
+  MessageSquareHeart,
 } from 'lucide-react';
 import { useSession, canUserReassignLeads, canUserAccessIcpBuilder } from '@/lib/session';
 import {
@@ -77,6 +80,7 @@ import {
 import { normalizeLinkedinProfileUrl } from '@/lib/leadData/linkedin';
 import QuotaTopUpModal from './QuotaTopUpModal';
 import IcpBrainstorm, { type BrainstormProposal } from './IcpBrainstorm';
+import McpSignalWorkspace, { type LeadFinderMcpMode } from './McpSignalWorkspace';
 import PullProgressPanel, { type PullProgressPanelProps } from './PullProgressPanel';
 import { useIcpTargetTenant } from './LeadCreditsAdmin';
 import { AssignToTeammateDialog, useCanAssignLeads } from '@/components/contacts/LeadHandoff';
@@ -551,6 +555,8 @@ export default function IcpListBuilderHub() {
 
   // Main Navigation Tabs: 'builder' | 'folders' | 'academy'
   const [activeTab, setActiveTab] = useState<'builder' | 'folders' | 'academy'>('builder');
+  // MCP Execution Mode inside Builder: B2B ICP, Local Businesses, Job Signals, Funding Signals, Social Engagement
+  const [mcpMode, setMcpMode] = useState<LeadFinderMcpMode>('icp');
 
   // Guided Stepper inside Builder (1: Define ICP, 2: Preview Market, 3: Folder & Equal Split)
   const [activeWizardStep, setActiveWizardStep] = useState<1 | 2 | 3>(1);
@@ -1574,6 +1580,101 @@ export default function IcpListBuilderHub() {
           ===================================================================== */}
           {activeTab === 'builder' && (
             <div className="space-y-6">
+              {/* MCP Execution Mode Selector */}
+              <div className="rounded-lg border border-line bg-surface p-3 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-caption font-semibold uppercase tracking-wider text-fg-tertiary">
+                    MCP Execution Mode
+                  </span>
+                  <span className="text-caption text-fg-tertiary">
+                    Powered by GetLeads MCP &middot; select the signal or database to run
+                  </span>
+                </div>
+                <div
+                  role="tablist"
+                  aria-label="MCP execution mode"
+                  className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5"
+                >
+                  {(
+                    [
+                      {
+                        id: 'icp' as const,
+                        label: 'ICP List — B2B',
+                        desc: '510M+ decision-makers',
+                        icon: Target,
+                      },
+                      {
+                        id: 'local' as const,
+                        label: 'Local Businesses',
+                        desc: '20.5M US Google Maps',
+                        icon: MapPin,
+                      },
+                      {
+                        id: 'jobs' as const,
+                        label: 'Job Signals',
+                        desc: 'Live LinkedIn hiring',
+                        icon: Briefcase,
+                      },
+                      {
+                        id: 'funding' as const,
+                        label: 'Funding Signals',
+                        desc: 'Recent capital raises',
+                        icon: TrendingUp,
+                      },
+                      {
+                        id: 'social' as const,
+                        label: 'Social Engagement',
+                        desc: 'LinkedIn likes & comments',
+                        icon: MessageSquareHeart,
+                      },
+                    ]
+                  ).map((item) => {
+                    const ModeIcon = item.icon;
+                    const active = mcpMode === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setMcpMode(item.id)}
+                        className={`focus-ring flex items-start gap-2.5 rounded-md border px-3 py-2.5 text-left transition-colors cursor-pointer ${
+                          active
+                            ? 'border-selected bg-selected-soft text-selected-soft-fg'
+                            : 'border-line bg-surface-subtle/40 text-fg-secondary hover:border-line-strong hover:text-fg'
+                        }`}
+                      >
+                        <ModeIcon className={`mt-0.5 h-4 w-4 shrink-0 ${active ? 'text-brand' : 'text-fg-tertiary'}`} />
+                        <div className="min-w-0">
+                          <div className="text-small font-semibold leading-tight text-fg truncate">
+                            {item.label}
+                          </div>
+                          <div className="mt-0.5 text-caption text-fg-tertiary truncate">{item.desc}</div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {mcpMode !== 'icp' ? (
+                <McpSignalWorkspace
+                  mode={mcpMode}
+                  tenantCode={targetTenantCode}
+                  tenantName={activeQuota.tenantName}
+                  createdBy={repName || 'Admin'}
+                  selectedReps={selectedRepsForPull.length > 0 ? selectedRepsForPull : [repName || 'Admin']}
+                  onFolderSaved={(savedName, count) => {
+                    setContacts(getStoredContacts());
+                    setFolders(getStoredFolders());
+                    setPullBanner({
+                      type: 'success',
+                      message: `Saved ${count} lead${count === 1 ? '' : 's'} into "${savedName}". Open Saved folders or Calling Floor to start outreach.`,
+                    });
+                  }}
+                />
+              ) : (
+                <>
               {/* Wizard stepper: done steps are clickable to go back, upcoming steps are reached with Continue */}
               <ol aria-label="Progress" className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 {[
@@ -2947,6 +3048,8 @@ export default function IcpListBuilderHub() {
                   )}
                 </div>
               </div>
+                </>
+              )}
             </div>
           )}
 

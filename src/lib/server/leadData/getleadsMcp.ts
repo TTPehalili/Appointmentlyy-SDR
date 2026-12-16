@@ -1,0 +1,600 @@
+/**
+ * GetLeads MCP Server Client (server-only).
+ *
+ * Connects to https://app.getleads.io/api/mcp using JSON-RPC 2.0 over Streamable HTTP
+ * (initialize -> Mcp-Session-Id -> tools/call) to execute GetLeads MCP tools directly:
+ *  - Local Businesses (US Google Maps 20.5M): count_places, search_places, list_place_categories
+ *  - Funding Signals: list_funding_signals, create_funding_signal, lookup_decision_makers
+ *  - Social Engagement Scraping: scrape_post_engagers, create_profile_engagement_signal,
+ *    create_keyword_engagement_signal, list_engagement_posts, list_signal_leads, get_engagement_usage
+ */
+import { isDemoMode } from '@/lib/demoDeployment';
+import { demoChokepoint } from '@/lib/server/demoGuard';
+
+export const GETLEADS_MCP_URL = 'https://app.getleads.io/api/mcp';
+const MCP_TIMEOUT_MS = 55_000;
+const LOG = '[GetLeadsMCP]';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Json = Record<string, any>;
+
+export interface McpToolCallResult<T = Json> {
+  ok: true;
+  data: T;
+  rawText?: string;
+}
+
+export interface McpToolCallError {
+  ok: false;
+  status: number;
+  error: string;
+  code?: string;
+}
+
+export type McpResult<T = Json> = McpToolCallResult<T> | McpToolCallError;
+
+function parseMcpResponseBody(raw: string): Json | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('{')) {
+    try {
+      return JSON.parse(trimmed) as Json;
+    } catch {
+      return null;
+    }
+  }
+  // Streamable HTTP SSE format: pick the last JSON-RPC data line
+  let last: Json | null = null;
+  for (const line of trimmed.split(/\r?\n/)) {
+    if (line.startsWith('data:')) {
+      const payload = line.slice(5).trim();
+      if (!payload || payload === '[DONE]') continue;
+      try {
+        last = JSON.parse(payload) as Json;
+      } catch {
+        // ignore non-JSON SSE chunks
+      }
+    }
+  }
+  return last;
+}
+
+async function mcpRpc(
+  apiKey: string,
+  method: string,
+  params: Json,
+  id: number,
+  sessionId?: string | null,
+): Promise<{ status: number; sessionId: string | null; json: Json | null; raw: string }> {
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${apiKey}`,
+    'Content-Type': 'application/json',
+    Accept: 'application/json, text/event-stream',
+  };
+  if (sessionId) {
+    headers['Mcp-Session-Id'] = sessionId;
+  }
+
+  const res = await fetch(GETLEADS_MCP_URL, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ jsonrpc: '2.0', id, method, params }),
+    cache: 'no-store',
+    signal: AbortSignal.timeout(MCP_TIMEOUT_MS),
+  });
+
+  const raw = await res.text().catch(() => '');
+  const sid = res.headers.get('Mcp-Session-Id') || sessionId || null;
+  const json = parseMcpResponseBody(raw);
+  return { status: res.status, sessionId: sid, json, raw };
+}
+
+/**
+ * Execute a single GetLeads MCP tool call with a fresh MCP session.
+ */
+export async function callGetLeadsMcpTool<T = Json>(
+  apiKey: string,
+  toolName: string,
+  args: Json = {},
+): Promise<McpResult<T>> {
+  if (isDemoMode()) {
+    demoChokepoint(`getleadsMcp.${toolName}`);
+    return { ok: false, status: 503, error: 'Live MCP tools are disabled in demo mode.' };
+  }
+
+  try {
+    const init = await mcpRpc(
+      apiKey,
+      'initialize',
+      {
+        protocolVersion: '2025-03-26',
+        capabilities: {},
+        clientInfo: { name: 'appointmentlyy-lead-finder', version: '1.0' },
+      },
+      1,
+    );
+
+    if (init.status < 200 || init.status >= 300) {
+      const msg =
+        (init.json?.error?.message as string) ||
+        (init.json?.message as string) ||
+        `GetLeads MCP initialize failed (HTTP ${init.status}).`;
+      console.warn(`${LOG} initialize failed:`, init.status, msg.slice(0, 200));
+      return { ok: false, status: init.status, error: msg };
+    }
+
+    // Strip undefined keys so GetLeads strict schema validation never rejects them
+    const cleanArgs: Json = {};
+    for (const [k, v] of Object.entries(args)) {
+      if (v !== undefined && v !== null && v !== '') {
+        cleanArgs[k] = v;
+      }
+    }
+
+    const callRes = await mcpRpc(
+      apiKey,
+      'tools/call',
+      { name: toolName, arguments: cleanArgs },
+      2,
+      init.sessionId,
+    );
+
+    if (callRes.status < 200 || callRes.status >= 300) {
+      const msg =
+        (callRes.json?.error?.message as string) ||
+        (callRes.json?.message as string) ||
+        `GetLeads MCP tool ${toolName} failed (HTTP ${callRes.status}).`;
+      return { ok: false, status: callRes.status, error: msg };
+    }
+
+    if (callRes.json?.error) {
+      const errObj = callRes.json.error as Json;
+      return {
+        ok: false,
+        status: typeof errObj.code === 'number' && errObj.code >= 400 ? errObj.code : 400,
+        error: String(errObj.message || `MCP error calling ${toolName}`),
+      };
+    }
+
+    const result = callRes.json?.result as Json | undefined;
+    const isError = Boolean(result?.isError);
+    const contentArr = Array.isArray(result?.content) ? (result.content as Json[]) : [];
+    const textParts = contentArr
+      .filter((c) => c && c.type === 'text' && typeof c.text === 'string')
+      .map((c) => c.text as string);
+    const combinedText = textParts.join('\n').trim();
+
+    let parsed: Json = {};
+    if (result?.structuredContent && typeof result.structuredContent === 'object') {
+      parsed = result.structuredContent as Json;
+    } else if (combinedText.startsWith('{') || combinedText.startsWith('[')) {
+      try {
+        const p = JSON.parse(combinedText);
+        parsed = Array.isArray(p) ? { items: p } : (p as Json);
+      } catch {
+        parsed = { text: combinedText };
+      }
+    } else if (combinedText) {
+      parsed = { text: combinedText };
+    }
+
+    if (isError || parsed.ok === false || parsed.error) {
+      const errMsg =
+        (typeof parsed.message === 'string' && parsed.message) ||
+        (typeof parsed.error === 'string' && parsed.error) ||
+        (typeof parsed.error?.message === 'string' && parsed.error.message) ||
+        combinedText ||
+        `Tool ${toolName} returned an error.`;
+      const code = typeof parsed.code === 'string' ? parsed.code : undefined;
+      const status =
+        code === 'credits_exhausted' || code === 'trial_lead_limit'
+          ? 402
+          : code === 'fair_use_limit'
+            ? 429
+            : 400;
+      return { ok: false, status, error: errMsg, code };
+    }
+
+    return { ok: true, data: parsed as T, rawText: combinedText };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Unexpected MCP network error.';
+    console.warn(`${LOG} ${toolName} threw:`, msg);
+    return { ok: false, status: 503, error: msg };
+  }
+}
+
+/* ============================================================================
+ * 1. LOCAL BUSINESSES (US Google Maps — 20.5M listings)
+ * ========================================================================== */
+
+export interface LocalBusinessSearchParams {
+  categories?: string[];
+  categoryContains?: string[];
+  states?: string[];
+  cities?: string[];
+  zips?: string[];
+  businessName?: string;
+  ratingMin?: number;
+  reviewCountMin?: number;
+  hasEmail?: boolean;
+  hasPhone?: boolean;
+  hasWebsite?: boolean;
+  hasLinkedin?: boolean;
+  limit?: number;
+  offset?: number;
+}
+
+export interface LocalBusinessRecord {
+  id: string;
+  businessName: string;
+  category: string;
+  rating: number | null;
+  reviewCount: number | null;
+  streetAddress: string;
+  city: string;
+  state: string;
+  zip: string;
+  phone: string;
+  website: string;
+  primaryEmail: string;
+  linkedin: string;
+  facebook: string;
+  instagram: string;
+}
+
+function buildPlacesArgs(p: LocalBusinessSearchParams, includePaging: boolean): Json {
+  const args: Json = { context: 'Appointmentlyy Lead Finder — Local Businesses' };
+  if (p.categories?.length) args.categories = p.categories;
+  if (p.categoryContains?.length) args.category_contains = p.categoryContains;
+  if (p.states?.length) args.states = p.states;
+  if (p.cities?.length) args.cities = p.cities;
+  if (p.zips?.length) args.zips = p.zips;
+  if (p.businessName?.trim()) args.business_name = p.businessName.trim();
+  if (typeof p.ratingMin === 'number' && p.ratingMin > 0) args.rating_min = p.ratingMin;
+  if (typeof p.reviewCountMin === 'number' && p.reviewCountMin > 0) args.review_count_min = p.reviewCountMin;
+  if (p.hasEmail) args.has_email = true;
+  if (p.hasPhone) args.has_phone = true;
+  if (p.hasWebsite) args.has_website = true;
+  if (p.hasLinkedin) args.has_linkedin = true;
+  if (includePaging) {
+    args.limit = Math.max(1, Math.min(100, p.limit ?? 25));
+    if (typeof p.offset === 'number' && p.offset > 0) args.offset = p.offset;
+  }
+  return args;
+}
+
+export async function countLocalBusinesses(apiKey: string, params: LocalBusinessSearchParams) {
+  return callGetLeadsMcpTool<{ total_matching?: number; count?: number; exportable_rows?: number }>(
+    apiKey,
+    'count_places',
+    buildPlacesArgs(params, false),
+  );
+}
+
+export async function searchLocalBusinesses(
+  apiKey: string,
+  params: LocalBusinessSearchParams,
+): Promise<McpResult<{ places: LocalBusinessRecord[]; totalMatching: number | null; raw: Json }>> {
+  const res = await callGetLeadsMcpTool<Json>(apiKey, 'search_places', buildPlacesArgs(params, true));
+  if (!res.ok) return res;
+  const rows: Json[] = Array.isArray(res.data.places)
+    ? res.data.places
+    : Array.isArray(res.data.results)
+      ? res.data.results
+      : Array.isArray(res.data.items)
+        ? res.data.items
+        : Array.isArray(res.data.data)
+          ? res.data.data
+          : [];
+
+  const places: LocalBusinessRecord[] = rows.map((r, i) => ({
+    id: String(r.id || r.place_id || `place-${i}-${r.business_name || r.name || ''}`),
+    businessName: String(r.business_name || r.name || 'Unnamed Business'),
+    category: String(r.category || r.primary_category || ''),
+    rating: typeof r.rating === 'number' ? r.rating : r.rating ? Number(r.rating) : null,
+    reviewCount:
+      typeof r.review_count === 'number'
+        ? r.review_count
+        : typeof r.reviews === 'number'
+          ? r.reviews
+          : null,
+    streetAddress: String(r.street_address || r.address || ''),
+    city: String(r.city || ''),
+    state: String(r.state || ''),
+    zip: String(r.zip || r.postal_code || ''),
+    phone: String(r.phone || r.phone_number || ''),
+    website: String(r.website || r.domain || ''),
+    primaryEmail: String(r.primary_email || r.email || ''),
+    linkedin: String(r.linkedin || r.linkedin_url || ''),
+    facebook: String(r.facebook || ''),
+    instagram: String(r.instagram || ''),
+  }));
+
+  const totalMatching =
+    typeof res.data.total_matching === 'number'
+      ? res.data.total_matching
+      : typeof res.data.total === 'number'
+        ? res.data.total
+        : null;
+
+  return { ok: true, data: { places, totalMatching, raw: res.data } };
+}
+
+export async function listLocalPlaceCategories(apiKey: string, query?: string) {
+  return callGetLeadsMcpTool<Json>(apiKey, 'list_place_categories', {
+    context: 'Appointmentlyy Lead Finder — Place Categories',
+    q: query?.trim() || undefined,
+    page: 1,
+  });
+}
+
+/* ============================================================================
+ * 2. FUNDING SIGNALS
+ * ========================================================================== */
+
+export interface FundingSignalsListParams {
+  region?: string;
+  since?: string; // YYYY-MM-DD
+  limit?: number;
+  cursor?: string;
+}
+
+export interface FundingSignalRound {
+  id: string;
+  companyName: string;
+  domain: string;
+  companyLinkedinUrl: string;
+  roundType: string;
+  amountUsd: number | null;
+  announcedAt: string;
+  country: string;
+  region: string;
+  industry: string;
+  investors: string[];
+  summary: string;
+  sourceUrl: string;
+}
+
+export async function listFundingSignals(
+  apiKey: string,
+  params: FundingSignalsListParams,
+): Promise<McpResult<{ rounds: FundingSignalRound[]; nextCursor: string | null; raw: Json }>> {
+  const res = await callGetLeadsMcpTool<Json>(apiKey, 'list_funding_signals', {
+    context: 'Appointmentlyy Lead Finder — Funding Signals',
+    type: 'funding',
+    region: params.region || 'US',
+    since: params.since || undefined,
+    limit: Math.max(1, Math.min(200, params.limit ?? 25)),
+    cursor: params.cursor || undefined,
+  });
+  if (!res.ok) return res;
+
+  const rows: Json[] = Array.isArray(res.data.rounds)
+    ? res.data.rounds
+    : Array.isArray(res.data.signals)
+      ? res.data.signals
+      : Array.isArray(res.data.items)
+        ? res.data.items
+        : Array.isArray(res.data.data)
+          ? res.data.data
+          : [];
+
+  const rounds: FundingSignalRound[] = rows.map((r, i) => {
+    const invRaw = r.investors ?? r.lead_investors ?? [];
+    const investors = Array.isArray(invRaw)
+      ? invRaw
+          .map((x) => (typeof x === 'string' ? x : typeof x?.name === 'string' ? x.name : ''))
+          .filter(Boolean)
+      : typeof invRaw === 'string'
+        ? invRaw.split(',').map((s) => s.trim()).filter(Boolean)
+        : [];
+    const amt =
+      typeof r.amount_usd === 'number'
+        ? r.amount_usd
+        : typeof r.amount === 'number'
+          ? r.amount
+          : r.amount_usd
+            ? Number(r.amount_usd)
+            : null;
+    return {
+      id: String(r.id || r.round_id || `fund-${i}-${r.company_name || ''}`),
+      companyName: String(r.company_name || r.company?.name || 'Unknown Company'),
+      domain: String(r.domain || r.company_domain || r.company?.domain || ''),
+      companyLinkedinUrl: String(
+        r.linkedin_company_url || r.company_linkedin_url || r.company?.linkedin_url || '',
+      ),
+      roundType: String(r.round_type || r.funding_type || r.stage || 'Funding'),
+      amountUsd: Number.isFinite(amt) ? amt : null,
+      announcedAt: String(r.announced_at || r.announced_date || r.date || r.created_at || ''),
+      country: String(r.country || r.company_country || ''),
+      region: String(r.region || ''),
+      industry: String(r.industry || r.company_industry || ''),
+      investors,
+      summary: String(r.summary || r.description || r.headline || ''),
+      sourceUrl: String(r.source_url || r.article_url || r.url || ''),
+    };
+  });
+
+  const nextCursor = typeof res.data.next_cursor === 'string' ? res.data.next_cursor : null;
+  return { ok: true, data: { rounds, nextCursor, raw: res.data } };
+}
+
+export async function createFundingSignalMonitor(
+  apiKey: string,
+  params: {
+    countries?: string[];
+    regions?: string[];
+    industries?: string[];
+    roundTypes?: string[];
+    minAmountUsd?: number;
+    maxAmountUsd?: number;
+    labels?: string[];
+  },
+) {
+  return callGetLeadsMcpTool<Json>(apiKey, 'create_funding_signal', {
+    context: 'Appointmentlyy Lead Finder — Create Funding Monitor',
+    countries: params.countries?.length ? params.countries : undefined,
+    regions: params.regions?.length ? params.regions : undefined,
+    industries: params.industries?.length ? params.industries : undefined,
+    round_types: params.roundTypes?.length ? params.roundTypes : undefined,
+    min_amount_usd: params.minAmountUsd || undefined,
+    max_amount_usd: params.maxAmountUsd || undefined,
+    labels: params.labels?.length ? params.labels : ['appointmentlyy'],
+  });
+}
+
+/* ============================================================================
+ * 3. SOCIAL ENGAGEMENT SCRAPING (LinkedIn Posts, Profiles & Keywords)
+ * ========================================================================== */
+
+export interface SocialEngagementLead {
+  id: string;
+  fullName: string;
+  firstName: string;
+  lastName: string;
+  title: string;
+  companyName: string;
+  companyDomain: string;
+  email: string;
+  phone: string;
+  linkedinUrl: string;
+  engagementType: string;
+  commentText: string;
+  postUrl: string;
+}
+
+function normalizeEngagementLeads(raw: Json): SocialEngagementLead[] {
+  const rows: Json[] = Array.isArray(raw.leads)
+    ? raw.leads
+    : Array.isArray(raw.items)
+      ? raw.items
+      : Array.isArray(raw.engagers)
+        ? raw.engagers
+        : Array.isArray(raw.data)
+          ? raw.data
+          : [];
+
+  return rows.map((r, i) => {
+    const c: Json = (r.contact && typeof r.contact === 'object' ? r.contact : r) as Json;
+    const first = String(c.first_name || r.first_name || '').trim();
+    const last = String(c.last_name || r.last_name || '').trim();
+    const full =
+      String(c.full_name || r.full_name || r.name || `${first} ${last}`.trim() || 'LinkedIn Engager').trim();
+    return {
+      id: String(r.id || r.lead_id || c.id || `eng-${i}-${full}`),
+      fullName: full,
+      firstName: first || full.split(' ')[0] || '',
+      lastName: last || full.split(' ').slice(1).join(' ') || '',
+      title: String(c.job_title || c.title || r.headline || r.title || ''),
+      companyName: String(c.company_name || r.company_name || ''),
+      companyDomain: String(c.company_domain || c.domain || r.company_domain || ''),
+      email: String(c.work_email || c.email || r.email || ''),
+      phone: String(c.direct_phone || c.mobile_phone || c.phone || r.phone || ''),
+      linkedinUrl: String(c.linkedin_url || r.linkedin_url || r.profile_url || ''),
+      engagementType: String(r.engagement_type || r.reaction_type || r.action || 'Engaged'),
+      commentText: String(r.comment_text || r.comment || ''),
+      postUrl: String(r.post_url || raw.post_url || ''),
+    };
+  });
+}
+
+export async function getSocialEngagementUsage(apiKey: string) {
+  return callGetLeadsMcpTool<Json>(apiKey, 'get_engagement_usage', {
+    context: 'Appointmentlyy Lead Finder — Engagement Usage',
+  });
+}
+
+export async function scrapeLinkedinPostEngagers(
+  apiKey: string,
+  postUrl: string,
+): Promise<McpResult<{ status: string; leads: SocialEngagementLead[]; raw: Json }>> {
+  const res = await callGetLeadsMcpTool<Json>(apiKey, 'scrape_post_engagers', {
+    context: 'Appointmentlyy Lead Finder — Scrape Post Engagers',
+    post_url: postUrl.trim(),
+  });
+  if (!res.ok) return res;
+  const leads = normalizeEngagementLeads(res.data);
+  const status = String(res.data.status || (leads.length > 0 ? 'completed' : 'processing'));
+  return { ok: true, data: { status, leads, raw: res.data } };
+}
+
+export async function createProfileEngagementSignal(
+  apiKey: string,
+  params: { linkedinProfileUrl: string; backfill?: boolean; label?: string },
+) {
+  return callGetLeadsMcpTool<Json>(apiKey, 'create_profile_engagement_signal', {
+    context: 'Appointmentlyy Lead Finder — Profile Engagement Signal',
+    linkedin_profile_url: params.linkedinProfileUrl.trim(),
+    backfill: Boolean(params.backfill),
+    labels: params.label?.trim() ? [params.label.trim()] : ['appointmentlyy'],
+  });
+}
+
+export async function createKeywordEngagementSignal(
+  apiKey: string,
+  params: { keyword: string; relevanceCheck?: string; autoScrape?: boolean; label?: string },
+) {
+  return callGetLeadsMcpTool<Json>(apiKey, 'create_keyword_engagement_signal', {
+    context: 'Appointmentlyy Lead Finder — Keyword Engagement Signal',
+    keyword: params.keyword.trim(),
+    relevance_check: params.relevanceCheck?.trim() || undefined,
+    auto_scrape: params.autoScrape !== false,
+    labels: params.label?.trim() ? [params.label.trim()] : ['appointmentlyy'],
+  });
+}
+
+export async function listSocialSignalLeads(
+  apiKey: string,
+  params: { type?: 'profile_engagement' | 'keyword_engagement' | 'funding' | 'job_post'; limit?: number },
+): Promise<McpResult<{ leads: SocialEngagementLead[]; raw: Json }>> {
+  const res = await callGetLeadsMcpTool<Json>(apiKey, 'list_signal_leads', {
+    context: 'Appointmentlyy Lead Finder — List Signal Leads',
+    type: params.type || undefined,
+    limit: Math.max(1, Math.min(200, params.limit ?? 50)),
+  });
+  if (!res.ok) return res;
+  return { ok: true, data: { leads: normalizeEngagementLeads(res.data), raw: res.data } };
+}
+
+export async function listActiveSignals(apiKey: string, type?: string) {
+  return callGetLeadsMcpTool<Json>(apiKey, 'list_signals', {
+    context: 'Appointmentlyy Lead Finder — List Active Signals',
+    type: type || undefined,
+  });
+}
+
+/* ============================================================================
+ * 4. SHARED DECISION-MAKER LOOKUP (for Funding / Local / Jobs)
+ * ========================================================================== */
+
+export async function lookupDecisionMakersMcp(
+  apiKey: string,
+  params: { domain?: string; companyName?: string; linkedinCompanyUrl?: string; limit?: number },
+): Promise<McpResult<{ contacts: SocialEngagementLead[]; raw: Json }>> {
+  const args: Json = {
+    context: 'Appointmentlyy Lead Finder — Decision Makers',
+    limit: Math.max(1, Math.min(25, params.limit ?? 5)),
+    require_email: true,
+  };
+  if (params.domain?.trim()) {
+    args.domain = params.domain.trim().replace(/^https?:\/\//i, '').replace(/^www\./i, '').split('/')[0];
+  } else if (params.linkedinCompanyUrl?.trim()) {
+    args.linkedin_company_url = params.linkedinCompanyUrl.trim();
+  } else if (params.companyName?.trim()) {
+    args.company_name = params.companyName.trim();
+  } else {
+    return { ok: false, status: 400, error: 'Provide a domain, LinkedIn URL, or company name.' };
+  }
+
+  const res = await callGetLeadsMcpTool<Json>(apiKey, 'lookup_decision_makers', args);
+  if (!res.ok) return res;
+  const rows: Json[] = Array.isArray(res.data.contacts)
+    ? res.data.contacts
+    : Array.isArray(res.data.decision_makers)
+      ? res.data.decision_makers
+      : Array.isArray(res.data.items)
+        ? res.data.items
+        : [];
+  const contacts = normalizeEngagementLeads({ leads: rows });
+  return { ok: true, data: { contacts, raw: res.data } };
+}
