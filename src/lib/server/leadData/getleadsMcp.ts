@@ -277,15 +277,17 @@ export async function searchLocalBusinesses(
 ): Promise<McpResult<{ places: LocalBusinessRecord[]; totalMatching: number | null; raw: Json }>> {
   const res = await callGetLeadsMcpTool<Json>(apiKey, 'search_places', buildPlacesArgs(params, true));
   if (!res.ok) return res;
-  const rows: Json[] = Array.isArray(res.data.places)
-    ? res.data.places
-    : Array.isArray(res.data.results)
-      ? res.data.results
-      : Array.isArray(res.data.items)
-        ? res.data.items
-        : Array.isArray(res.data.data)
-          ? res.data.data
-          : [];
+  const rows: Json[] = Array.isArray(res.data.businesses)
+    ? res.data.businesses
+    : Array.isArray(res.data.places)
+      ? res.data.places
+      : Array.isArray(res.data.results)
+        ? res.data.results
+        : Array.isArray(res.data.items)
+          ? res.data.items
+          : Array.isArray(res.data.data)
+            ? res.data.data
+            : [];
 
   const places: LocalBusinessRecord[] = rows.map((r, i) => ({
     id: String(r.id || r.place_id || `place-${i}-${r.business_name || r.name || ''}`),
@@ -311,11 +313,13 @@ export async function searchLocalBusinesses(
   }));
 
   const totalMatching =
-    typeof res.data.total_matching === 'number'
-      ? res.data.total_matching
-      : typeof res.data.total === 'number'
-        ? res.data.total
-        : null;
+    typeof res.data.total_available === 'number'
+      ? res.data.total_available
+      : typeof res.data.total_matching === 'number'
+        ? res.data.total_matching
+        : typeof res.data.total === 'number'
+          ? res.data.total
+          : null;
 
   return { ok: true, data: { places, totalMatching, raw: res.data } };
 }
