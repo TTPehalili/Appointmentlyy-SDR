@@ -380,6 +380,7 @@ export async function listFundingSignals(
           : [];
 
   const rounds: FundingSignalRound[] = rows.map((r, i) => {
+    const companyObj: Json = r.company && typeof r.company === 'object' ? (r.company as Json) : {};
     const invRaw = r.investors ?? r.lead_investors ?? [];
     const investors = Array.isArray(invRaw)
       ? invRaw
@@ -388,34 +389,51 @@ export async function listFundingSignals(
       : typeof invRaw === 'string'
         ? invRaw.split(',').map((s) => s.trim()).filter(Boolean)
         : [];
-    const amt =
-      typeof r.amount_usd === 'number'
-        ? r.amount_usd
-        : typeof r.amount === 'number'
-          ? r.amount
-          : r.amount_usd
-            ? Number(r.amount_usd)
-            : null;
+    const rawAmt = r.amountUsd ?? r.amount_usd ?? r.amount;
+    const amt = typeof rawAmt === 'number' ? rawAmt : rawAmt ? Number(rawAmt) : null;
+    const primaryIndustry = Array.isArray(companyObj.industries)
+      ? String(
+          (companyObj.industries.find((ind: Json) => ind?.primary) || companyObj.industries[0])?.name || '',
+        )
+      : '';
+    const firstSourceUrl =
+      Array.isArray(r.sources) && r.sources.length > 0 && typeof r.sources[0]?.url === 'string'
+        ? r.sources[0].url
+        : '';
     return {
-      id: String(r.id || r.round_id || `fund-${i}-${r.company_name || ''}`),
-      companyName: String(r.company_name || r.company?.name || 'Unknown Company'),
-      domain: String(r.domain || r.company_domain || r.company?.domain || ''),
+      id: String(r.signalId || r.id || r.round_id || `fund-${i}-${r.companyName || r.company_name || ''}`),
+      companyName: String(r.companyName || r.company_name || companyObj.name || r.domain || 'Unknown Company'),
+      domain: String(r.domain || r.companyDomain || r.company_domain || companyObj.domain || ''),
       companyLinkedinUrl: String(
-        r.linkedin_company_url || r.company_linkedin_url || r.company?.linkedin_url || '',
+        r.linkedinCompanyUrl ||
+          r.linkedin_company_url ||
+          r.company_linkedin_url ||
+          companyObj.linkedinUrl ||
+          companyObj.linkedin_url ||
+          '',
       ),
-      roundType: String(r.round_type || r.funding_type || r.stage || 'Funding'),
-      amountUsd: Number.isFinite(amt) ? amt : null,
-      announcedAt: String(r.announced_at || r.announced_date || r.date || r.created_at || ''),
-      country: String(r.country || r.company_country || ''),
+      roundType: String(r.roundType || r.round_type || r.funding_type || r.stage || 'Funding'),
+      amountUsd: amt !== null && Number.isFinite(amt) ? amt : null,
+      announcedAt: String(
+        r.announcedDate || r.announced_date || r.announced_at || r.date || r.createdAt || r.created_at || '',
+      ),
+      country: String(
+        r.country || r.company_country || companyObj.countryName || companyObj.countryIso || '',
+      ),
       region: String(r.region || ''),
-      industry: String(r.industry || r.company_industry || ''),
+      industry: String(r.industry || r.company_industry || primaryIndustry || ''),
       investors,
-      summary: String(r.summary || r.description || r.headline || ''),
-      sourceUrl: String(r.source_url || r.article_url || r.url || ''),
+      summary: String(r.summary || r.description || r.headline || companyObj.description || ''),
+      sourceUrl: String(r.sourceUrl || r.source_url || r.article_url || r.url || firstSourceUrl || ''),
     };
   });
 
-  const nextCursor = typeof res.data.next_cursor === 'string' ? res.data.next_cursor : null;
+  const nextCursor =
+    typeof res.data.nextCursor === 'string'
+      ? res.data.nextCursor
+      : typeof res.data.next_cursor === 'string'
+        ? res.data.next_cursor
+        : null;
   return { ok: true, data: { rounds, nextCursor, raw: res.data } };
 }
 
