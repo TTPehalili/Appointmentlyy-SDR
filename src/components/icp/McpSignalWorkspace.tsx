@@ -77,14 +77,15 @@ const FUNDING_INDUSTRY_PRESETS = [
 ] as const;
 const LOCAL_CATEGORY_PRESETS = [
   'Call center',
-  'Staffing agency',
-  'Business management consultant',
-  'Insurance agency',
-  'Real estate agency',
-  'Dental clinic',
-  'HVAC contractor',
-  'Roofing contractor',
+  'Staffing',
+  'Outsourcing',
+  'HVAC',
+  'Roofing',
+  'Dental',
+  'Insurance',
+  'Real estate',
   'Law firm',
+  'Logistics',
 ] as const;
 const JOB_COUNTRIES = [
   { code: 'US', label: 'US' },
@@ -112,20 +113,21 @@ export default function McpSignalWorkspace({
   const [dmByCompany, setDmByCompany] = useState<Record<string, SocialEngagementLead[]>>({});
 
   /* ---------------------- 1. LOCAL BUSINESSES STATE ---------------------- */
-  const [localCategory, setLocalCategory] = useState('HVAC contractor');
-  const [localStates, setLocalStates] = useState('TX, FL');
+  const [localCategory, setLocalCategory] = useState('Call center, Staffing');
+  const [localStates, setLocalStates] = useState('TX, FL, AZ, VA');
   const [localCities, setLocalCities] = useState('');
   const [localZips, setLocalZips] = useState('');
   const [localBizName, setLocalBizName] = useState('');
-  const [localMinRating, setLocalMinRating] = useState('4.0');
-  const [localMinReviews, setLocalMinReviews] = useState('10');
-  const [localHasEmail, setLocalHasEmail] = useState(true);
+  const [localMinRating, setLocalMinRating] = useState('');
+  const [localMinReviews, setLocalMinReviews] = useState('');
+  const [localHasEmail, setLocalHasEmail] = useState(false);
   const [localHasPhone, setLocalHasPhone] = useState(true);
   const [localHasWebsite, setLocalHasWebsite] = useState(true);
   const [localHasLinkedin, setLocalHasLinkedin] = useState(false);
   const [localLimit, setLocalLimit] = useState(25);
   const [localCountLoading, setLocalCountLoading] = useState(false);
   const [localCountResult, setLocalCountResult] = useState<number | null>(null);
+  const [localMatchedCats, setLocalMatchedCats] = useState<string[]>([]);
   const [localPullLoading, setLocalPullLoading] = useState(false);
   const [localPlaces, setLocalPlaces] = useState<LocalBusinessRecord[]>([]);
   const [localCatLookupLoading, setLocalCatLookupLoading] = useState(false);
@@ -321,6 +323,10 @@ export default function McpSignalWorkspace({
       const data = await callMcpApi({ action: 'local_count', params: buildLocalParams() });
       const total = data.data?.total_matching ?? data.data?.count ?? 0;
       setLocalCountResult(Number(total));
+      setLocalMatchedCats(Array.isArray(data.data?.matchedCategories) ? data.data.matchedCategories : []);
+      if (data.data?.fallbackToName) {
+        setStatusBanner(`Matched by business name (no exact Google Maps category for "${localCategory}").`);
+      }
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Count failed.');
     } finally {
@@ -337,6 +343,10 @@ export default function McpSignalWorkspace({
       const places = (data.places || []) as LocalBusinessRecord[];
       setLocalPlaces(places);
       if (typeof data.totalMatching === 'number') setLocalCountResult(data.totalMatching);
+      if (Array.isArray(data.matchedCategories)) setLocalMatchedCats(data.matchedCategories);
+      if (!places.length) {
+        setStatusBanner('0 businesses matched those filters. Try clearing Min rating or unchecking Has email / Has LinkedIn.');
+      }
       onCreditsChanged?.();
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Local business pull failed.');
@@ -747,20 +757,20 @@ export default function McpSignalWorkspace({
             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
               <div className="space-y-1 text-small">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-fg">Category keywords (optional)</span>
+                  <span className="font-medium text-fg">What are you looking for? (auto-expands Google categories)</span>
                   <button
                     type="button"
                     onClick={handleLocalCategoryLookup}
                     disabled={localCatLookupLoading}
                     className="text-caption font-medium text-brand hover:underline cursor-pointer disabled:opacity-50"
                   >
-                    {localCatLookupLoading ? 'Looking up...' : 'Find valid categories (Free)'}
+                    {localCatLookupLoading ? 'Looking up...' : 'Browse categories'}
                   </button>
                 </div>
                 <input
                   value={localCategory}
                   onChange={(e) => setLocalCategory(e.target.value)}
-                  placeholder="Leave blank to search by business name only"
+                  placeholder="e.g. Staffing, Call center, HVAC, Dental, Roofing"
                   className="w-full rounded-md border border-line bg-surface px-3 py-2 text-body text-fg focus:border-brand focus:outline-none"
                 />
               </div>
@@ -878,6 +888,13 @@ export default function McpSignalWorkspace({
                 </button>
               )}
             </div>
+
+            {localMatchedCats.length > 0 && (
+              <div className="text-caption text-fg-tertiary">
+                Expanded to Google Maps categories:{' '}
+                <span className="text-fg-secondary font-medium">{localMatchedCats.join(', ')}</span>
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <div className="flex flex-wrap items-center gap-4 text-small text-fg-secondary">

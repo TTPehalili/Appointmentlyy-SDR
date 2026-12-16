@@ -263,19 +263,168 @@ function buildPlacesArgs(p: LocalBusinessSearchParams, includePaging: boolean): 
   return args;
 }
 
+/**
+ * Google-Maps-style synonym clusters: when a user types a plain-English search like
+ * "staffing", "outsourcing", "hvac", or "dental", expand it to the actual Google Maps
+ * category needles so they see the full US market instead of 1 narrow taxonomy label.
+ */
+const LOCAL_CATEGORY_SYNONYMS: Array<{ triggers: string[]; needles: string[] }> = [
+  {
+    triggers: ['staffing', 'recruiting', 'recruitment', 'recruiter', 'temp agency', 'employment'],
+    needles: ['Staffing agency', 'Employment', 'Recruiter', 'Temp agency', 'Executive search'],
+  },
+  {
+    triggers: ['call center', 'bpo', 'outsourcing', 'contact center', 'telemarketing'],
+    needles: ['Call center', 'Telemarketing', 'BPO', 'Business to business service', 'Answering service'],
+  },
+  {
+    triggers: ['hvac', 'air conditioning', 'heating', 'ac repair'],
+    needles: ['HVAC', 'Air conditioning', 'Heating contractor'],
+  },
+  {
+    triggers: ['roofing', 'roofer', 'roof'],
+    needles: ['Roofing'],
+  },
+  {
+    triggers: ['dental', 'dentist', 'orthodontist'],
+    needles: ['Dentist', 'Dental', 'Orthodontist'],
+  },
+  {
+    triggers: ['insurance'],
+    needles: ['Insurance'],
+  },
+  {
+    triggers: ['real estate', 'realtor', 'property management', 'brokerage'],
+    needles: ['Real estate', 'Property management', 'Mortgage'],
+  },
+  {
+    triggers: ['law', 'lawyer', 'attorney', 'legal'],
+    needles: ['Law firm', 'Attorney', 'Lawyer', 'Legal services'],
+  },
+  {
+    triggers: ['solar', 'renewable'],
+    needles: ['Solar energy'],
+  },
+  {
+    triggers: ['logistics', 'freight', 'trucking', 'shipping', 'warehouse'],
+    needles: ['Logistics', 'Freight', 'Trucking', 'Warehouse'],
+  },
+];
+
+/**
+ * Expand user-entered plain-English terms into valid Google Maps `category_contains` needles,
+ * validating unknown terms against `list_place_categories` so GetLeads never rejects with
+ * "category_contains matched no categories". Unmatched terms fall back to `business_name`.
+ */
+async function resolveSmartPlaceParams(
+  apiKey: string,
+  p: LocalBusinessSearchParams,
+): Promise<{ resolved: LocalBusinessSearchParams; matchedCategories: string[]; fallbackToName: boolean }> {
+  const rawTerms = p.categoryContains?.map((s) => s.trim()).filter(Boolean) || [];
+  if (!rawTerms.length) {
+    return { resolved: p, matchedCategories: [], fallbackToName: false };
+  }
+
+  const expandedSet = new Set<string>();
+  const customTerms: string[] = [];
+
+  for (const term of rawTerms) {
+    const low = term.toLowerCase();
+    let matchedCluster = false;
+    for (const cluster of LOCAL_CATEGORY_SYNONYMS) {
+      if (cluster.triggers.some((t) => low.includes(t) || t.includes(low))) {
+        cluster.needles.forEach((n) => expandedSet.add(n));
+        matchedCluster = true;
+      }
+    }
+    if (!matchedCluster) {
+      customTerms.push(term);
+    }
+  }
+
+  // Validate custom terms against Google Maps categories (free, 0 credits)
+  const validNeedles: string[] = [];
+  const unmatchedTerms: string[] = [];
+
+  // Validate synonym needles in bulk? Most are known valid, but let's verify any custom term
+  for (const term of customTerms) {
+    const lookup = await listLocalPlaceCategories(apiKey, term);
+    const cats =
+      lookup.ok && Array.isArray(lookup.data?.categories) ? (lookup.data.categories as string[]) : [];
+    if (cats.length > 0) {
+      validNeedles.push(term);
+    } else {
+      unmatchedTerms.push(term);
+    }
+  }
+
+  // Also verify each synonym needle exists in GetLeads' Google Maps taxonomy if needed
+  const candidateNeedles = [...Array.from(expandedSet), ...validNeedles];
+  const verifiedNeedles: string[] = [];
+  if (candidateNeedles.length > 0) {
+    const checks = await Promise.all(
+      candidateNeedles.map(async (needle) => {
+        const res = await listLocalPlaceCategories(apiKey, needle);
+        const cats = res.ok && Array.isArray(res.data?.categories) ? (res.data.categories as string[]) : [];
+        return cats.length > 0 ? needle : null;
+      }),
+    );
+    for (const c of checks) {
+      if (c) verifiedNeedles.push(c);
+    }
+  }
+
+  if (verifiedNeedles.length > 0) {
+    return {
+      resolved: { ...p, categoryContains: verifiedNeedles },
+      matchedCategories: verifiedNeedles,
+      fallbackToName: false,
+    };
+  }
+
+  // Nothing matched a Google Maps category: fall back cleanly to business_name search!
+  return {
+    resolved: {
+      ...p,
+      categoryContains: undefined,
+      businessName: p.businessName?.trim() || unmatchedTerms.join(' ') || rawTerms.join(' '),
+    },
+    matchedCategories: [],
+    fallbackToName: true,
+  };
+}
+
 export async function countLocalBusinesses(apiKey: string, params: LocalBusinessSearchParams) {
-  return callGetLeadsMcpTool<{ total_matching?: number; count?: number; exportable_rows?: number }>(
-    apiKey,
-    'count_places',
-    buildPlacesArgs(params, false),
-  );
+  const { resolved, matchedCategories, fallbackToName } = await resolveSmartPlaceParams(apiKey, params);
+  const res = await callGetLeadsMcpTool<{
+    total_matching?: number;
+    count?: number;
+    exportable_rows?: number;
+    matchedCategories?: string[];
+    fallbackToName?: boolean;
+  }>(apiKey, 'count_places', buildPlacesArgs(resolved, false));
+  if (!res.ok) return res;
+  return {
+    ok: true as const,
+    data: { ...res.data, matchedCategories, fallbackToName },
+    rawText: res.rawText,
+  };
 }
 
 export async function searchLocalBusinesses(
   apiKey: string,
   params: LocalBusinessSearchParams,
-): Promise<McpResult<{ places: LocalBusinessRecord[]; totalMatching: number | null; raw: Json }>> {
-  const res = await callGetLeadsMcpTool<Json>(apiKey, 'search_places', buildPlacesArgs(params, true));
+): Promise<
+  McpResult<{
+    places: LocalBusinessRecord[];
+    totalMatching: number | null;
+    matchedCategories: string[];
+    fallbackToName: boolean;
+    raw: Json;
+  }>
+> {
+  const { resolved, matchedCategories, fallbackToName } = await resolveSmartPlaceParams(apiKey, params);
+  const res = await callGetLeadsMcpTool<Json>(apiKey, 'search_places', buildPlacesArgs(resolved, true));
   if (!res.ok) return res;
   const rows: Json[] = Array.isArray(res.data.businesses)
     ? res.data.businesses
@@ -321,7 +470,7 @@ export async function searchLocalBusinesses(
           ? res.data.total
           : null;
 
-  return { ok: true, data: { places, totalMatching, raw: res.data } };
+  return { ok: true, data: { places, totalMatching, matchedCategories, fallbackToName, raw: res.data } };
 }
 
 export async function listLocalPlaceCategories(apiKey: string, query?: string) {
