@@ -75,6 +75,17 @@ const FUNDING_INDUSTRY_PRESETS = [
   'Retail',
   'Transportation, Logistics, Supply Chain and Storage',
 ] as const;
+const LOCAL_CATEGORY_PRESETS = [
+  'Call center',
+  'Staffing agency',
+  'Business management consultant',
+  'Insurance agency',
+  'Real estate agency',
+  'Dental clinic',
+  'HVAC contractor',
+  'Roofing contractor',
+  'Law firm',
+] as const;
 const JOB_COUNTRIES = [
   { code: 'US', label: 'US' },
   { code: 'CA', label: 'Canada' },
@@ -117,6 +128,8 @@ export default function McpSignalWorkspace({
   const [localCountResult, setLocalCountResult] = useState<number | null>(null);
   const [localPullLoading, setLocalPullLoading] = useState(false);
   const [localPlaces, setLocalPlaces] = useState<LocalBusinessRecord[]>([]);
+  const [localCatLookupLoading, setLocalCatLookupLoading] = useState(false);
+  const [localCatSuggestions, setLocalCatSuggestions] = useState<string[]>([]);
 
   /* ---------------------- 2. JOB SIGNALS STATE ---------------------- */
   const [jobMode, setJobMode] = useState<JobSignalMode>('role');
@@ -278,6 +291,26 @@ export default function McpSignalWorkspace({
       hasLinkedin: localHasLinkedin || undefined,
       limit: localLimit,
     };
+  }
+
+  async function handleLocalCategoryLookup() {
+    setError(null);
+    setLocalCatLookupLoading(true);
+    try {
+      const q = localCategory.split(',')[0]?.trim() || '';
+      const data = await callMcpApi({ action: 'local_categories', query: q || undefined });
+      const cats = Array.isArray(data.data?.categories) ? (data.data.categories as string[]) : [];
+      setLocalCatSuggestions(cats.slice(0, 20));
+      if (!cats.length) {
+        setStatusBanner(
+          `No official Google Maps category matches "${q}". Try a broader word (e.g. "call", "staffing", "consultant") or leave Category blank to search by Business name.`,
+        );
+      }
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : 'Category lookup failed.');
+    } finally {
+      setLocalCatLookupLoading(false);
+    }
   }
 
   async function handleLocalCount() {
@@ -712,15 +745,25 @@ export default function McpSignalWorkspace({
             </div>
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-              <label className="space-y-1 text-small">
-                <span className="font-medium text-fg">Category keywords (comma-separated)</span>
+              <div className="space-y-1 text-small">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-fg">Category keywords (optional)</span>
+                  <button
+                    type="button"
+                    onClick={handleLocalCategoryLookup}
+                    disabled={localCatLookupLoading}
+                    className="text-caption font-medium text-brand hover:underline cursor-pointer disabled:opacity-50"
+                  >
+                    {localCatLookupLoading ? 'Looking up...' : 'Find valid categories (Free)'}
+                  </button>
+                </div>
                 <input
                   value={localCategory}
                   onChange={(e) => setLocalCategory(e.target.value)}
-                  placeholder="e.g. HVAC contractor, Roofing, Dental clinic"
+                  placeholder="Leave blank to search by business name only"
                   className="w-full rounded-md border border-line bg-surface px-3 py-2 text-body text-fg focus:border-brand focus:outline-none"
                 />
-              </label>
+              </div>
               <label className="space-y-1 text-small">
                 <span className="font-medium text-fg">US States (comma-separated)</span>
                 <input
@@ -795,6 +838,45 @@ export default function McpSignalWorkspace({
                   </select>
                 </label>
               </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 text-caption">
+              <span className="text-fg-tertiary mr-1">
+                {localCatSuggestions.length > 0 ? 'Matching Google Maps categories:' : 'Quick categories:'}
+              </span>
+              {(localCatSuggestions.length > 0 ? localCatSuggestions : [...LOCAL_CATEGORY_PRESETS]).map((cat) => {
+                const current = parseCsvList(localCategory);
+                const active = current.some((x) => x.toLowerCase() === cat.toLowerCase());
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => {
+                      if (active) {
+                        setLocalCategory(current.filter((x) => x.toLowerCase() !== cat.toLowerCase()).join(', '));
+                      } else {
+                        setLocalCategory(localCatSuggestions.length > 0 ? cat : [...current, cat].join(', '));
+                      }
+                    }}
+                    className={`rounded-sm border px-2 py-0.5 transition-colors cursor-pointer ${
+                      active
+                        ? 'border-selected bg-selected-soft text-selected-soft-fg font-medium'
+                        : 'border-line bg-surface text-fg-secondary hover:text-fg'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
+              {localCatSuggestions.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setLocalCatSuggestions([])}
+                  className="text-caption text-fg-tertiary hover:text-fg underline ml-1 cursor-pointer"
+                >
+                  Reset
+                </button>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
