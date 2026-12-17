@@ -80,7 +80,7 @@ function demoGate(request: NextRequest): NextResponse | null {
 
 /** Pages anyone can open. Everything else in the app needs a signed-in session. */
 function isPublicPage(pathname: string): boolean {
-  return ['/login', '/design', '/apply'].some((p) => pathname === p || pathname.startsWith(`${p}/`)) || pathname.startsWith('/certificate/') || pathname.startsWith('/s/') || pathname.startsWith('/b/');
+  return ['/login', '/design', '/apply'].some((p) => pathname === p || pathname.startsWith(`${p}/`)) || pathname.startsWith('/certificate/') || pathname.startsWith('/s/') || pathname.startsWith('/b/') || pathname.startsWith('/book/');
 }
 
 /** API routes that work without a session (they authenticate some other way, or are sign-in itself). */
@@ -114,6 +114,15 @@ function isPublicApi(pathname: string, method: string): boolean {
   if (pathname.startsWith('/api/certificates/verify/') && (method === 'GET' || method === 'HEAD')) return true;
   // Public careers application form (careers.appointmentlyy.com -> /apply).
   if (pathname === '/api/apply' && method === 'POST') return true;
+  // Owner Calendar: public booking pages, token-gated guest reschedule/cancel, Google OAuth callback (state cookie), and cron reminder dispatcher (Bearer secret).
+  if (
+    pathname.startsWith('/api/calendar/public/') ||
+    pathname.startsWith('/api/calendar/manage/') ||
+    pathname === '/api/calendar/google/callback' ||
+    pathname === '/api/calendar/reminders/dispatch'
+  ) {
+    return true;
+  }
   return false;
 }
 
