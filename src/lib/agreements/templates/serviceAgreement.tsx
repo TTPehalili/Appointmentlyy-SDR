@@ -59,6 +59,11 @@ const FIELDS: TemplateField[] = [
     help: 'Numbered 01, 02 … in clause 2.2 and in the UAT Sign-off Certificate. These are what UAT tests.',
   },
   {
+    group: 'Services', key: 'monthlyCovers', label: 'What the monthly fee covers (clause 2.3)', type: 'textarea', required: false,
+    default: 'Hosting for unlimited users, every new feature and update as Appointmentlyy releases it, support with the response targets below, and ongoing security updates.',
+    help: 'Leave default for software-only plans, or customize for managed SDR / fractional supervision pilots.',
+  },
+  {
     group: 'Services', key: 'enablement', label: 'Founder-led sales enablement (clause 2.3, Annex A cl. 10B)', type: 'select', required: true, options: INCLUDE, default: 'Include',
     help: 'Exclude: no training text and no clause 10B.',
   },
@@ -244,7 +249,11 @@ function mainTerms(v: Record<string, string>, m: M, av: Record<string, string>):
   let k = services.length;
   const next = () => `2.${++k}`;
   services.push(
-    { n: next(), title: 'What the monthly fee covers', text: 'Hosting for unlimited users, every new feature and update as Appointmentlyy releases it, support with the response targets below, and ongoing security updates.' },
+    {
+      n: next(),
+      title: 'What the monthly fee covers',
+      text: (v.monthlyCovers ?? '').trim() || 'Hosting for unlimited users, every new feature and update as Appointmentlyy releases it, support with the response targets below, and ongoing security updates.',
+    },
     { n: next(), title: 'Support response targets (business hours)', text: 'Critical within 1 hour, High within 4 hours, Normal within 1 business day.' },
     { n: next(), title: 'Usage costs', text: `${cs} owns every provider account and pays each provider directly, at cost. Those providers bill ${cs} directly for AI, voice, email and lead data. Appointmentlyy connects and tests them with ${cs}’s technical point of contact during the build.` },
     { n: next(), title: 'Data', text: 'Each workspace is private, and no data is shared between clients (Annex B, clauses 7 and 10).' },
