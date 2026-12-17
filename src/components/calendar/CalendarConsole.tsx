@@ -153,7 +153,7 @@ function Console() {
 
   // Direct / Recurring Invite form state
   const [invTitle, setInvTitle] = React.useState('');
-  const [invDate, setInvDate] = React.useState(() => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10));
+  const [invDate, setInvDate] = React.useState('');
   const [invTime, setInvTime] = React.useState('21:00');
   const [invDuration, setInvDuration] = React.useState('30');
   const [invGuestTz, setInvGuestTz] = React.useState('America/New_York');
@@ -182,6 +182,7 @@ function Console() {
   }, []);
 
   React.useEffect(() => {
+    setInvDate((prev) => prev || new Date(Date.now() + 86_400_000).toISOString().slice(0, 10));
     void load();
     if (typeof window !== 'undefined') {
       const sp = new URLSearchParams(window.location.search);

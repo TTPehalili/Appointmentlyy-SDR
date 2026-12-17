@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useParams } from 'next/navigation';
 import { Calendar, CheckCircle2, Clock, Globe, Video } from 'lucide-react';
 
 interface PublicBookingData {
@@ -71,8 +72,9 @@ function formatFull(iso: string, tz: string): string {
   }).format(new Date(iso));
 }
 
-export default function PublicBookingPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = React.use(params);
+function PublicBookingContent() {
+  const params = useParams<{ slug: string }>();
+  const slug = String(params?.slug ?? '');
   const [data, setData] = React.useState<PublicBookingData | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -401,5 +403,13 @@ export default function PublicBookingPage({ params }: { params: Promise<{ slug: 
         )}
       </main>
     </div>
+  );
+}
+
+export default function PublicBookingPage() {
+  return (
+    <React.Suspense fallback={null}>
+      <PublicBookingContent />
+    </React.Suspense>
   );
 }

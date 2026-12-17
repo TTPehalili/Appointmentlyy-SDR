@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { useParams } from 'next/navigation';
 import { Calendar, CheckCircle2, Clock, Video, XCircle } from 'lucide-react';
 
 interface ManagePayload {
@@ -40,8 +41,9 @@ function fmt(iso: string, tz: string): string {
   }
 }
 
-export default function ManageBookingPage({ params }: { params: Promise<{ token: string }> }) {
-  const { token } = React.use(params);
+function ManageBookingContent() {
+  const params = useParams<{ token: string }>();
+  const token = String(params?.token ?? '');
   const [data, setData] = React.useState<ManagePayload | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -186,5 +188,13 @@ export default function ManageBookingPage({ params }: { params: Promise<{ token:
         )}
       </main>
     </div>
+  );
+}
+
+export default function ManageBookingPage() {
+  return (
+    <React.Suspense fallback={null}>
+      <ManageBookingContent />
+    </React.Suspense>
   );
 }
