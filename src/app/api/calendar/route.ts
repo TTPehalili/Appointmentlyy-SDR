@@ -86,6 +86,12 @@ export async function PATCH(req: NextRequest) {
           maxDaysAhead: Math.max(1, Math.min(180, Number(raw.maxDaysAhead) || 45)),
           active: raw.active !== false,
           remindersEnabled: raw.remindersEnabled !== false,
+          observerName: typeof raw.observerName === 'string' && raw.observerName.trim() ? raw.observerName.trim().slice(0, 120) : undefined,
+          observerRole: typeof raw.observerRole === 'string' && raw.observerRole.trim() ? raw.observerRole.trim().slice(0, 120) : undefined,
+          observerEmail:
+            typeof raw.observerEmail === 'string' && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(raw.observerEmail.trim())
+              ? raw.observerEmail.trim().toLowerCase()
+              : undefined,
         });
       }
       if (cleaned.length > 0) next.eventTypes = cleaned;

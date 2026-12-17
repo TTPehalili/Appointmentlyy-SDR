@@ -33,6 +33,10 @@ export interface EventType {
   maxDaysAhead: number;
   active: boolean;
   remindersEnabled: boolean;
+  /** Optional SDR portfolio observer: displayed on the booking page & auto-invited (personal Gmail) to observe while host facilitates. */
+  observerName?: string;
+  observerRole?: string;
+  observerEmail?: string;
 }
 
 export type RecurrenceFrequency = 'none' | 'weekly' | 'biweekly' | 'monthly';

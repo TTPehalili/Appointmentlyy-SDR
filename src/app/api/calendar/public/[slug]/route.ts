@@ -51,6 +51,8 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: strin
       title: eventType.title,
       description: eventType.description,
       durationMinutes: eventType.durationMinutes,
+      observerName: eventType.observerName || null,
+      observerRole: eventType.observerRole || null,
     },
     slots,
   });
@@ -117,7 +119,14 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: stri
     .slice(0, 5)
     .map((email) => ({ name: email.split('@')[0], email }));
 
-  const attendees = [{ name: body.name.trim().slice(0, 120), email: emailClean }, ...extraGuests];
+  const observerAttendee =
+    eventType.observerEmail &&
+    eventType.observerEmail !== emailClean &&
+    !extraGuests.some((g) => g.email === eventType.observerEmail)
+      ? [{ name: eventType.observerName || 'SDR Observer', email: eventType.observerEmail }]
+      : [];
+
+  const attendees = [{ name: body.name.trim().slice(0, 120), email: emailClean }, ...observerAttendee, ...extraGuests];
 
   let googleEventId: string | undefined;
   let meetUrl: string | undefined;

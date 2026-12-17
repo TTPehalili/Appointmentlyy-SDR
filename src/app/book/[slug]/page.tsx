@@ -16,6 +16,8 @@ interface PublicBookingData {
     title: string;
     description: string;
     durationMinutes: number;
+    observerName?: string | null;
+    observerRole?: string | null;
   };
   slots: string[];
 }
@@ -245,8 +247,15 @@ function PublicBookingContent() {
           <div className="grid gap-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm md:grid-cols-12">
             {/* Left column: Event details */}
             <div className="space-y-4 border-b border-gray-100 pb-6 md:col-span-4 md:border-b-0 md:border-r md:pb-0 md:pr-6">
-              <p className="text-xs font-semibold uppercase tracking-wider text-rose-600">{data.hostName}</p>
+              <p className="text-xs font-semibold uppercase tracking-wider text-rose-600">
+                {data.eventType.observerName
+                  ? `${data.eventType.observerName}${data.eventType.observerRole ? ` · ${data.eventType.observerRole}` : ''}`
+                  : data.hostName}
+              </p>
               <h1 className="text-2xl font-bold leading-tight text-gray-900">{data.eventType.title}</h1>
+              {data.eventType.observerName && (
+                <p className="text-xs text-gray-500">Facilitated by {data.hostName} (Appointmentlyy)</p>
+              )}
               <div className="space-y-2 text-sm text-gray-600">
                 <div className="flex items-center gap-2">
                   <Clock className="size-4 text-gray-400" /> {data.eventType.durationMinutes} min

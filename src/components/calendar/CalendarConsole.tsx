@@ -293,6 +293,29 @@ function Console() {
     void load();
   };
 
+  const addSdrPortfolioPage = () => {
+    const idx = eventTypes.length + 1;
+    setEventTypes([
+      ...eventTypes,
+      {
+        id: `evt-sdr-${Date.now()}`,
+        slug: `sdr-${idx}`,
+        title: `Meet & Interview — SDR ${idx}`,
+        description: '30-minute live candidate walkthrough & Q&A facilitated by Appointmentlyy Founder Emil Halili.',
+        durationMinutes: 30,
+        bufferBefore: 10,
+        bufferAfter: 10,
+        minNoticeHours: 4,
+        maxDaysAhead: 45,
+        active: true,
+        remindersEnabled: true,
+        observerName: `SDR ${idx}`,
+        observerRole: 'Dedicated Senior SDR',
+        observerEmail: '',
+      },
+    ]);
+  };
+
   const addEventType = () => {
     const idx = eventTypes.length + 1;
     setEventTypes([
@@ -620,9 +643,14 @@ function Console() {
             <p className="text-small text-fg-secondary">
               Create unlimited self-serve booking pages — plug <code className="font-mono">/book/kickoff</code> into Agreements → Settings as your Kickoff booking link.
             </p>
-            <Button variant="secondary" onClick={addEventType}>
-              <Plus className="size-4" /> Add event type
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" onClick={addSdrPortfolioPage}>
+                <Plus className="size-4" /> Add SDR portfolio page
+              </Button>
+              <Button variant="secondary" onClick={addEventType}>
+                <Plus className="size-4" /> Add event type
+              </Button>
+            </div>
           </div>
 
           {eventTypes.map((et, idx) => {
@@ -694,6 +722,31 @@ function Console() {
                 <Field label="Description">
                   <Textarea rows={2} value={et.description} onChange={(e) => update({ description: e.target.value })} />
                 </Field>
+
+                <div className="grid gap-3 rounded-lg border border-border bg-surface-muted/40 p-3 md:grid-cols-3">
+                  <Field label="SDR Observer Name (optional)" hint="Shown on portfolio booking page.">
+                    <Input
+                      placeholder="e.g. Maria Santos"
+                      value={et.observerName || ''}
+                      onChange={(e) => update({ observerName: e.target.value })}
+                    />
+                  </Field>
+                  <Field label="SDR Role / Title (optional)">
+                    <Input
+                      placeholder="e.g. Dedicated Senior SDR"
+                      value={et.observerRole || ''}
+                      onChange={(e) => update({ observerRole: e.target.value })}
+                    />
+                  </Field>
+                  <Field label="SDR Personal Gmail (auto-invited)" hint="Gets the .ics invite & 24h/1h reminders automatically.">
+                    <Input
+                      type="email"
+                      placeholder="sdr.name@gmail.com"
+                      value={et.observerEmail || ''}
+                      onChange={(e) => update({ observerEmail: e.target.value })}
+                    />
+                  </Field>
+                </div>
 
                 <div className="flex flex-wrap items-center gap-6">
                   <div className="flex items-center gap-2 text-small">
