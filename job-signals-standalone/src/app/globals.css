@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+:root {
+  --canvas: #FAF9F5;
+  --surface: #FFFFFF;
+  --ink-950: #0C0A09;
+  --ink-900: #1C1917;
+  --ink-700: #44403B;
+  --ink-600: #57534D;
+  --ink-500: #79716B;
+  --ink-200: #E7E5E4;
+  --ink-100: #F5F5F4;
+  --brand-600: #D90036;
+  --brand-700: #B3002C;
+}
+
+body {
+  background-color: var(--canvas);
+  color: var(--ink-900);
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}

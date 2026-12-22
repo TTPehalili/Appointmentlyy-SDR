@@ -1,0 +1,93 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { createAdminSupabase, getAuthedProfile, isAdminEmail } from '@/lib/supabase/server';
+import { PLANS } from '@/lib/plans';
+import { sendActivationWelcomeEmail } from '@/lib/resend';
+
+export async function GET() {
+  const auth = await getAuthedProfile();
+  if (!auth || !isAdminEmail(auth.user.email)) {
+    return NextResponse.json({ ok: false, error: 'Admin access required.' }, { status: 403 });
+  }
+
+  const admin = createAdminSupabase();
+  const { data: requests, error } = await admin
+    .from('js_payment_requests')
+    .select('*, js_profiles(email, full_name, notify_email, plan)')
+    .order('created_at', { ascending: false })
+    .limit(100);
+
+  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+
+  // Attach short-lived signed URLs for uploaded Wise receipt screenshots
+  const enriched = await Promise.all(
+    (requests || []).map(async (r) => {
+      let receiptUrl = '';
+      if (r.receipt_path) {
+        const { data: signed } = await admin.storage.from('receipts').createSignedUrl(r.receipt_path, 3600);
+        receiptUrl = signed?.signedUrl || '';
+      }
+      return { ...r, receiptUrl };
+    }),
+  );
+
+  return NextResponse.json({ ok: true, requests: enriched });
+}
+
+export async function POST(req: NextRequest) {
+  const auth = await getAuthedProfile();
+  if (!auth || !isAdminEmail(auth.user.email)) {
+    return NextResponse.json({ ok: false, error: 'Admin access required.' }, { status: 403 });
+  }
+
+  const body = (await req.json().catch(() => ({}))) as {
+    requestId?: string;
+    action?: 'approve' | 'reject';
+    adminNote?: string;
+  };
+
+  if (!body.requestId || (body.action !== 'approve' && body.action !== 'reject')) {
+    return NextResponse.json({ ok: false, error: 'Invalid requestId or action.' }, { status: 400 });
+  }
+
+  const admin = createAdminSupabase();
+
+  if (body.action === 'reject') {
+    const { error } = await admin
+      .from('js_payment_requests')
+      .update({
+        status: 'rejected',
+        admin_note: (body.adminNote || '').trim(),
+        reviewed_at: new Date().toISOString(),
+      })
+      .eq('id', body.requestId)
+      .eq('status', 'pending');
+
+    if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+    return NextResponse.json({ ok: true, status: 'rejected' });
+  }
+
+  // Approve atomically via RPC
+  const { data: result, error: rpcErr } = await admin.rpc('js_approve_payment_request', {
+    p_request_id: body.requestId,
+    p_admin_note: (body.adminNote || '').trim(),
+  });
+
+  if (rpcErr) return NextResponse.json({ ok: false, error: rpcErr.message }, { status: 400 });
+
+  const userId = (result as { user_id?: string; plan?: 'starter_39' | 'unlimited_50' })?.user_id;
+  const planId = (result as { plan?: 'starter_39' | 'unlimited_50' })?.plan;
+
+  if (userId && planId) {
+    const { data: profile } = await admin.from('js_profiles').select('email, notify_email').eq('user_id', userId).maybeSingle();
+    const planCfg = PLANS[planId];
+    if (profile?.notify_email || profile?.email) {
+      await sendActivationWelcomeEmail({
+        to: profile.notify_email || profile.email,
+        planName: planCfg.name,
+        isUnlimited: planCfg.isUnlimited,
+      });
+    }
+  }
+
+  return NextResponse.json({ ok: true, status: 'approved', result });
+}
