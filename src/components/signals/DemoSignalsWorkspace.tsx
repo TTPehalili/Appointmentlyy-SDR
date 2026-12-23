@@ -16,15 +16,17 @@ import {
   GitBranch,
   Inbox,
   Kanban,
+  Layers,
   Lock,
+  Menu,
   Mic,
   Pause,
   Phone,
   Play,
+  QrCode,
   Radio,
   Search,
   Send,
-  Sparkles,
   Trash2,
   Users,
   X,
@@ -38,6 +40,7 @@ import {
   type DemoCompany,
 } from '@/lib/signalsDemoData';
 import { NightmareInterviewSimulator } from '@/components/signals/NightmareInterviewSimulator';
+import { SignalsThemeToggle } from '@/components/signals/SignalsThemeProvider';
 import {
   buildDrafterReviewerCvPrompt,
   computeInstantFitScore,
@@ -160,6 +163,7 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
   const [tab, setTab] = useState<'search' | 'alerts' | 'leads' | 'playbook' | 'interview'>('search');
   const [lockedModal, setLockedModal] = useState<LockedTool | null>(null);
   const [wiseModalOpen, setWiseModalOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   // Search filters (mock-only)
   const [mode, setMode] = useState<'role' | 'description'>('role');
@@ -193,6 +197,11 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
   const toggleIndustry = (label: string) => {
     if (industries.includes(label)) setIndustries(industries.filter((x) => x !== label));
     else if (industries.length < 5) setIndustries([...industries, label]);
+  };
+
+  const openLockedTool = (tool: LockedTool) => {
+    setMobileNavOpen(false);
+    setLockedModal(tool);
   };
 
   const handleMockSearch = () => {
@@ -272,7 +281,7 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
       setTodayEnriched((n) => n + added.length);
       setSelectedIds([]);
       setEnriching(false);
-      setBanner(`Demo enriched ${added.length} decision-maker(s) and added them to Saved Leads & CSV!`);
+      setBanner(`Demo enriched ${added.length} decision-maker(s) and added them to Saved Leads & CSV.`);
     }, 550);
   };
 
@@ -336,139 +345,190 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
     setTimeout(() => setCopiedLeadId(null), 1800);
   };
 
-  return (
-    <div className="flex min-h-screen bg-[#FAF9F5] text-stone-900">
-      {/* Appointmentlyy Sidebar — Only Lead Finder > Job Signals is active */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-stone-200 bg-white lg:flex">
-        <div className="border-b border-stone-200 px-5 py-4">
-          <div className="text-base font-bold tracking-tight text-stone-900">Appointmentlyy</div>
-          <div className="mt-0.5 inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">
+  const renderSidebarInner = (isMobile = false) => (
+    <>
+      <div className="flex items-center justify-between border-b border-stone-200/90 px-4 py-3.5 dark:border-white/10">
+        <div className="min-w-0">
+          <div className="text-sm font-semibold tracking-tight text-stone-900 dark:text-stone-100">
+            Appointmentlyy
+          </div>
+          <div className="mt-0.5 truncate text-[11px] font-medium text-stone-500 dark:text-stone-400">
             {bdm ? `Demo · ${bdm.fullName}` : 'BDM Live Demo · Mock Data'}
           </div>
         </div>
+        {isMobile && (
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(false)}
+            aria-label="Close navigation menu"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-stone-200/90 text-stone-500 hover:bg-stone-100 hover:text-stone-900 dark:border-white/10 dark:text-stone-400 dark:hover:bg-white/[0.06] dark:hover:text-stone-100"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
+      </div>
 
-        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-          <div>
-            <div className="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-stone-400">
-              Lead Finder
-            </div>
-            <div className="mt-1.5 space-y-1">
-              <button
-                type="button"
-                className="flex w-full items-center justify-between rounded-lg bg-stone-900 px-3 py-2 text-left text-sm font-semibold text-white"
-              >
-                <span className="flex items-center gap-2.5">
-                  <Search className="h-4 w-4 text-[#FF0943]" />
-                  Job Signals
-                </span>
-                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                  Active
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setLockedModal({
-                    id: 'icp-finder',
-                    label: '700M+ B2B ICP Lead Finder',
-                    group: 'Lead Finder',
-                    icon: Users,
-                    pitch: 'Build unlimited private B2B prospect lists from 700M+ verified decision-makers by headcount, revenue, funding & tech stack.',
-                    bullets: ['AI natural-language filter builder', 'Direct dials + verified work emails', 'Auto-assign lists to sequences'],
-                  })
-                }
-                className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium text-stone-400 opacity-65 transition hover:bg-stone-100 hover:opacity-100"
-              >
-                <span className="flex items-center gap-2.5">
-                  <Users className="h-4 w-4" />
-                  ICP Lead Finder
-                </span>
-                <Lock className="h-3.5 w-3.5" />
-              </button>
-            </div>
+      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+        <div>
+          <div className="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-stone-400 dark:text-stone-500">
+            Lead Finder
           </div>
-
-          {(['Sales Floor', 'Training & AI', 'Automation'] as const).map((group) => (
-            <div key={group}>
-              <div className="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-stone-400">
-                {group}
-              </div>
-              <div className="mt-1.5 space-y-0.5">
-                {LOCKED_TOOLS.filter((t) => t.group === group).map((tool) => {
-                  const Icon = tool.icon;
-                  return (
-                    <button
-                      key={tool.id}
-                      type="button"
-                      onClick={() => setLockedModal(tool)}
-                      className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium text-stone-400 opacity-65 transition hover:bg-stone-100 hover:text-stone-700 hover:opacity-100"
-                    >
-                      <span className="flex items-center gap-2.5 truncate">
-                        <Icon className="h-4 w-4 shrink-0" />
-                        <span className="truncate">{tool.label}</span>
-                      </span>
-                      <Lock className="h-3.5 w-3.5 shrink-0 text-stone-400" />
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </nav>
-
-        <div className="border-t border-stone-200 p-3">
-          <div className="rounded-xl bg-stone-950 p-3.5 text-white">
-            <div className="text-xs font-semibold">Want the full GTM Suite?</div>
-            <p className="mt-1 text-[11px] leading-4 text-stone-400">
-              Watch our product demo &amp; unlock AI Dialer, Cold Email &amp; LinkedIn sequences.
-            </p>
+          <div className="mt-1.5 space-y-0.5">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(false)}
+              className="flex w-full items-center justify-between rounded-lg bg-stone-900 px-2.5 py-2 text-left text-[13px] font-medium text-white dark:bg-white/[0.09] dark:text-stone-100"
+            >
+              <span className="flex items-center gap-2.5">
+                <Search className="h-4 w-4 text-[#FF0943]" />
+                Job Signals
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-400">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                Active
+              </span>
+            </button>
             <button
               type="button"
               onClick={() =>
-                setLockedModal({
-                  id: 'full-suite',
-                  label: 'Full Appointmentlyy GTM Suite',
-                  group: 'Full Platform',
-                  icon: Sparkles,
-                  pitch: 'Watch how Appointmentlyy combines 700M+ B2B leads, AI cold calling with live rebuttals, automated email & LinkedIn outreach, and AI buyer sparring in one workspace.',
-                  bullets: [
-                    'AI Dialer with sub-second live objection rebuttals',
-                    'Automated Cold Email & LinkedIn multi-channel sequences',
-                    'AI Buyer Practice Arena + Unified Inbox & Pipeline CRM',
-                  ],
+                openLockedTool({
+                  id: 'icp-finder',
+                  label: '700M+ B2B ICP Lead Finder',
+                  group: 'Lead Finder',
+                  icon: Users,
+                  pitch: 'Build unlimited private B2B prospect lists from 700M+ verified decision-makers by headcount, revenue, funding & tech stack.',
+                  bullets: ['AI natural-language filter builder', 'Direct dials + verified work emails', 'Auto-assign lists to sequences'],
                 })
               }
-              className="mt-2.5 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-full bg-[#D90036] text-xs font-semibold text-white hover:bg-[#B3002C]"
+              className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-stone-500 transition hover:bg-stone-100 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-white/[0.05] dark:hover:text-stone-200"
             >
-              <Play className="h-3 w-3" />
-              Unlock More Tools
+              <span className="flex items-center gap-2.5">
+                <Users className="h-4 w-4 shrink-0 text-stone-400 dark:text-stone-500" />
+                ICP Lead Finder
+              </span>
+              <Lock className="h-3.5 w-3.5 shrink-0 text-stone-400 dark:text-stone-500" />
             </button>
           </div>
         </div>
+
+        {(['Sales Floor', 'Training & AI', 'Automation'] as const).map((group) => (
+          <div key={group}>
+            <div className="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-stone-400 dark:text-stone-500">
+              {group}
+            </div>
+            <div className="mt-1.5 space-y-0.5">
+              {LOCKED_TOOLS.filter((t) => t.group === group).map((tool) => {
+                const Icon = tool.icon;
+                return (
+                  <button
+                    key={tool.id}
+                    type="button"
+                    onClick={() => openLockedTool(tool)}
+                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-[13px] font-medium text-stone-500 transition hover:bg-stone-100 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-white/[0.05] dark:hover:text-stone-200"
+                  >
+                    <span className="flex items-center gap-2.5 truncate">
+                      <Icon className="h-4 w-4 shrink-0 text-stone-400 dark:text-stone-500" />
+                      <span className="truncate">{tool.label}</span>
+                    </span>
+                    <Lock className="h-3.5 w-3.5 shrink-0 text-stone-400 dark:text-stone-500" />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      <div className="border-t border-stone-200/90 p-3 dark:border-white/10">
+        <div className="rounded-xl border border-stone-200/90 bg-stone-50 p-3.5 dark:border-white/10 dark:bg-[#18181C]">
+          <div className="text-xs font-semibold text-stone-900 dark:text-stone-100">Full GTM Suite</div>
+          <p className="mt-1 text-[11px] leading-4 text-stone-600 dark:text-stone-400">
+            Watch the product walkthrough &amp; unlock AI Dialer, Cold Email &amp; LinkedIn sequences.
+          </p>
+          <button
+            type="button"
+            onClick={() =>
+              openLockedTool({
+                id: 'full-suite',
+                label: 'Full Appointmentlyy GTM Suite',
+                group: 'Full Platform',
+                icon: Layers,
+                pitch: 'Watch how Appointmentlyy combines 700M+ B2B leads, AI cold calling with live rebuttals, automated email & LinkedIn outreach, and AI buyer sparring in one workspace.',
+                bullets: [
+                  'AI Dialer with sub-second live objection rebuttals',
+                  'Automated Cold Email & LinkedIn multi-channel sequences',
+                  'AI Buyer Practice Arena + Unified Inbox & Pipeline CRM',
+                ],
+              })
+            }
+            className="mt-2.5 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-[#D90036] text-xs font-semibold text-white transition hover:bg-[#B3002C]"
+          >
+            <Play className="h-3 w-3" />
+            Unlock More Tools
+          </button>
+        </div>
+      </div>
+    </>
+  );
+
+  const remainingToday = Math.max(0, 150 - todayEnriched);
+
+  return (
+    <div className="flex min-h-screen bg-[#FAF9F5] text-stone-900 dark:bg-[#0B0B0D] dark:text-stone-100">
+      {/* Desktop Sidebar */}
+      <aside className="hidden w-64 shrink-0 flex-col border-r border-stone-200/90 bg-white dark:border-white/10 dark:bg-[#111114] lg:flex">
+        {renderSidebarInner(false)}
       </aside>
+
+      {/* Mobile Slide-Over Sidebar Drawer */}
+      {mobileNavOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-xs"
+            onClick={() => setMobileNavOpen(false)}
+            aria-hidden="true"
+          />
+          <aside className="relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-stone-200/90 bg-white shadow-xl dark:border-white/10 dark:bg-[#111114]">
+            {renderSidebarInner(true)}
+          </aside>
+        </div>
+      )}
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 bg-white/95 px-5 py-3 backdrop-blur">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-bold text-stone-900">Lead Finder / Job Signals</span>
-            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-900">
-              DEMO MODE · Mock Data Only
-            </span>
-            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
-              Unlimited Pro ($50) · {Math.max(0, 150 - todayEnriched)}/150 left today
-            </span>
+        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2.5 border-b border-stone-200/90 bg-white/95 px-4 py-2.5 backdrop-blur dark:border-white/10 dark:bg-[#0B0B0D]/90 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              aria-label="Open navigation menu"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-stone-200/90 bg-white text-stone-700 hover:bg-stone-50 dark:border-white/10 dark:bg-[#141417] dark:text-stone-200 dark:hover:bg-white/[0.06] lg:hidden"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-sm font-semibold tracking-tight text-stone-900 dark:text-stone-100">
+                Job Signals
+              </span>
+              <span className="hidden rounded-md border border-stone-200/90 bg-stone-100/80 px-2 py-0.5 text-[11px] font-medium text-stone-700 dark:border-white/10 dark:bg-white/[0.06] dark:text-stone-300 sm:inline-flex">
+                Demo · Mock Data
+              </span>
+              <span className="hidden tabular-nums text-xs text-stone-500 dark:text-stone-400 xl:inline">
+                {remainingToday}/150 left today
+              </span>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
+            <SignalsThemeToggle />
             {bdm && (
               <a
                 href={bookingUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-stone-900 px-3.5 text-xs font-semibold text-white hover:bg-stone-800"
+                className="hidden h-8 items-center gap-1.5 rounded-lg border border-stone-200/90 bg-white px-3 text-xs font-medium text-stone-800 transition hover:bg-stone-50 dark:border-white/10 dark:bg-[#141417] dark:text-stone-200 dark:hover:bg-white/[0.06] md:inline-flex"
               >
-                <Calendar className="h-3.5 w-3.5" />
+                <Calendar className="h-3.5 w-3.5 text-stone-500 dark:text-stone-400" />
                 Book with {bdm.firstName}
               </a>
             )}
@@ -476,101 +536,131 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
               href="/playbooks/cold-outreach-ai-prompts-complete.pdf"
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-stone-300 bg-white px-3.5 text-xs font-semibold text-stone-800 hover:bg-stone-100"
+              className="hidden h-8 items-center gap-1.5 rounded-lg border border-stone-200/90 bg-white px-3 text-xs font-medium text-stone-800 transition hover:bg-stone-50 dark:border-white/10 dark:bg-[#141417] dark:text-stone-200 dark:hover:bg-white/[0.06] sm:inline-flex"
             >
               <FileText className="h-3.5 w-3.5 text-[#D90036]" />
-              Open Complete PDF
+              Complete PDF
             </a>
             <button
               type="button"
               onClick={() => setWiseModalOpen(true)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#D90036] px-4 text-xs font-semibold text-white hover:bg-[#B3002C]"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#D90036] px-3 text-xs font-semibold text-white transition hover:bg-[#B3002C]"
             >
-              <Sparkles className="h-3.5 w-3.5" />
-              Show Wise QR ($39 / $50)
+              <QrCode className="h-3.5 w-3.5" />
+              <span className="sm:hidden">Wise QR</span>
+              <span className="hidden sm:inline">Show Wise QR ($39 / $50)</span>
             </button>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6">
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-5 sm:px-6 sm:py-6">
           {/* Credits Counter Bar */}
-          <div className="mb-5 grid gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-xs sm:grid-cols-3">
+          <div className="mb-5 grid gap-3 rounded-xl border border-stone-200/90 bg-white p-4 dark:border-white/10 dark:bg-[#141417] sm:grid-cols-3">
             <div className="sm:col-span-2">
-              <div className="flex items-center justify-between text-xs font-semibold">
-                <span className="text-stone-600">Unlimited Pro ($50 Demo) — Daily Fair-Use Allowance</span>
-                <span className="tabular-nums text-stone-900">{Math.max(0, 150 - todayEnriched)} / 150 left today</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-medium text-stone-600 dark:text-stone-400">
+                  Unlimited Pro ($50 Demo) · Daily Fair-Use Allowance
+                </span>
+                <span className="font-semibold tabular-nums text-stone-900 dark:text-stone-100">
+                  {remainingToday} / 150 left today
+                </span>
               </div>
-              <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-stone-100">
+              <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-stone-100 dark:bg-white/10">
                 <div
-                  className="h-full rounded-full bg-emerald-600 transition-all"
-                  style={{ width: `${Math.min(100, Math.round((Math.max(0, 150 - todayEnriched) / 150) * 100))}%` }}
+                  className="h-full rounded-full bg-emerald-600 transition-all dark:bg-emerald-500"
+                  style={{ width: `${Math.min(100, Math.round((remainingToday / 150) * 100))}%` }}
                 />
               </div>
-              <div className="mt-1.5 text-[11px] text-stone-500">
+              <div className="mt-2 text-[11px] text-stone-500 dark:text-stone-400">
                 Simulated demo environment — 0 live GetLeads credits consumed. Safe for all 4 BDMs to demo simultaneously.
               </div>
             </div>
-            <div className="flex flex-col justify-between rounded-xl border border-stone-100 bg-stone-50 px-3.5 py-2.5">
-              <div className="flex items-center justify-between text-xs font-semibold text-stone-600">
+            <div className="flex flex-col justify-between rounded-lg border border-stone-200/70 bg-stone-50/70 px-3.5 py-2.5 dark:border-white/10 dark:bg-[#0B0B0D]">
+              <div className="flex items-center justify-between text-xs font-medium text-stone-600 dark:text-stone-400">
                 <span>Gmail Alerts</span>
-                <span className="tabular-nums text-stone-900">
+                <span className="font-semibold tabular-nums text-stone-900 dark:text-stone-100">
                   {watchers.filter((w) => w.is_active).length} / 8
                 </span>
               </div>
-              <div className="mt-1 text-[11px] text-stone-500">Daily priority digest · Up to 5 industries/alert</div>
+              <div className="mt-1 text-[11px] text-stone-500 dark:text-stone-400">
+                Daily priority digest · Up to 5 industries/alert
+              </div>
             </div>
           </div>
 
           {/* Sub-tabs */}
-          <div className="flex flex-wrap items-center gap-2 border-b border-stone-200 pb-4">
-            {[
-              { id: 'search' as const, label: 'Find Job Signals', icon: Search },
-              { id: 'alerts' as const, label: `My Gmail Alerts (${watchers.length})`, icon: Bell },
-              { id: 'leads' as const, label: `Saved Leads & CSV (${leads.length})`, icon: Users },
-              { id: 'playbook' as const, label: 'AI Prompts PDFs (Unlocked)', icon: FileText },
-              { id: 'interview' as const, label: 'Nightmare Interview Prep', icon: Mic },
-            ].map((t) => {
-              const Icon = t.icon;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setTab(t.id)}
-                  className={`inline-flex h-9 items-center gap-2 rounded-full px-4 text-xs font-semibold transition ${
-                    tab === t.id ? 'bg-stone-900 text-white' : 'bg-white text-stone-700 hover:bg-stone-100'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  {t.label}
-                </button>
-              );
-            })}
+          <div className="-mx-4 overflow-x-auto border-b border-stone-200/90 px-4 dark:border-white/10 sm:mx-0 sm:px-0">
+            <div className="flex min-w-max items-center gap-1">
+              {[
+                { id: 'search' as const, label: 'Find Job Signals', icon: Search },
+                { id: 'alerts' as const, label: `My Gmail Alerts (${watchers.length})`, icon: Bell },
+                { id: 'leads' as const, label: `Saved Leads & CSV (${leads.length})`, icon: Users },
+                { id: 'playbook' as const, label: 'AI Prompts PDFs', icon: FileText },
+                { id: 'interview' as const, label: 'Nightmare Interview Prep', icon: Mic },
+              ].map((t) => {
+                const Icon = t.icon;
+                const active = tab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setTab(t.id)}
+                    className={`-mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-xs font-medium transition ${
+                      active
+                        ? 'border-stone-900 text-stone-900 dark:border-stone-100 dark:text-stone-100'
+                        : 'border-transparent text-stone-500 hover:border-stone-300 hover:text-stone-800 dark:text-stone-400 dark:hover:border-white/20 dark:hover:text-stone-200'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {banner && (
-            <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">
-              {banner}
+            <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-emerald-200/90 bg-emerald-50/80 px-4 py-2.5 text-xs font-medium text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
+              <span>{banner}</span>
+              <button
+                type="button"
+                onClick={() => setBanner(null)}
+                className="shrink-0 text-emerald-700 hover:text-emerald-900 dark:text-emerald-400 dark:hover:text-emerald-200"
+                aria-label="Dismiss notification"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
             </div>
           )}
 
           {/* TAB 1: MOCK SEARCH */}
           {tab === 'search' && (
             <div className="mt-5 space-y-5">
-              <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h1 className="text-base font-bold text-stone-900">Enter the exact job role you prefer</h1>
-                  <div className="inline-flex rounded-full bg-stone-100 p-1 text-xs font-semibold">
+              <div className="rounded-xl border border-stone-200/90 bg-white p-4 dark:border-white/10 dark:bg-[#141417] sm:p-5">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <h1 className="text-sm font-semibold text-stone-900 dark:text-stone-100 sm:text-base">
+                    Enter the exact job role you prefer
+                  </h1>
+                  <div className="inline-flex self-start rounded-lg border border-stone-200/80 bg-stone-100/80 p-0.5 text-xs font-medium dark:border-white/10 dark:bg-[#0B0B0D]">
                     <button
                       type="button"
                       onClick={() => setMode('role')}
-                      className={`rounded-full px-3 py-1 ${mode === 'role' ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-600'}`}
+                      className={`rounded-md px-2.5 py-1 transition ${
+                        mode === 'role'
+                          ? 'bg-white text-stone-900 shadow-xs dark:bg-[#1F1F24] dark:text-stone-100'
+                          : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200'
+                      }`}
                     >
                       By Job Role
                     </button>
                     <button
                       type="button"
                       onClick={() => setMode('description')}
-                      className={`rounded-full px-3 py-1 ${mode === 'description' ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-600'}`}
+                      className={`rounded-md px-2.5 py-1 transition ${
+                        mode === 'description'
+                          ? 'bg-white text-stone-900 shadow-xs dark:bg-[#1F1F24] dark:text-stone-100'
+                          : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200'
+                      }`}
                     >
                       By Tool / Skill in JD
                     </button>
@@ -579,14 +669,16 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
 
                 <div className="mt-4 grid gap-4 md:grid-cols-2">
                   {mode === 'role' ? (
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700">Manual Job Role Entry</label>
+                    <div className="min-w-0">
+                      <label className="block text-xs font-medium text-stone-700 dark:text-stone-300">
+                        Manual Job Role Entry
+                      </label>
                       <input
                         type="text"
                         value={roleQuery}
                         onChange={(e) => setRoleQuery(e.target.value)}
                         placeholder="e.g. Executive Assistant, Bookkeeper, GoHighLevel"
-                        className="mt-1.5 h-10 w-full rounded-xl border border-stone-300 px-3 text-sm outline-none focus:border-stone-900"
+                        className="mt-1.5 h-9 w-full rounded-lg border border-stone-200/90 bg-white px-3 text-sm text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-stone-900 dark:border-white/15 dark:bg-[#0B0B0D] dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-stone-400"
                       />
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {QUICK_ROLES.map((r) => (
@@ -594,7 +686,11 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
                             key={r}
                             type="button"
                             onClick={() => setRoleQuery(r)}
-                            className="rounded-full border border-stone-200 bg-stone-50 px-2.5 py-0.5 text-[11px] font-medium text-stone-600 hover:border-stone-400"
+                            className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition ${
+                              roleQuery === r
+                                ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-200 dark:bg-stone-100 dark:text-stone-900'
+                                : 'border-stone-200/90 bg-stone-50/80 text-stone-600 hover:border-stone-300 hover:text-stone-900 dark:border-white/10 dark:bg-white/[0.03] dark:text-stone-400 dark:hover:border-white/20 dark:hover:text-stone-200'
+                            }`}
                           >
                             {r}
                           </button>
@@ -602,24 +698,32 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
                       </div>
                     </div>
                   ) : (
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700">Tools / Skills in Job Description</label>
+                    <div className="min-w-0">
+                      <label className="block text-xs font-medium text-stone-700 dark:text-stone-300">
+                        Tools / Skills in Job Description
+                      </label>
                       <input
                         type="text"
                         value={descriptionQuery}
                         onChange={(e) => setDescriptionQuery(e.target.value)}
                         placeholder="e.g. GoHighLevel, Klaviyo, QuickBooks, HubSpot"
-                        className="mt-1.5 h-10 w-full rounded-xl border border-stone-300 px-3 text-sm outline-none focus:border-stone-900"
+                        className="mt-1.5 h-9 w-full rounded-lg border border-stone-200/90 bg-white px-3 text-sm text-stone-900 outline-none transition placeholder:text-stone-400 focus:border-stone-900 dark:border-white/15 dark:bg-[#0B0B0D] dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-stone-400"
                       />
                     </div>
                   )}
 
                   {/* 441 LinkedIn Industries */}
-                  <div className="relative">
+                  <div className="relative min-w-0">
                     <div className="flex items-center justify-between">
-                      <label className="block text-xs font-semibold text-stone-700">LinkedIn Industries (up to 5)</label>
+                      <label className="block text-xs font-medium text-stone-700 dark:text-stone-300">
+                        LinkedIn Industries (up to 5)
+                      </label>
                       {industries.length > 0 && (
-                        <button type="button" onClick={() => setIndustries([])} className="text-xs text-stone-500">
+                        <button
+                          type="button"
+                          onClick={() => setIndustries([])}
+                          className="text-xs font-medium text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200"
+                        >
                           Clear
                         </button>
                       )}
@@ -627,14 +731,17 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
                     <button
                       type="button"
                       onClick={() => setIndOpen((o) => !o)}
-                      className="mt-1.5 flex min-h-10 w-full items-center justify-between gap-2 rounded-xl border border-stone-300 bg-white px-3 py-1.5 text-left text-sm"
+                      className="mt-1.5 flex min-h-9 w-full items-center justify-between gap-2 rounded-lg border border-stone-200/90 bg-white px-3 py-1.5 text-left text-sm transition hover:border-stone-300 dark:border-white/15 dark:bg-[#0B0B0D] dark:hover:border-white/25"
                     >
-                      <div className="flex flex-wrap gap-1">
+                      <div className="flex min-w-0 flex-wrap gap-1">
                         {industries.length === 0 ? (
-                          <span className="text-stone-400">All 441 LinkedIn industries</span>
+                          <span className="truncate text-stone-400 dark:text-stone-500">All 441 LinkedIn industries</span>
                         ) : (
                           industries.map((ind) => (
-                            <span key={ind} className="inline-flex items-center gap-1 rounded-full bg-stone-900 px-2.5 py-0.5 text-xs text-white">
+                            <span
+                              key={ind}
+                              className="inline-flex items-center gap-1 rounded-md bg-stone-900 px-2 py-0.5 text-xs font-medium text-white dark:bg-white/15 dark:text-stone-100"
+                            >
                               {ind}
                               <X
                                 className="h-3 w-3 cursor-pointer"
@@ -647,29 +754,29 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
                           ))
                         )}
                       </div>
-                      <ChevronDown className="h-4 w-4 shrink-0 text-stone-400" />
+                      <ChevronDown className="h-4 w-4 shrink-0 text-stone-400 dark:text-stone-500" />
                     </button>
 
                     {indOpen && (
-                      <div className="absolute z-30 mt-2 w-full rounded-xl border border-stone-200 bg-white p-3 shadow-lg">
+                      <div className="absolute left-0 right-0 z-30 mt-2 rounded-xl border border-stone-200/90 bg-white p-3 shadow-lg dark:border-white/15 dark:bg-[#141417]">
                         <input
                           type="text"
                           value={indSearch}
                           onChange={(e) => setIndSearch(e.target.value)}
                           placeholder="Search all 441 LinkedIn industries..."
-                          className="h-9 w-full rounded-lg border border-stone-200 px-3 text-sm outline-none focus:border-stone-900"
+                          className="h-9 w-full rounded-lg border border-stone-200/90 bg-white px-3 text-sm text-stone-900 outline-none focus:border-stone-900 dark:border-white/15 dark:bg-[#0B0B0D] dark:text-stone-100 dark:focus:border-stone-400"
                         />
                         {!indSearch.trim() && (
-                          <div className="mt-2 flex flex-wrap gap-1 border-b border-stone-100 pb-2">
+                          <div className="mt-2 flex flex-wrap gap-1 border-b border-stone-100 pb-2 dark:border-white/10">
                             {POPULAR_FREELANCER_INDUSTRIES.map((ind) => (
                               <button
                                 key={ind}
                                 type="button"
                                 onClick={() => toggleIndustry(ind)}
-                                className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                                className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition ${
                                   industries.includes(ind)
-                                    ? 'border-stone-900 bg-stone-900 text-white'
-                                    : 'border-stone-200 bg-stone-50 text-stone-700'
+                                    ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-200 dark:bg-stone-100 dark:text-stone-900'
+                                    : 'border-stone-200/90 bg-stone-50 text-stone-700 hover:border-stone-300 dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-300'
                                 }`}
                               >
                                 {ind}
@@ -683,15 +790,21 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
                               key={ind}
                               type="button"
                               onClick={() => toggleIndustry(ind)}
-                              className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs text-stone-800 hover:bg-stone-100"
+                              className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs text-stone-800 hover:bg-stone-100 dark:text-stone-200 dark:hover:bg-white/[0.06]"
                             >
                               <span>{ind}</span>
-                              {industries.includes(ind) && <Check className="h-3.5 w-3.5 text-emerald-700" />}
+                              {industries.includes(ind) && (
+                                <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                              )}
                             </button>
                           ))}
                         </div>
-                        <div className="mt-2 flex justify-end border-t border-stone-100 pt-2">
-                          <button type="button" onClick={() => setIndOpen(false)} className="rounded-full bg-stone-900 px-3 py-1 text-xs font-semibold text-white">
+                        <div className="mt-2 flex justify-end border-t border-stone-100 pt-2 dark:border-white/10">
+                          <button
+                            type="button"
+                            onClick={() => setIndOpen(false)}
+                            className="rounded-md bg-stone-900 px-3 py-1 text-xs font-semibold text-white dark:bg-stone-100 dark:text-stone-900"
+                          >
                             Done
                           </button>
                         </div>
@@ -700,40 +813,44 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
                   </div>
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-stone-100 pt-4">
-                  <div className="flex items-center gap-1.5">
-                    {COUNTRIES.map((code) => {
-                      const on = countries.includes(code);
-                      return (
-                        <button
-                          key={code}
-                          type="button"
-                          onClick={() => setCountries(on ? countries.filter((x) => x !== code) : [...countries, code])}
-                          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                            on ? 'bg-stone-900 text-white' : 'bg-stone-100 text-stone-600'
-                          }`}
-                        >
-                          {code}
-                        </button>
-                      );
-                    })}
+                <div className="mt-4 flex flex-col gap-3 border-t border-stone-100 pt-4 dark:border-white/10 sm:flex-row sm:flex-wrap sm:items-center">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-1">
+                      {COUNTRIES.map((code) => {
+                        const on = countries.includes(code);
+                        return (
+                          <button
+                            key={code}
+                            type="button"
+                            onClick={() => setCountries(on ? countries.filter((x) => x !== code) : [...countries, code])}
+                            className={`rounded-md border px-2.5 py-1 text-xs font-medium transition ${
+                              on
+                                ? 'border-stone-900 bg-stone-900 text-white dark:border-stone-200 dark:bg-stone-100 dark:text-stone-900'
+                                : 'border-stone-200/90 bg-white text-stone-600 hover:bg-stone-50 dark:border-white/10 dark:bg-[#0B0B0D] dark:text-stone-400 dark:hover:bg-white/[0.05]'
+                            }`}
+                          >
+                            {code}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <select
+                      value={workplaceType}
+                      onChange={(e) => setWorkplaceType(e.target.value as 'any' | 'remote' | 'hybrid' | 'onsite')}
+                      className="h-8 rounded-lg border border-stone-200/90 bg-white px-2.5 text-xs font-medium text-stone-700 outline-none focus:border-stone-900 dark:border-white/15 dark:bg-[#0B0B0D] dark:text-stone-200"
+                    >
+                      <option value="any">Any Workplace</option>
+                      <option value="remote">Remote Only</option>
+                      <option value="hybrid">Hybrid</option>
+                      <option value="onsite">On-site</option>
+                    </select>
                   </div>
-                  <select
-                    value={workplaceType}
-                    onChange={(e) => setWorkplaceType(e.target.value as 'any' | 'remote' | 'hybrid' | 'onsite')}
-                    className="h-9 rounded-lg border border-stone-300 bg-white px-2.5 text-xs font-medium"
-                  >
-                    <option value="any">Any Workplace</option>
-                    <option value="remote">Remote Only</option>
-                    <option value="hybrid">Hybrid</option>
-                    <option value="onsite">On-site</option>
-                  </select>
 
-                  <div className="ml-auto flex gap-2">
+                  <div className="flex flex-col gap-2 sm:ml-auto sm:flex-row">
                     <button
                       type="button"
                       onClick={handleMockSaveAlert}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-full border border-stone-300 bg-white px-4 text-xs font-semibold text-stone-800 hover:bg-stone-100"
+                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-stone-200/90 bg-white px-3.5 text-xs font-medium text-stone-800 transition hover:bg-stone-50 dark:border-white/15 dark:bg-[#0B0B0D] dark:text-stone-200 dark:hover:bg-white/[0.05]"
                     >
                       <Bell className="h-3.5 w-3.5 text-[#D90036]" />
                       Save Gmail Alert
@@ -742,7 +859,7 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
                       type="button"
                       onClick={handleMockSearch}
                       disabled={searching}
-                      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#D90036] px-5 text-xs font-semibold text-white hover:bg-[#B3002C]"
+                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#D90036] px-4 text-xs font-semibold text-white transition hover:bg-[#B3002C] disabled:opacity-50"
                     >
                       <Search className="h-3.5 w-3.5" />
                       {searching ? 'Searching...' : 'Find Signals'}
@@ -751,16 +868,22 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
                 </div>
               </div>
 
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-stone-700">
-                    {companies.length} sample hiring companies ({selectedIds.length} selected)
+              {/* Search Results */}
+              <div className="space-y-2.5">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <span className="text-xs font-medium text-stone-600 dark:text-stone-400">
+                    <strong className="font-semibold tabular-nums text-stone-900 dark:text-stone-100">
+                      {companies.length}
+                    </strong>{' '}
+                    sample hiring companies ({selectedIds.length} selected)
                   </span>
-                  <div className="flex gap-2">
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setSelectedIds(selectedIds.length === companies.length ? [] : companies.map((c) => c.id))}
-                      className="rounded-full border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold"
+                      onClick={() =>
+                        setSelectedIds(selectedIds.length === companies.length ? [] : companies.map((c) => c.id))
+                      }
+                      className="h-8 rounded-lg border border-stone-200/90 bg-white px-3 text-xs font-medium text-stone-700 transition hover:bg-stone-50 dark:border-white/15 dark:bg-[#141417] dark:text-stone-300 dark:hover:bg-white/[0.06]"
                     >
                       {selectedIds.length === companies.length ? 'Clear' : 'Select All'}
                     </button>
@@ -768,7 +891,7 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
                       type="button"
                       disabled={!selectedIds.length || enriching}
                       onClick={handleMockEnrich}
-                      className="rounded-full bg-stone-900 px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-40"
+                      className="h-8 flex-1 rounded-lg bg-stone-900 px-3.5 text-xs font-semibold text-white transition hover:bg-stone-800 disabled:opacity-40 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-stone-200 sm:flex-initial"
                     >
                       {enriching ? 'Enriching...' : `Enrich Decision-Makers (${selectedIds.length})`}
                     </button>
@@ -786,37 +909,50 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
                   return (
                     <div
                       key={c.id}
-                      onClick={() => setSelectedIds(checked ? selectedIds.filter((x) => x !== c.id) : [...selectedIds, c.id])}
-                      className={`cursor-pointer rounded-xl border bg-white p-4 ${checked ? 'border-stone-900 ring-1 ring-stone-900' : 'border-stone-200'}`}
+                      onClick={() =>
+                        setSelectedIds(checked ? selectedIds.filter((x) => x !== c.id) : [...selectedIds, c.id])
+                      }
+                      className={`cursor-pointer rounded-xl border bg-white p-4 transition dark:bg-[#141417] ${
+                        checked
+                          ? 'border-stone-900 ring-1 ring-stone-900 dark:border-stone-200 dark:ring-stone-200'
+                          : 'border-stone-200/90 hover:border-stone-300 dark:border-white/10 dark:hover:border-white/20'
+                      }`}
                     >
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <Building2 className="h-4 w-4 text-stone-400" />
-                            <span className="font-bold text-stone-900">{c.companyName}</span>
-                            <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-700">
+                            <Building2 className="h-4 w-4 shrink-0 text-stone-400 dark:text-stone-500" />
+                            <span className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                              {c.companyName}
+                            </span>
+                            <span className="rounded-md border border-stone-200/80 bg-stone-50 px-1.5 py-0.5 text-[11px] font-medium text-stone-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-400">
                               {c.linkedinIndustry}
                             </span>
                             {fit && (
                               <span
-                                className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                                className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
                                   fit.score >= 75
-                                    ? 'bg-emerald-50 text-emerald-800'
+                                    ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-400'
                                     : fit.score >= 55
-                                      ? 'bg-amber-50 text-amber-800'
-                                      : 'bg-stone-100 text-stone-500'
+                                      ? 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-400'
+                                      : 'bg-stone-100 text-stone-600 dark:bg-white/[0.06] dark:text-stone-400'
                                 }`}
                               >
                                 {fit.score}% {fit.label}
                               </span>
                             )}
-                            <span className="text-xs text-stone-400">{c.location} · {c.postedAt}</span>
+                            <span className="text-xs text-stone-400 dark:text-stone-500">
+                              {c.location} · {c.postedAt}
+                            </span>
                           </div>
-                          <div className="mt-1 text-sm font-semibold text-[#D90036]">{c.jobTitle}</div>
-                          <p className="mt-1 text-xs text-stone-600">{c.excerpt}</p>
+                          <div className="mt-1.5 text-sm font-medium text-[#D90036] dark:text-rose-400">
+                            {c.jobTitle}
+                          </div>
+                          <p className="mt-1 text-xs leading-5 text-stone-600 dark:text-stone-400">{c.excerpt}</p>
                         </div>
-                        <div className="flex shrink-0 flex-col items-end gap-1.5">
-                          <span className="inline-flex items-center gap-1 rounded-full border border-stone-200 px-3 py-1 text-xs text-stone-600">
+
+                        <div className="flex shrink-0 flex-row items-center justify-between gap-2 border-t border-stone-100 pt-2.5 dark:border-white/5 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
+                          <span className="inline-flex items-center rounded-md border border-stone-200/90 bg-stone-50/70 px-2 py-0.5 text-xs font-medium tabular-nums text-stone-600 dark:border-white/10 dark:bg-white/[0.04] dark:text-stone-400">
                             {c.decisionMakers.length} DM{c.decisionMakers.length === 1 ? '' : 's'}
                           </span>
                           <button
@@ -834,11 +970,11 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
                               setCopiedCvCoId(c.id);
                               setTimeout(() => setCopiedCvCoId(null), 2000);
                             }}
-                            className="inline-flex items-center gap-1 rounded-full border border-stone-300 bg-stone-50 px-2.5 py-1 text-[11px] font-semibold text-stone-800 hover:bg-stone-100"
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-stone-200/90 bg-white px-2.5 text-[11px] font-medium text-stone-800 transition hover:bg-stone-50 dark:border-white/15 dark:bg-[#0B0B0D] dark:text-stone-200 dark:hover:bg-white/[0.06]"
                           >
                             {copiedCvCoId === c.id ? (
                               <>
-                                <Check className="h-3 w-3 text-emerald-700" /> Copied CV Prompt!
+                                <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" /> Copied CV Prompt
                               </>
                             ) : (
                               <>
@@ -858,110 +994,188 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
           {/* TAB 2: MOCK GMAIL ALERTS */}
           {tab === 'alerts' && (
             <div className="mt-5 space-y-4">
-              <div className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-4">
-                <div className="flex-1 min-w-[240px]">
-                  <label className="block text-xs font-semibold text-stone-700">Notification Gmail (Demo)</label>
-                  <div className="mt-1 flex gap-2">
+              <div className="flex flex-col gap-3 rounded-xl border border-stone-200/90 bg-white p-4 dark:border-white/10 dark:bg-[#141417] sm:flex-row sm:items-end sm:justify-between">
+                <div className="min-w-0 flex-1">
+                  <label className="block text-xs font-medium text-stone-700 dark:text-stone-300">
+                    Notification Gmail (Demo)
+                  </label>
+                  <div className="mt-1.5 flex gap-2">
                     <input
                       type="email"
                       value={notifyEmail}
                       onChange={(e) => setNotifyEmail(e.target.value)}
-                      className="h-9 flex-1 rounded-lg border border-stone-300 px-3 text-sm"
+                      className="h-9 min-w-0 flex-1 rounded-lg border border-stone-200/90 bg-white px-3 text-sm text-stone-900 outline-none focus:border-stone-900 dark:border-white/15 dark:bg-[#0B0B0D] dark:text-stone-100 dark:focus:border-stone-400"
                     />
                     <button
                       type="button"
                       onClick={() => setBanner(`Demo notification Gmail updated to ${notifyEmail}.`)}
-                      className="h-9 rounded-full bg-stone-900 px-4 text-xs font-semibold text-white"
+                      className="h-9 shrink-0 rounded-lg bg-stone-900 px-4 text-xs font-semibold text-white transition hover:bg-stone-800 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-stone-200"
                     >
                       Save
                     </button>
                   </div>
                 </div>
-                <div className="text-xs text-stone-500">
-                  Active: <strong>{watchers.filter((w) => w.is_active).length}</strong> / 8
+                <div className="text-xs text-stone-500 dark:text-stone-400">
+                  Active:{' '}
+                  <strong className="font-semibold tabular-nums text-stone-900 dark:text-stone-100">
+                    {watchers.filter((w) => w.is_active).length}
+                  </strong>{' '}
+                  / 8
                 </div>
               </div>
 
-              {watchers.map((w) => (
-                <div key={w.id} className="flex items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white p-4">
-                  <div>
-                    <div className="font-bold text-stone-900">{w.name}</div>
-                    <div className="text-xs text-stone-500">
-                      Daily Gmail · {w.countries.join(', ')} · {w.workplace_type}
-                      {w.industries.length ? ` · ${w.industries.join(', ')}` : ''}
+              <div className="space-y-2.5">
+                {watchers.map((w) => (
+                  <div
+                    key={w.id}
+                    className="flex flex-col gap-3 rounded-xl border border-stone-200/90 bg-white p-4 dark:border-white/10 dark:bg-[#141417] sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`h-2 w-2 shrink-0 rounded-full ${
+                            w.is_active ? 'bg-emerald-500' : 'bg-stone-300 dark:bg-stone-600'
+                          }`}
+                        />
+                        <div className="truncate text-sm font-semibold text-stone-900 dark:text-stone-100">
+                          {w.name}
+                        </div>
+                      </div>
+                      <div className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
+                        Daily Gmail · {w.countries.join(', ')} · {w.workplace_type}
+                        {w.industries.length ? ` · ${w.industries.join(', ')}` : ''}
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setWatchers((prev) =>
+                            prev.map((x) => (x.id === w.id ? { ...x, is_active: !x.is_active } : x)),
+                          )
+                        }
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-stone-200/90 bg-white px-3 text-xs font-medium text-stone-700 transition hover:bg-stone-50 dark:border-white/15 dark:bg-[#0B0B0D] dark:text-stone-300 dark:hover:bg-white/[0.06]"
+                      >
+                        {w.is_active ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                        {w.is_active ? 'Pause' : 'Resume'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setWatchers((prev) => prev.filter((x) => x.id !== w.id))}
+                        aria-label={`Delete alert ${w.name}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-transparent text-stone-400 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:text-stone-500 dark:hover:border-rose-500/30 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setWatchers((prev) => prev.map((x) => (x.id === w.id ? { ...x, is_active: !x.is_active } : x)))
-                      }
-                      className="inline-flex h-8 items-center gap-1 rounded-full border border-stone-300 px-3 text-xs font-semibold"
-                    >
-                      {w.is_active ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-                      {w.is_active ? 'Pause' : 'Resume'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setWatchers((prev) => prev.filter((x) => x.id !== w.id))}
-                      className="p-2 text-stone-400 hover:text-rose-600"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           )}
 
           {/* TAB 3: MOCK LEADS & CSV */}
           {tab === 'leads' && (
             <div className="mt-5 space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-stone-700">{leads.length} sample decision-makers</span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-medium text-stone-600 dark:text-stone-400">
+                  <strong className="font-semibold tabular-nums text-stone-900 dark:text-stone-100">
+                    {leads.length}
+                  </strong>{' '}
+                  sample decision-makers
+                </span>
                 <button
                   type="button"
                   onClick={exportCsv}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-stone-900 px-4 text-xs font-semibold text-white"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-stone-900 px-3.5 text-xs font-semibold text-white transition hover:bg-stone-800 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-stone-200"
                 >
                   <Download className="h-3.5 w-3.5" /> Export Sample CSV
                 </button>
               </div>
-              <div className="overflow-x-auto rounded-2xl border border-stone-200 bg-white">
-                <table className="w-full min-w-[740px] border-collapse text-left text-sm">
+
+              {/* Mobile Card View (<md) — Zero horizontal overflow on 375px */}
+              <div className="space-y-2.5 md:hidden">
+                {leads.map((l) => (
+                  <div
+                    key={l.id}
+                    className="rounded-xl border border-stone-200/90 bg-white p-4 dark:border-white/10 dark:bg-[#141417]"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-stone-900 dark:text-stone-100">
+                          {l.contact_name}
+                        </div>
+                        <div className="text-xs text-stone-500 dark:text-stone-400">{l.contact_title}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => copyForAi(l)}
+                        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-stone-200/90 bg-white px-2.5 text-xs font-medium text-stone-800 hover:bg-stone-50 dark:border-white/15 dark:bg-[#0B0B0D] dark:text-stone-200"
+                      >
+                        {copiedLeadId === l.id ? (
+                          <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                        ) : (
+                          <Copy className="h-3 w-3" />
+                        )}
+                        {copiedLeadId === l.id ? 'Copied' : 'Copy for AI'}
+                      </button>
+                    </div>
+                    <div className="mt-2.5 border-t border-stone-100 pt-2.5 text-xs dark:border-white/5">
+                      <div className="font-medium text-stone-900 dark:text-stone-200">
+                        {l.company_name}{' '}
+                        <span className="font-normal text-stone-500 dark:text-stone-400">· {l.linkedin_industry}</span>
+                      </div>
+                      <div className="mt-1 font-medium text-[#D90036] dark:text-rose-400">{l.job_title}</div>
+                      <div className="mt-1.5 space-y-0.5 text-stone-600 dark:text-stone-400">
+                        <div className="break-all">{l.email}</div>
+                        <div className="tabular-nums">{l.phone}</div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table View (md+) */}
+              <div className="hidden overflow-x-auto rounded-xl border border-stone-200/90 bg-white dark:border-white/10 dark:bg-[#141417] md:block">
+                <table className="w-full min-w-[720px] border-collapse text-left text-sm">
                   <thead>
-                    <tr className="border-b border-stone-200 bg-stone-50 text-xs font-semibold text-stone-600">
-                      <th className="px-4 py-3">Decision Maker</th>
-                      <th className="px-4 py-3">Company</th>
-                      <th className="px-4 py-3">Hiring Signal</th>
-                      <th className="px-4 py-3">Contact</th>
-                      <th className="px-4 py-3 text-right">Actions</th>
+                    <tr className="border-b border-stone-200/90 bg-stone-50/80 text-xs font-medium text-stone-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-stone-400">
+                      <th className="px-4 py-2.5 font-medium">Decision Maker</th>
+                      <th className="px-4 py-2.5 font-medium">Company</th>
+                      <th className="px-4 py-2.5 font-medium">Hiring Signal</th>
+                      <th className="px-4 py-2.5 font-medium">Contact</th>
+                      <th className="px-4 py-2.5 text-right font-medium">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-stone-100">
+                  <tbody className="divide-y divide-stone-100 dark:divide-white/5">
                     {leads.map((l) => (
-                      <tr key={l.id}>
+                      <tr key={l.id} className="transition hover:bg-stone-50/60 dark:hover:bg-white/[0.02]">
                         <td className="px-4 py-3">
-                          <div className="font-semibold">{l.contact_name}</div>
-                          <div className="text-xs text-stone-500">{l.contact_title}</div>
+                          <div className="font-medium text-stone-900 dark:text-stone-100">{l.contact_name}</div>
+                          <div className="text-xs text-stone-500 dark:text-stone-400">{l.contact_title}</div>
                         </td>
                         <td className="px-4 py-3">
-                          <div className="font-semibold">{l.company_name}</div>
-                          <div className="text-xs text-stone-500">{l.linkedin_industry}</div>
+                          <div className="font-medium text-stone-900 dark:text-stone-100">{l.company_name}</div>
+                          <div className="text-xs text-stone-500 dark:text-stone-400">{l.linkedin_industry}</div>
                         </td>
-                        <td className="px-4 py-3 text-xs font-medium text-[#D90036]">{l.job_title}</td>
+                        <td className="px-4 py-3 text-xs font-medium text-[#D90036] dark:text-rose-400">
+                          {l.job_title}
+                        </td>
                         <td className="px-4 py-3 text-xs">
-                          <div>{l.email}</div>
-                          <div className="text-stone-500">{l.phone}</div>
+                          <div className="text-stone-800 dark:text-stone-200">{l.email}</div>
+                          <div className="tabular-nums text-stone-500 dark:text-stone-400">{l.phone}</div>
                         </td>
                         <td className="px-4 py-3 text-right">
                           <button
                             type="button"
                             onClick={() => copyForAi(l)}
-                            className="inline-flex h-8 items-center gap-1 rounded-full border border-stone-300 px-3 text-xs font-semibold"
+                            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-stone-200/90 bg-white px-2.5 text-xs font-medium text-stone-800 transition hover:bg-stone-50 dark:border-white/15 dark:bg-[#0B0B0D] dark:text-stone-200 dark:hover:bg-white/[0.06]"
                           >
-                            {copiedLeadId === l.id ? <Check className="h-3 w-3 text-emerald-700" /> : <Copy className="h-3 w-3" />}
+                            {copiedLeadId === l.id ? (
+                              <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
+                            ) : (
+                              <Copy className="h-3 w-3" />
+                            )}
                             {copiedLeadId === l.id ? 'Copied' : 'Copy for AI'}
                           </button>
                         </td>
@@ -976,22 +1190,25 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
           {/* TAB 4: UNLOCKED PDF PLAYBOOKS FOR BDM DEMOS */}
           {tab === 'playbook' && (
             <div className="mt-5 space-y-5">
-              <div className="rounded-2xl border border-stone-200 bg-stone-950 p-6 text-white">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
-                  <FileText className="h-3 w-3" /> Demo Access · Both PDFs Unlocked
-                </span>
-                <h2 className="mt-2.5 text-xl font-bold">Cold Outreach Frameworks, Cold Calling Scripts &amp; AI Prompts PDFs</h2>
-                <p className="mt-1.5 max-w-2xl text-sm text-stone-300">
+              <div className="rounded-xl border border-stone-200/90 bg-white p-5 dark:border-white/10 dark:bg-[#141417] sm:p-6">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                  <FileText className="h-3.5 w-3.5" />
+                  <span>Demo Access · Both PDFs Unlocked</span>
+                </div>
+                <h2 className="mt-1.5 text-lg font-semibold tracking-tight text-stone-900 dark:text-stone-100 sm:text-xl">
+                  Cold Outreach Frameworks, Cold Calling Scripts &amp; AI Prompts PDFs
+                </h2>
+                <p className="mt-1 max-w-2xl text-sm leading-relaxed text-stone-600 dark:text-stone-400">
                   Show prospects both downloadable PDFs live during your demo—ready to copy-paste into ChatGPT, Claude, or Gemini alongside any enriched CSV row.
                 </p>
-                <div className="mt-5 flex flex-wrap gap-3">
+                <div className="mt-4 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
                   <a
                     href="/playbooks/cold-outreach-ai-prompts-complete.pdf"
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex h-11 items-center gap-2 rounded-full bg-[#D90036] px-6 text-sm font-semibold text-white hover:bg-[#B3002C]"
+                    className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#D90036] px-4 text-xs font-semibold text-white transition hover:bg-[#B3002C]"
                   >
-                    <Download className="h-4 w-4" />
+                    <Download className="h-3.5 w-3.5" />
                     Open Complete Playbook PDF ($50 Pro)
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
@@ -999,19 +1216,19 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
                     href="/playbooks/cold-outreach-ai-prompts-core.pdf"
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex h-11 items-center gap-2 rounded-full border border-stone-600 px-5 text-sm font-semibold text-white hover:bg-stone-800"
+                    className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-stone-200/90 bg-white px-4 text-xs font-medium text-stone-800 transition hover:bg-stone-50 dark:border-white/15 dark:bg-[#0B0B0D] dark:text-stone-200 dark:hover:bg-white/[0.06]"
                   >
-                    <FileText className="h-4 w-4" />
+                    <FileText className="h-3.5 w-3.5" />
                     Open Core Playbook PDF ($39 Starter)
                   </a>
                 </div>
               </div>
 
-              <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
+              <div className="overflow-hidden rounded-xl border border-stone-200/90 bg-white dark:border-white/10 dark:bg-[#141417]">
                 <iframe
                   src="/playbooks/cold-outreach-ai-prompts-complete.pdf"
                   title="Complete Cold Outreach AI Prompts Playbook PDF"
-                  className="h-[680px] w-full"
+                  className="h-[520px] w-full sm:h-[680px]"
                 />
               </div>
             </div>
@@ -1024,20 +1241,34 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
 
       {/* Product Demo Video + Calendly Modal */}
       {lockedModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-stone-200 bg-white p-6 shadow-xl">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          onClick={() => setLockedModal(null)}
+        >
+          <div
+            className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-stone-200/90 bg-white p-5 shadow-xl dark:border-white/10 dark:bg-[#141417] sm:p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
-                  <Lock className="h-3 w-3" /> {lockedModal.group} · Product Demo
-                </span>
-                <h3 className="mt-2 text-xl font-bold text-stone-900">Unlock {lockedModal.label}</h3>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                  <Lock className="h-3 w-3 shrink-0" />
+                  <span>{lockedModal.group} · Product Demo</span>
+                </div>
+                <h3 className="mt-1 text-lg font-semibold text-stone-900 dark:text-stone-100">
+                  Unlock {lockedModal.label}
+                </h3>
               </div>
-              <button type="button" onClick={() => setLockedModal(null)} className="rounded-full p-1.5 text-stone-400 hover:bg-stone-100">
+              <button
+                type="button"
+                onClick={() => setLockedModal(null)}
+                aria-label="Close modal"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-stone-400 hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-white/[0.06] dark:hover:text-stone-200"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="mt-4 overflow-hidden rounded-xl border border-stone-200 bg-stone-950">
+            <div className="mt-4 overflow-hidden rounded-lg border border-stone-200/90 bg-stone-950 dark:border-white/10">
               <video
                 src="/videos/product-demo.mp4"
                 controls
@@ -1048,13 +1279,13 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
                 className="aspect-video w-full object-cover"
               />
             </div>
-            <p className="mt-4 text-sm leading-6 text-stone-600">{lockedModal.pitch}</p>
-            <div className="mt-6 flex flex-wrap gap-2.5">
+            <p className="mt-4 text-sm leading-6 text-stone-600 dark:text-stone-400">{lockedModal.pitch}</p>
+            <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
               <a
                 href={bookingUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#D90036] px-5 text-sm font-semibold text-white hover:bg-[#B3002C]"
+                className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-[#D90036] px-4 text-xs font-semibold text-white transition hover:bg-[#B3002C]"
               >
                 <Calendar className="h-4 w-4" />
                 {bookingLabel}
@@ -1062,7 +1293,7 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
               <button
                 type="button"
                 onClick={() => setLockedModal(null)}
-                className="h-11 rounded-full border border-stone-300 px-5 text-sm font-semibold text-stone-700 hover:bg-stone-100"
+                className="h-10 rounded-lg border border-stone-200/90 bg-white px-5 text-xs font-medium text-stone-700 transition hover:bg-stone-50 dark:border-white/15 dark:bg-[#0B0B0D] dark:text-stone-300 dark:hover:bg-white/[0.06]"
               >
                 Close
               </button>
@@ -1073,23 +1304,44 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
 
       {/* Wise QR Demo Modal */}
       {wiseModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-lg rounded-2xl border border-stone-200 bg-white p-6 text-center shadow-xl">
-            <div className="flex items-start justify-between">
-              <h3 className="text-lg font-bold text-stone-900">Wise QR Activation ($39 / $50)</h3>
-              <button type="button" onClick={() => setWiseModalOpen(false)} className="rounded-full p-1.5 text-stone-400 hover:bg-stone-100">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          onClick={() => setWiseModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-xl border border-stone-200/90 bg-white p-5 text-center shadow-xl dark:border-white/10 dark:bg-[#141417] sm:p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="text-base font-semibold text-stone-900 dark:text-stone-100">
+                Wise QR Activation ($39 / $50)
+              </h3>
+              <button
+                type="button"
+                onClick={() => setWiseModalOpen(false)}
+                aria-label="Close modal"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-stone-400 hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-white/[0.06] dark:hover:text-stone-200"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/images/wise-qr.png" alt="Wise QR" className="mx-auto mt-4 h-52 w-52 rounded-xl border border-stone-200 p-2" />
-            <p className="mt-3 text-sm text-stone-600">
-              Send prospects to <strong>app.appointmentlyy.com/signals</strong> to sign in with Gmail, test 2 free leads, and submit their Wise QR screenshot to activate.
+            <img
+              src="/images/wise-qr.png"
+              alt="Wise QR"
+              className="mx-auto mt-4 h-52 w-52 rounded-lg border border-stone-200 bg-white p-2"
+            />
+            <p className="mt-3 text-sm leading-6 text-stone-600 dark:text-stone-400">
+              Send prospects to{' '}
+              <strong className="font-semibold text-stone-900 dark:text-stone-200">
+                app.appointmentlyy.com/signals
+              </strong>{' '}
+              to sign in with Gmail, test 2 free leads, and submit their Wise QR screenshot to activate.
             </p>
             <button
               type="button"
               onClick={() => setWiseModalOpen(false)}
-              className="mt-5 h-10 w-full rounded-full bg-stone-900 text-sm font-semibold text-white"
+              className="mt-5 h-9 w-full rounded-lg bg-stone-900 text-xs font-semibold text-white transition hover:bg-stone-800 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-stone-200"
             >
               Done
             </button>
