@@ -387,7 +387,7 @@ async function routeRequest(request: NextRequest) {
 export const config = {
   matcher: [
     // Run on all application routes while skipping static assets and internal _next files
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp4|webm)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp4|webm|pdf)$).*)',
     // Every API path, even one ending in an image extension (skipped by the pattern above), so the
     // session and staff gates can't be sidestepped with a crafted dynamic segment.
     '/api/:path*',
