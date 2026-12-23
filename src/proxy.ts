@@ -80,7 +80,7 @@ function demoGate(request: NextRequest): NextResponse | null {
 
 /** Pages anyone can open. Everything else in the app needs a signed-in session. */
 function isPublicPage(pathname: string): boolean {
-  return ['/login', '/design', '/apply'].some((p) => pathname === p || pathname.startsWith(`${p}/`)) || pathname.startsWith('/certificate/') || pathname.startsWith('/s/') || pathname.startsWith('/b/') || pathname.startsWith('/book/');
+  return ['/login', '/design', '/apply', '/signals'].some((p) => pathname === p || pathname.startsWith(`${p}/`)) || pathname.startsWith('/certificate/') || pathname.startsWith('/s/') || pathname.startsWith('/b/') || pathname.startsWith('/book/');
 }
 
 /** API routes that work without a session (they authenticate some other way, or are sign-in itself). */
@@ -114,6 +114,8 @@ function isPublicApi(pathname: string, method: string): boolean {
   if (pathname.startsWith('/api/certificates/verify/') && (method === 'GET' || method === 'HEAD')) return true;
   // Public careers application form (careers.appointmentlyy.com -> /apply).
   if (pathname === '/api/apply' && method === 'POST') return true;
+  // Standalone VA & Freelancer Job Signals API (authenticated via Supabase Bearer token or CRON_SECRET; admin payments uses Platform Admin session).
+  if (pathname.startsWith('/api/signals/') && !pathname.startsWith('/api/signals/admin/')) return true;
   // Owner Calendar: public booking pages, token-gated guest reschedule/cancel, Google OAuth callback (state cookie), and cron reminder dispatcher (Bearer secret).
   if (
     pathname.startsWith('/api/calendar/public/') ||
@@ -385,7 +387,7 @@ async function routeRequest(request: NextRequest) {
 export const config = {
   matcher: [
     // Run on all application routes while skipping static assets and internal _next files
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp4|webm)$).*)',
     // Every API path, even one ending in an image extension (skipped by the pattern above), so the
     // session and staff gates can't be sidestepped with a crafted dynamic segment.
     '/api/:path*',
