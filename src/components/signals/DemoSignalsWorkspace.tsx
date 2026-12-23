@@ -37,6 +37,7 @@ import {
   INITIAL_DEMO_WATCHERS,
   type DemoCompany,
 } from '@/lib/signalsDemoData';
+import type { BdmProfile } from '@/lib/bdmDemoRoster';
 
 interface LockedTool {
   id: string;
@@ -147,7 +148,9 @@ function csvCell(v: string | undefined): string {
   return /[",]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-export function DemoSignalsWorkspace() {
+export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
+  const bookingUrl = bdm?.calendarUrl || process.env.NEXT_PUBLIC_CALENDLY_URL || 'https://calendly.com/bpogtm/30min';
+  const bookingLabel = bdm ? `Schedule with ${bdm.fullName}` : 'Schedule a Meeting on Calendly';
   const [tab, setTab] = useState<'search' | 'alerts' | 'leads' | 'playbook'>('search');
   const [lockedModal, setLockedModal] = useState<LockedTool | null>(null);
   const [wiseModalOpen, setWiseModalOpen] = useState(false);
@@ -333,7 +336,7 @@ export function DemoSignalsWorkspace() {
         <div className="border-b border-stone-200 px-5 py-4">
           <div className="text-base font-bold tracking-tight text-stone-900">Appointmentlyy</div>
           <div className="mt-0.5 inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">
-            BDM Live Demo · Mock Data
+            {bdm ? `Demo · ${bdm.fullName}` : 'BDM Live Demo · Mock Data'}
           </div>
         </div>
 
@@ -451,6 +454,17 @@ export function DemoSignalsWorkspace() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {bdm && (
+              <a
+                href={bookingUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-stone-900 px-3.5 text-xs font-semibold text-white hover:bg-stone-800"
+              >
+                <Calendar className="h-3.5 w-3.5" />
+                Book with {bdm.firstName}
+              </a>
+            )}
             <a
               href="/playbooks/cold-outreach-ai-prompts-complete.pdf"
               target="_blank"
@@ -978,13 +992,13 @@ export function DemoSignalsWorkspace() {
             <p className="mt-4 text-sm leading-6 text-stone-600">{lockedModal.pitch}</p>
             <div className="mt-6 flex flex-wrap gap-2.5">
               <a
-                href={process.env.NEXT_PUBLIC_CALENDLY_URL || 'https://calendly.com/bpogtm/30min'}
+                href={bookingUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#D90036] px-5 text-sm font-semibold text-white hover:bg-[#B3002C]"
               >
                 <Calendar className="h-4 w-4" />
-                Schedule a Meeting on Calendly
+                {bookingLabel}
               </a>
               <button
                 type="button"
