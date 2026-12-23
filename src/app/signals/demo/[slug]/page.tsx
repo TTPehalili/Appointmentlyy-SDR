@@ -1,6 +1,10 @@
 import { notFound } from 'next/navigation';
 import { DemoSignalsWorkspace } from '@/components/signals/DemoSignalsWorkspace';
-import { findBdmBySlug } from '@/lib/bdmDemoRoster';
+import { BDM_ROSTER, findBdmBySlug } from '@/lib/bdmDemoRoster';
+
+export function generateStaticParams() {
+  return BDM_ROSTER.map((b) => ({ slug: b.slug }));
+}
 
 export default async function BdmPersonalDemoPage({
   params,
