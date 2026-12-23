@@ -37,6 +37,12 @@ import {
   INITIAL_DEMO_WATCHERS,
   type DemoCompany,
 } from '@/lib/signalsDemoData';
+import { NightmareInterviewSimulator } from '@/components/signals/NightmareInterviewSimulator';
+import {
+  buildDrafterReviewerCvPrompt,
+  computeInstantFitScore,
+  DEFAULT_DEMO_VA_PROFILE,
+} from '@/lib/zeroCostCareerKit';
 import type { BdmProfile } from '@/lib/bdmDemoRoster';
 
 interface LockedTool {
@@ -151,7 +157,7 @@ function csvCell(v: string | undefined): string {
 export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
   const bookingUrl = bdm?.calendarUrl || process.env.NEXT_PUBLIC_CALENDLY_URL || 'https://calendly.com/bpogtm/30min';
   const bookingLabel = bdm ? `Schedule with ${bdm.fullName}` : 'Schedule a Meeting on Calendly';
-  const [tab, setTab] = useState<'search' | 'alerts' | 'leads' | 'playbook'>('search');
+  const [tab, setTab] = useState<'search' | 'alerts' | 'leads' | 'playbook' | 'interview'>('search');
   const [lockedModal, setLockedModal] = useState<LockedTool | null>(null);
   const [wiseModalOpen, setWiseModalOpen] = useState(false);
 
@@ -176,6 +182,7 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
   const [leads, setLeads] = useState(INITIAL_DEMO_LEADS);
   const [notifyEmail, setNotifyEmail] = useState('demo-va@gmail.com');
   const [copiedLeadId, setCopiedLeadId] = useState<string | null>(null);
+  const [copiedCvCoId, setCopiedCvCoId] = useState<string | null>(null);
 
   const filteredIndustries = useMemo(() => {
     const q = indSearch.trim().toLowerCase();
@@ -521,6 +528,7 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
               { id: 'alerts' as const, label: `My Gmail Alerts (${watchers.length})`, icon: Bell },
               { id: 'leads' as const, label: `Saved Leads & CSV (${leads.length})`, icon: Users },
               { id: 'playbook' as const, label: 'AI Prompts PDFs (Unlocked)', icon: FileText },
+              { id: 'interview' as const, label: 'Nightmare Interview Prep', icon: Mic },
             ].map((t) => {
               const Icon = t.icon;
               return (
@@ -769,6 +777,12 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
 
                 {companies.map((c) => {
                   const checked = selectedIds.includes(c.id);
+                  const fit = computeInstantFitScore(DEFAULT_DEMO_VA_PROFILE, {
+                    jobTitle: c.jobTitle,
+                    linkedinIndustry: c.linkedinIndustry,
+                    matchedTerms: c.matchedTerms,
+                    excerpt: c.excerpt,
+                  });
                   return (
                     <div
                       key={c.id}
@@ -783,14 +797,56 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
                             <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-700">
                               {c.linkedinIndustry}
                             </span>
+                            {fit && (
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                                  fit.score >= 75
+                                    ? 'bg-emerald-50 text-emerald-800'
+                                    : fit.score >= 55
+                                      ? 'bg-amber-50 text-amber-800'
+                                      : 'bg-stone-100 text-stone-500'
+                                }`}
+                              >
+                                {fit.score}% {fit.label}
+                              </span>
+                            )}
                             <span className="text-xs text-stone-400">{c.location} · {c.postedAt}</span>
                           </div>
                           <div className="mt-1 text-sm font-semibold text-[#D90036]">{c.jobTitle}</div>
                           <p className="mt-1 text-xs text-stone-600">{c.excerpt}</p>
                         </div>
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-stone-200 px-3 py-1 text-xs text-stone-600">
-                          {c.decisionMakers.length} DM{c.decisionMakers.length === 1 ? '' : 's'}
-                        </span>
+                        <div className="flex shrink-0 flex-col items-end gap-1.5">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-stone-200 px-3 py-1 text-xs text-stone-600">
+                            {c.decisionMakers.length} DM{c.decisionMakers.length === 1 ? '' : 's'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const prompt = buildDrafterReviewerCvPrompt(DEFAULT_DEMO_VA_PROFILE, {
+                                companyName: c.companyName,
+                                linkedinIndustry: c.linkedinIndustry,
+                                jobTitle: c.jobTitle,
+                                matchedTerms: c.matchedTerms,
+                                excerpt: c.excerpt,
+                              });
+                              navigator.clipboard?.writeText(prompt);
+                              setCopiedCvCoId(c.id);
+                              setTimeout(() => setCopiedCvCoId(null), 2000);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-full border border-stone-300 bg-stone-50 px-2.5 py-1 text-[11px] font-semibold text-stone-800 hover:bg-stone-100"
+                          >
+                            {copiedCvCoId === c.id ? (
+                              <>
+                                <Check className="h-3 w-3 text-emerald-700" /> Copied CV Prompt!
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3 w-3" /> Copy Tailor CV Prompt
+                              </>
+                            )}
+                          </button>
+                        </div>
                       </div>
                     </div>
                   );
@@ -960,6 +1016,9 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
               </div>
             </div>
           )}
+
+          {/* TAB 5: NIGHTMARE INTERVIEW SIMULATOR (ALL 4 UNLOCKED FOR BDM DEMO) */}
+          {tab === 'interview' && <NightmareInterviewSimulator allUnlocked={true} />}
         </main>
       </div>
 

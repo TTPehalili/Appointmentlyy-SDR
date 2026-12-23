@@ -40,6 +40,16 @@ import {
   STANDALONE_PLANS,
   type StandalonePlanConfig,
 } from '@/lib/standalonePlans';
+import { NightmareInterviewSimulator } from '@/components/signals/NightmareInterviewSimulator';
+import {
+  buildDrafterReviewerCvPrompt,
+  computeInstantFitScore,
+  EMPTY_VA_PROFILE,
+  hasVaProfile,
+  loadSavedVaProfile,
+  saveVaProfile,
+  type VaLocalProfile,
+} from '@/lib/zeroCostCareerKit';
 
 interface LockedTool {
   id: string;
@@ -213,7 +223,7 @@ export function StandaloneSignalsWorkspace() {
   const [pendingRef, setPendingRef] = useState<string | null>(null);
 
   // Workspace tabs inside Lead Finder -> Job Signals
-  const [tab, setTab] = useState<'search' | 'alerts' | 'leads' | 'playbook'>('search');
+  const [tab, setTab] = useState<'search' | 'alerts' | 'leads' | 'playbook' | 'interview'>('search');
   const [windowHidden, setWindowHidden] = useState(false);
   const [lockedModal, setLockedModal] = useState<LockedTool | null>(null);
   const [wiseModalOpen, setWiseModalOpen] = useState(false);
@@ -240,6 +250,9 @@ export function StandaloneSignalsWorkspace() {
   const [leads, setLeads] = useState<LeadRow[]>([]);
   const [notifyEmail, setNotifyEmail] = useState('');
   const [copiedLeadId, setCopiedLeadId] = useState<string | null>(null);
+  const [copiedCvCoId, setCopiedCvCoId] = useState<string | null>(null);
+  const [vaProfile, setVaProfile] = useState<VaLocalProfile>(EMPTY_VA_PROFILE);
+  const [vaProfileOpen, setVaProfileOpen] = useState(false);
 
   // Wise QR modal state
   const [wisePlan, setWisePlan] = useState<'starter_39' | 'unlimited_50'>('unlimited_50');
@@ -273,6 +286,10 @@ export function StandaloneSignalsWorkspace() {
       // Ignore network hiccup
     }
     return existing;
+  }, []);
+
+  useEffect(() => {
+    setVaProfile(loadSavedVaProfile());
   }, []);
 
   useEffect(() => {
@@ -914,6 +931,11 @@ export function StandaloneSignalsWorkspace() {
                 label: profile?.playbook_unlocked ? 'AI Prompts PDF (Unlocked)' : 'AI Prompts PDF (Preview)',
                 icon: FileText,
               },
+              {
+                id: 'interview' as const,
+                label: 'Nightmare Interview Prep',
+                icon: Mic,
+              },
             ].map((t) => {
               const Icon = t.icon;
               return (
@@ -950,23 +972,100 @@ export function StandaloneSignalsWorkspace() {
               <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-xs">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h1 className="text-base font-bold text-stone-900">Enter the exact job role you prefer</h1>
-                  <div className="inline-flex rounded-full bg-stone-100 p-1 text-xs font-semibold">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => setMode('role')}
-                      className={`rounded-full px-3 py-1 ${mode === 'role' ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-600'}`}
+                      onClick={() => setVaProfileOpen((o) => !o)}
+                      className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition ${
+                        hasVaProfile(vaProfile)
+                          ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                          : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-100'
+                      }`}
                     >
-                      By Job Role
+                      <Sparkles className="h-3 w-3" />
+                      {hasVaProfile(vaProfile) ? 'VA Profile Active (Fit Score On)' : 'Set VA Profile for Fit Score'}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setMode('description')}
-                      className={`rounded-full px-3 py-1 ${mode === 'description' ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-600'}`}
-                    >
-                      By Tool / Skill in JD
-                    </button>
+                    <div className="inline-flex rounded-full bg-stone-100 p-1 text-xs font-semibold">
+                      <button
+                        type="button"
+                        onClick={() => setMode('role')}
+                        className={`rounded-full px-3 py-1 ${mode === 'role' ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-600'}`}
+                      >
+                        By Job Role
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMode('description')}
+                        className={`rounded-full px-3 py-1 ${mode === 'description' ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-600'}`}
+                      >
+                        By Tool / Skill in JD
+                      </button>
+                    </div>
                   </div>
                 </div>
+
+                {vaProfileOpen && (
+                  <div className="mt-4 rounded-xl border border-stone-200 bg-stone-50 p-4">
+                    <div className="flex items-center justify-between">
+                      <div className="text-xs font-bold text-stone-900">
+                        My VA Profile (Saved Locally · Powers Instant Fit Score &amp; Tailor CV Prompt)
+                      </div>
+                      <button type="button" onClick={() => setVaProfileOpen(false)} className="text-xs text-stone-500 hover:text-stone-900">
+                        Close
+                      </button>
+                    </div>
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      <input
+                        type="text"
+                        value={vaProfile.fullName}
+                        onChange={(e) => setVaProfile({ ...vaProfile, fullName: e.target.value })}
+                        placeholder="Your Name (e.g. Maria Santos)"
+                        className="h-9 rounded-lg border border-stone-300 bg-white px-3 text-xs"
+                      />
+                      <input
+                        type="text"
+                        value={vaProfile.headline}
+                        onChange={(e) => setVaProfile({ ...vaProfile, headline: e.target.value })}
+                        placeholder="Your Niche (e.g. Executive Assistant & CRM Specialist)"
+                        className="h-9 rounded-lg border border-stone-300 bg-white px-3 text-xs"
+                      />
+                      <input
+                        type="text"
+                        value={vaProfile.skillsCsv}
+                        onChange={(e) => setVaProfile({ ...vaProfile, skillsCsv: e.target.value })}
+                        placeholder="Core Skills (comma-separated: Bookkeeper, Inbox Triage, Calendar...)"
+                        className="h-9 rounded-lg border border-stone-300 bg-white px-3 text-xs"
+                      />
+                      <input
+                        type="text"
+                        value={vaProfile.toolsCsv}
+                        onChange={(e) => setVaProfile({ ...vaProfile, toolsCsv: e.target.value })}
+                        placeholder="Tools You Know (GoHighLevel, Xero, HubSpot, Zapier, Shopify...)"
+                        className="h-9 rounded-lg border border-stone-300 bg-white px-3 text-xs"
+                      />
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={vaProfile.keyWins}
+                      onChange={(e) => setVaProfile({ ...vaProfile, keyWins: e.target.value })}
+                      placeholder="1-2 real client wins or metrics (used honestly in your Tailor CV Prompt)..."
+                      className="mt-3 w-full rounded-lg border border-stone-300 bg-white p-2.5 text-xs"
+                    />
+                    <div className="mt-2.5 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          saveVaProfile(vaProfile);
+                          setVaProfileOpen(false);
+                          setBanner({ kind: 'ok', text: 'VA Profile saved locally! Fit Scores & Tailor CV Prompts are now personalized to your skills.' });
+                        }}
+                        className="h-8 rounded-full bg-stone-900 px-4 text-xs font-semibold text-white hover:bg-stone-800"
+                      >
+                        Save VA Profile
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 <div className="mt-4 grid gap-4 md:grid-cols-2">
                   {mode === 'role' ? (
@@ -1184,6 +1283,15 @@ export function StandaloneSignalsWorkspace() {
                   {companies.map((c) => {
                     const checked = selectedIds.includes(c.id);
                     const top = c.postings[0];
+                    const fit = top
+                      ? computeInstantFitScore(vaProfile, {
+                          jobTitle: top.title,
+                          linkedinIndustry: c.linkedinIndustry,
+                          matchedTerms: c.matchedTerms,
+                          excerpt: top.excerpts?.[0] || '',
+                        })
+                      : null;
+                    const isPro = Boolean(planActive && profile?.is_unlimited);
                     return (
                       <div
                         key={c.id}
@@ -1200,21 +1308,79 @@ export function StandaloneSignalsWorkspace() {
                                   {c.linkedinIndustry}
                                 </span>
                               )}
+                              {fit && (
+                                <span
+                                  className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                                    fit.score >= 75
+                                      ? 'bg-emerald-50 text-emerald-800'
+                                      : fit.score >= 55
+                                        ? 'bg-amber-50 text-amber-800'
+                                        : 'bg-stone-100 text-stone-500'
+                                  }`}
+                                >
+                                  {fit.score}% {fit.label}
+                                </span>
+                              )}
                             </div>
                             {top && <div className="mt-1 text-sm font-semibold text-[#D90036]">{top.title}</div>}
                             {top?.excerpts?.[0] && <p className="mt-1 text-xs text-stone-600">{top.excerpts[0]}</p>}
                           </div>
-                          {top?.primaryUrl && (
-                            <a
-                              href={top.primaryUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              onClick={(e) => e.stopPropagation()}
-                              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-stone-200 px-3 py-1 text-xs text-stone-600"
-                            >
-                              Job <ExternalLink className="h-3 w-3" />
-                            </a>
-                          )}
+                          <div className="flex shrink-0 flex-col items-end gap-1.5">
+                            {top?.primaryUrl && (
+                              <a
+                                href={top.primaryUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className="inline-flex items-center gap-1 rounded-full border border-stone-200 px-3 py-1 text-xs text-stone-600"
+                              >
+                                Job <ExternalLink className="h-3 w-3" />
+                              </a>
+                            )}
+                            {top && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (!isPro) {
+                                    setWisePlan('unlimited_50');
+                                    setWiseRef(`SIG-${Math.floor(1000 + Math.random() * 9000)}`);
+                                    setWiseModalOpen(true);
+                                    return;
+                                  }
+                                  const prompt = buildDrafterReviewerCvPrompt(vaProfile, {
+                                    companyName: c.companyName,
+                                    linkedinIndustry: c.linkedinIndustry,
+                                    jobTitle: top.title,
+                                    matchedTerms: c.matchedTerms,
+                                    excerpt: top.excerpts?.[0] || '',
+                                  });
+                                  navigator.clipboard?.writeText(prompt);
+                                  setCopiedCvCoId(c.id);
+                                  setTimeout(() => setCopiedCvCoId(null), 2000);
+                                }}
+                                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                                  isPro
+                                    ? 'border-stone-300 bg-stone-50 text-stone-800 hover:bg-stone-100'
+                                    : 'border-stone-200 bg-stone-50 text-stone-500 hover:border-stone-400'
+                                }`}
+                              >
+                                {!isPro ? (
+                                  <>
+                                    <Lock className="h-3 w-3 text-[#D90036]" /> Tailor CV ($50 Pro)
+                                  </>
+                                ) : copiedCvCoId === c.id ? (
+                                  <>
+                                    <Check className="h-3 w-3 text-emerald-700" /> Copied CV Prompt!
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="h-3 w-3" /> Copy Tailor CV Prompt
+                                  </>
+                                )}
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </div>
                     );
@@ -1503,6 +1669,18 @@ export function StandaloneSignalsWorkspace() {
                 ))}
               </div>
             </div>
+          )}
+
+          {/* TAB 5: NIGHTMARE INTERVIEW SIMULATOR (ARM + STAR) */}
+          {tab === 'interview' && (
+            <NightmareInterviewSimulator
+              allUnlocked={Boolean(planActive && profile?.is_unlimited)}
+              onUpgradeClick={() => {
+                setWisePlan('unlimited_50');
+                setWiseRef(`SIG-${Math.floor(1000 + Math.random() * 9000)}`);
+                setWiseModalOpen(true);
+              }}
+            />
           )}
         </main>
       </div>
