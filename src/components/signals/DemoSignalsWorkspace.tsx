@@ -41,6 +41,7 @@ import {
 } from '@/lib/signalsDemoData';
 import { NightmareInterviewSimulator } from '@/components/signals/NightmareInterviewSimulator';
 import { SignalsThemeToggle } from '@/components/signals/SignalsThemeProvider';
+import { CurrencySwitcher, useCurrency } from '@/components/signals/CurrencyProvider';
 import {
   buildDrafterReviewerCvPrompt,
   computeInstantFitScore,
@@ -162,6 +163,9 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
   const bookingLabel = bdm ? `Schedule with ${bdm.fullName}` : 'Schedule a Meeting on Calendly';
   const [tab, setTab] = useState<'search' | 'alerts' | 'leads' | 'playbook' | 'interview'>('search');
   const [lockedModal, setLockedModal] = useState<LockedTool | null>(null);
+  const { currency, formatPrice } = useCurrency();
+  const starterPrice = formatPrice(39);
+  const proPrice = formatPrice(50);
   const [wiseModalOpen, setWiseModalOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -541,6 +545,7 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
               <FileText className="h-3.5 w-3.5 text-[#D90036]" />
               Complete PDF
             </a>
+            <CurrencySwitcher compact />
             <button
               type="button"
               onClick={() => setWiseModalOpen(true)}
@@ -548,7 +553,7 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
             >
               <QrCode className="h-3.5 w-3.5" />
               <span className="sm:hidden">Wise QR</span>
-              <span className="hidden sm:inline">Show Wise QR ($39 / $50)</span>
+              <span className="hidden sm:inline">Show Wise QR ({starterPrice} / {proPrice})</span>
             </button>
           </div>
         </header>
@@ -559,7 +564,7 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
             <div className="sm:col-span-2">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="font-medium text-stone-600 dark:text-stone-400">
-                  Unlimited Pro ($50 Demo) · Daily Fair-Use Allowance
+                  Unlimited Pro ({proPrice} Demo) · Daily Fair-Use Allowance
                 </span>
                 <span className="font-semibold tabular-nums text-stone-900 dark:text-stone-100">
                   {remainingToday} / 150 left today
@@ -1209,7 +1214,7 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
                     className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#D90036] px-4 text-xs font-semibold text-white transition hover:bg-[#B3002C]"
                   >
                     <Download className="h-3.5 w-3.5" />
-                    Open Complete Playbook PDF ($50 Pro)
+                    Open Complete Playbook PDF ({proPrice} Pro)
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                   <a
@@ -1219,7 +1224,7 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
                     className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-stone-200/90 bg-white px-4 text-xs font-medium text-stone-800 transition hover:bg-stone-50 dark:border-white/15 dark:bg-[#0B0B0D] dark:text-stone-200 dark:hover:bg-white/[0.06]"
                   >
                     <FileText className="h-3.5 w-3.5" />
-                    Open Core Playbook PDF ($39 Starter)
+                    Open Core Playbook PDF ({starterPrice} Starter)
                   </a>
                 </div>
               </div>
@@ -1314,7 +1319,7 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
           >
             <div className="flex items-start justify-between gap-2">
               <h3 className="text-base font-semibold text-stone-900 dark:text-stone-100">
-                Wise QR Activation ($39 / $50)
+                Wise QR Activation ({starterPrice} / {proPrice})
               </h3>
               <button
                 type="button"
@@ -1325,6 +1330,11 @@ export function DemoSignalsWorkspace({ bdm }: { bdm?: BdmProfile }) {
                 <X className="h-4 w-4" />
               </button>
             </div>
+            {currency !== 'USD' && (
+              <p className="mt-1.5 text-[11px] text-stone-500 dark:text-stone-400">
+                Approx. {starterPrice} / {proPrice} {currency} — billed in USD ($39 / $50) via Wise.
+              </p>
+            )}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/images/wise-qr.png"

@@ -15,6 +15,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { NIGHTMARE_INTERVIEW_QUESTIONS } from '@/lib/nightmareInterviewData';
+import { useCurrency } from '@/components/signals/CurrencyProvider';
 
 interface Props {
   /** True on Unlimited Pro ($50) and BDM Demo; false unlocks Q1 as a teaser and locks Q2-Q4. */
@@ -29,6 +30,8 @@ function formatTime(sec: number): string {
 }
 
 export function NightmareInterviewSimulator({ allUnlocked, onUpgradeClick }: Props) {
+  const { formatPrice } = useCurrency();
+  const proPrice = formatPrice(50);
   const [activeIdx, setActiveIdx] = useState(0);
   const [showTranscript, setShowTranscript] = useState(false);
   const [showCoaching, setShowCoaching] = useState(false);
@@ -139,7 +142,7 @@ export function NightmareInterviewSimulator({ allUnlocked, onUpgradeClick }: Pro
               className="inline-flex h-9 w-full shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#D90036] px-4 text-xs font-semibold text-white transition hover:bg-[#B3002C] sm:w-auto"
             >
               <Lock className="h-3.5 w-3.5" />
-              Unlock All 4 Scenarios ($50 Pro)
+              Unlock All 4 Scenarios ({proPrice} Pro)
             </button>
           )}
         </div>
@@ -206,7 +209,7 @@ export function NightmareInterviewSimulator({ allUnlocked, onUpgradeClick }: Pro
             Unlock Scenario #{q.number}: {q.title}
           </h3>
           <p className="mx-auto mt-1.5 max-w-md text-sm text-stone-600 dark:text-stone-400">
-            Scenario #1 is unlocked as a free preview. Upgrade to <strong className="font-medium text-stone-900 dark:text-stone-200">Unlimited Pro ($50)</strong> to practice all 4 ElevenLabs executive scenarios with full ARM &amp; STAR coaching breakdowns.
+            Scenario #1 is unlocked as a free preview. Upgrade to <strong className="font-medium text-stone-900 dark:text-stone-200">Unlimited Pro ({proPrice})</strong> to practice all 4 ElevenLabs executive scenarios with full ARM &amp; STAR coaching breakdowns.
           </p>
           {onUpgradeClick && (
             <button
@@ -214,7 +217,7 @@ export function NightmareInterviewSimulator({ allUnlocked, onUpgradeClick }: Pro
               onClick={onUpgradeClick}
               className="mt-5 inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#D90036] px-5 text-xs font-semibold text-white transition hover:bg-[#B3002C]"
             >
-              Upgrade to Unlimited Pro — $50
+              Upgrade to Unlimited Pro — {proPrice}
             </button>
           )}
         </div>

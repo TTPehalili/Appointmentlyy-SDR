@@ -24,6 +24,7 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { IndustryMultiSelect } from '@/components/IndustryMultiSelect';
 import { WiseUpgradeModal } from '@/components/WiseUpgradeModal';
+import { CurrencySwitcher, useCurrency } from '@/components/CurrencyProvider';
 import type { JobSignalCompanyGroup } from '@/lib/getleads';
 import type { PlanConfig } from '@/lib/plans';
 import type { UserProfile } from '@/lib/supabase/server';
@@ -85,6 +86,9 @@ function csvCell(v: string | undefined): string {
 
 export default function DashboardPage() {
   const router = useRouter();
+  const { formatPrice } = useCurrency();
+  const starterPrice = formatPrice(39);
+  const proPrice = formatPrice(50);
   const [tab, setTab] = useState<'search' | 'alerts' | 'leads'>('search');
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [planActive, setPlanActive] = useState(false);
@@ -353,6 +357,7 @@ export default function DashboardPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <CurrencySwitcher compact />
             {profile?.playbook_unlocked ? (
               <a
                 href="/api/playbook/download"
@@ -368,7 +373,9 @@ export default function DashboardPage() {
                 className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#D90036] px-4 text-xs font-semibold text-white hover:bg-[#B3002C]"
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                {pendingPaymentRef ? `Pending Wise (${pendingPaymentRef})` : 'Activate Plan ($39 / $50)'}
+                {pendingPaymentRef
+                  ? `Pending Wise (${pendingPaymentRef})`
+                  : `Activate Plan (${starterPrice} / ${proPrice})`}
               </button>
             )}
 

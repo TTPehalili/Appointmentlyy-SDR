@@ -44,6 +44,7 @@ import {
 } from '@/lib/standalonePlans';
 import { NightmareInterviewSimulator } from '@/components/signals/NightmareInterviewSimulator';
 import { SignalsThemeToggle } from '@/components/signals/SignalsThemeProvider';
+import { CurrencySwitcher, useCurrency } from '@/components/signals/CurrencyProvider';
 import {
   buildDrafterReviewerCvPrompt,
   computeInstantFitScore,
@@ -234,6 +235,9 @@ function GoogleMark() {
 }
 
 export function StandaloneSignalsWorkspace() {
+  const { currency, formatPrice } = useCurrency();
+  const starterPrice = formatPrice(STANDALONE_PLANS.starter_39.priceUsd);
+  const proPrice = formatPrice(STANDALONE_PLANS.unlimited_50.priceUsd);
   const [token, setToken] = useState<string | null>(null);
   const [deviceSessionId, setDeviceSessionId] = useState<string | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -903,6 +907,7 @@ export function StandaloneSignalsWorkspace() {
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <CurrencySwitcher compact />
             <SignalsThemeToggle />
 
             {profile?.playbook_unlocked ? (
@@ -922,7 +927,7 @@ export function StandaloneSignalsWorkspace() {
                 className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#D90036] px-2.5 text-xs font-medium text-white transition hover:bg-[#B3002C] sm:px-3.5"
               >
                 <span className="hidden sm:inline">
-                  {pendingRef ? `Pending Wise (${pendingRef})` : 'Activate Plan ($39 / $50)'}
+                  {pendingRef ? `Pending Wise (${pendingRef})` : `Activate Plan (${starterPrice} / ${proPrice})`}
                 </span>
                 <span className="sm:hidden">{pendingRef ? 'Pending' : 'Activate'}</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
@@ -987,8 +992,8 @@ export function StandaloneSignalsWorkspace() {
                 <span>
                   {!planActive
                     ? (profile?.enrichment_credits ?? 0) > 0
-                      ? 'Try enriching up to 2 decision-makers free. Activate Starter ($39) or Unlimited Pro ($50) for full access + PDF.'
-                      : 'Both free trial credits used — activate Starter ($39 · 100 credits) or Unlimited Pro ($50 · 150/day).'
+                      ? `Try enriching up to 2 decision-makers free. Activate Starter (${starterPrice}) or Unlimited Pro (${proPrice}) for full access + PDF.`
+                      : `Both free trial credits used — activate Starter (${starterPrice} · 100 credits) or Unlimited Pro (${proPrice} · 150/day).`
                     : profile?.is_unlimited
                       ? `Used ${todayEnriched} today · Resets daily at 00:00 UTC (~4,500/mo capacity).`
                       : 'Each unlocked decision-maker uses 1 credit.'}
@@ -999,7 +1004,7 @@ export function StandaloneSignalsWorkspace() {
                     onClick={() => openWiseCheckout('unlimited_50')}
                     className="shrink-0 font-medium text-[#D90036] hover:underline dark:text-[#FF4D73]"
                   >
-                    {planActive ? 'Upgrade to Unlimited ($50) →' : 'Activate via Wise QR →'}
+                    {planActive ? `Upgrade to Unlimited (${proPrice}) →` : 'Activate via Wise QR →'}
                   </button>
                 )}
               </div>
@@ -1564,7 +1569,7 @@ export function StandaloneSignalsWorkspace() {
                                   {!isPro ? (
                                     <>
                                       <Lock className="h-3 w-3 text-[#D90036] dark:text-[#FF4D73]" />
-                                      Tailor CV ($50 Pro)
+                                      Tailor CV ({proPrice} Pro)
                                     </>
                                   ) : copiedCvCoId === c.id ? (
                                     <>
@@ -1896,8 +1901,8 @@ export function StandaloneSignalsWorkspace() {
                     <FileText className="h-3.5 w-3.5 text-[#D90036] dark:text-[#FF4D73]" />
                     {profile?.playbook_unlocked
                       ? profile.playbook_tier === 'complete'
-                        ? 'Complete Playbook Unlocked · $50 Pro'
-                        : 'Core Playbook Unlocked · $39 Starter'
+                        ? `Complete Playbook Unlocked · ${proPrice} Pro`
+                        : `Core Playbook Unlocked · ${starterPrice} Starter`
                       : 'Locked Teaser Preview · Copy Disabled'}
                   </div>
                   <h2 className="mt-1.5 text-lg font-semibold tracking-tight text-stone-900 dark:text-stone-100">
@@ -1924,7 +1929,7 @@ export function StandaloneSignalsWorkspace() {
                     className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-lg bg-[#D90036] px-5 text-xs font-medium text-white transition hover:bg-[#B3002C] sm:w-auto sm:text-sm"
                   >
                     <Lock className="h-3.5 w-3.5" />
-                    Unlock PDF ($39 or $50)
+                    Unlock PDF ({starterPrice} or {proPrice})
                   </button>
                 )}
               </div>
@@ -1981,7 +1986,7 @@ export function StandaloneSignalsWorkspace() {
                         <div className="absolute inset-0 flex items-center justify-center bg-stone-950/55 px-3">
                           <span className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-stone-900/95 px-2.5 py-1 text-[11px] font-medium text-stone-100">
                             <Lock className="h-3 w-3 shrink-0 text-[#FF4D73]" />
-                            Subscribe ($39 or $50) to unlock &amp; download
+                            Subscribe ({starterPrice} or {proPrice}) to unlock &amp; download
                           </span>
                         </div>
                       )}
@@ -2083,18 +2088,27 @@ export function StandaloneSignalsWorkspace() {
                   Activate Job Signals via Wise QR
                 </h2>
                 <p className="mt-1 text-xs text-stone-600 sm:text-sm dark:text-stone-400">
-                  Select $39 Starter or $50 Unlimited Pro, scan Wise QR, and upload your receipt screenshot.
+                  Select {starterPrice} Starter or {proPrice} Unlimited Pro, scan Wise QR, and upload your receipt screenshot.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setWiseModalOpen(false)}
-                aria-label="Close modal"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 dark:text-stone-500 dark:hover:bg-white/[0.06] dark:hover:text-stone-200"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <div className="flex shrink-0 items-center gap-2">
+                <CurrencySwitcher compact />
+                <button
+                  type="button"
+                  onClick={() => setWiseModalOpen(false)}
+                  aria-label="Close modal"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 dark:text-stone-500 dark:hover:bg-white/[0.06] dark:hover:text-stone-200"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             </div>
+
+            {currency !== 'USD' && (
+              <p className="mt-2.5 text-[11px] text-stone-500 dark:text-stone-400">
+                Showing approx. local prices in {currency} — billed in USD via Wise.
+              </p>
+            )}
 
             <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
               <button
@@ -2106,7 +2120,16 @@ export function StandaloneSignalsWorkspace() {
                     : 'border-stone-200/90 hover:border-stone-300 dark:border-white/10 dark:hover:border-white/20'
                 }`}
               >
-                <div className="text-sm font-semibold tabular-nums text-stone-900 dark:text-stone-100">Starter — $39</div>
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-sm font-semibold tabular-nums text-stone-900 dark:text-stone-100">
+                    Starter — {starterPrice}
+                  </span>
+                  {currency !== 'USD' && (
+                    <span className="text-[11px] font-medium tabular-nums text-stone-500 dark:text-stone-400">
+                      ${STANDALONE_PLANS.starter_39.priceUsd} USD
+                    </span>
+                  )}
+                </div>
                 <div className="mt-0.5 text-xs text-stone-600 dark:text-stone-400">
                   100 credits · 2 Gmail alerts (48h) · Core PDF
                 </div>
@@ -2122,12 +2145,17 @@ export function StandaloneSignalsWorkspace() {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-semibold tabular-nums text-stone-900 dark:text-stone-100">
-                    Unlimited Pro — $50
+                    Unlimited Pro — {proPrice}
                   </span>
                   <span className="rounded bg-[#D90036] px-1.5 py-0.5 text-[10px] font-semibold text-white">
                     Popular
                   </span>
                 </div>
+                {currency !== 'USD' && (
+                  <div className="mt-0.5 text-[11px] font-medium tabular-nums text-stone-500 dark:text-stone-400">
+                    Billed as ${STANDALONE_PLANS.unlimited_50.priceUsd} USD
+                  </div>
+                )}
                 <div className="mt-0.5 text-xs text-stone-600 dark:text-stone-400">
                   150/day Unlimited* · 8 daily alerts · Copy for AI · Complete PDF
                 </div>
@@ -2148,8 +2176,13 @@ export function StandaloneSignalsWorkspace() {
                     alt="Wise QR"
                     className="h-36 w-36 rounded-md bg-white object-contain p-1.5 sm:h-40 sm:w-40"
                   />
-                  <div className="mt-2 text-xs font-semibold tabular-nums text-stone-900 dark:text-stone-100">
+                  <div className="mt-2 text-center text-xs font-semibold tabular-nums text-stone-900 dark:text-stone-100">
                     Send ${STANDALONE_PLANS[wisePlan].priceUsd}.00 USD
+                    {currency !== 'USD' && (
+                      <div className="mt-0.5 text-[11px] font-normal text-stone-500 dark:text-stone-400">
+                        ≈ {formatPrice(STANDALONE_PLANS[wisePlan].priceUsd)} {currency}
+                      </div>
+                    )}
                   </div>
                 </div>
                 <form onSubmit={handleWiseSubmit} className="min-w-0 space-y-2.5">

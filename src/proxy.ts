@@ -95,6 +95,7 @@ function isPublicApi(pathname: string, method: string): boolean {
       '/api/auth/password/forgot',
       '/api/auth/password/reset',
       '/api/health',
+      '/api/currency',
     ].includes(pathname)
   ) {
     return true;

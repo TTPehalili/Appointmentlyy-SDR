@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { CheckCircle2, Copy, Upload, X } from 'lucide-react';
 import { PLANS } from '@/lib/plans';
+import { CurrencySwitcher, useCurrency } from '@/components/CurrencyProvider';
 
 interface Props {
   open: boolean;
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function WiseUpgradeModal({ open, onClose, onSubmitted }: Props) {
+  const { currency, formatPrice } = useCurrency();
   const [plan, setPlan] = useState<'starter_39' | 'unlimited_50'>('unlimited_50');
   const [refCode] = useState(() => `SIG-${Math.floor(1000 + Math.random() * 9000)}`);
   const [copied, setCopied] = useState(false);
@@ -23,6 +25,8 @@ export function WiseUpgradeModal({ open, onClose, onSubmitted }: Props) {
 
   if (!open) return null;
   const cfg = PLANS[plan];
+  const starterPrice = formatPrice(PLANS.starter_39.priceUsd);
+  const proPrice = formatPrice(PLANS.unlimited_50.priceUsd);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -62,10 +66,19 @@ export function WiseUpgradeModal({ open, onClose, onSubmitted }: Props) {
               Choose your 30-day plan, scan Wise QR, paste your reference code, and upload your receipt screenshot.
             </p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-full p-2 text-stone-500 hover:bg-stone-100">
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <CurrencySwitcher compact className="h-8" />
+            <button type="button" onClick={onClose} className="rounded-full p-2 text-stone-500 hover:bg-stone-100">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
+
+        {currency !== 'USD' && (
+          <p className="mt-2.5 text-xs text-stone-500">
+            Showing approx. local prices in {currency} — billed in USD via Wise.
+          </p>
+        )}
 
         {/* Plan Selector */}
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -76,7 +89,12 @@ export function WiseUpgradeModal({ open, onClose, onSubmitted }: Props) {
               plan === 'starter_39' ? 'border-stone-900 bg-stone-50 ring-1 ring-stone-900' : 'border-stone-200 hover:border-stone-300'
             }`}
           >
-            <div className="text-sm font-semibold text-stone-900">Starter — $39</div>
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-sm font-semibold text-stone-900">Starter — {starterPrice}</span>
+              {currency !== 'USD' && (
+                <span className="text-[11px] font-medium text-stone-500">${PLANS.starter_39.priceUsd} USD</span>
+              )}
+            </div>
             <div className="mt-1 text-xs text-stone-600">100 credits · 2 Gmail alerts (48h) · Core PDF</div>
           </button>
           <button
@@ -87,9 +105,12 @@ export function WiseUpgradeModal({ open, onClose, onSubmitted }: Props) {
             }`}
           >
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-stone-900">Unlimited Pro — $50</span>
+              <span className="text-sm font-bold text-stone-900">Unlimited Pro — {proPrice}</span>
               <span className="rounded-full bg-[#D90036] px-2 py-0.5 text-[10px] font-semibold text-white">Most Popular</span>
             </div>
+            {currency !== 'USD' && (
+              <div className="mt-0.5 text-[11px] font-medium text-stone-500">Billed as ${PLANS.unlimited_50.priceUsd} USD</div>
+            )}
             <div className="mt-1 text-xs text-stone-700">Unlimited* (150/day) · 8 daily Gmail alerts · Copy for AI · Complete PDF</div>
           </button>
         </div>
@@ -116,7 +137,14 @@ export function WiseUpgradeModal({ open, onClose, onSubmitted }: Props) {
             <div className="flex flex-col items-center justify-center rounded-xl border border-stone-200 bg-stone-50 p-4">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/images/wise-qr.png" alt="Wise QR Code" className="h-40 w-40 rounded-lg bg-white object-contain p-1.5" />
-              <div className="mt-2.5 text-xs font-bold text-stone-900">Send ${cfg.priceUsd}.00 USD</div>
+              <div className="mt-2.5 text-center text-xs font-bold text-stone-900">
+                Send ${cfg.priceUsd}.00 USD
+                {currency !== 'USD' && (
+                  <div className="mt-0.5 text-[11px] font-normal text-stone-500">
+                    ≈ {formatPrice(cfg.priceUsd)} {currency}
+                  </div>
+                )}
+              </div>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-3.5">
