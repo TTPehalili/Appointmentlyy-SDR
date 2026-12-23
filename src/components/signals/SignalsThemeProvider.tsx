@@ -50,10 +50,12 @@ function resolveTheme(mode: ThemeMode, systemTheme: ResolvedTheme): ResolvedThem
 
 /**
  * Inline boot script placed inside #signals-theme-root so the saved or OS theme
- * is applied synchronously during HTML parsing before first paint (zero flash),
- * without touching document.documentElement.
+ * is applied synchronously during HTML parsing before first paint (zero flash).
+ * Must also update document.documentElement because globals.css defines
+ * `@custom-variant dark (&:where(.dark, .dark *));` — leaving `.dark` on <html>
+ * would force all dark:* utilities to stay active even when Light mode is selected.
  */
-const SIGNALS_THEME_BOOT_SCRIPT = `(function(){try{var el=document.getElementById('${ROOT_ID}');if(!el)return;var m=localStorage.getItem('${STORAGE_KEY}');if(m!=='light'&&m!=='dark')m='system';var d=m==='dark'||(m==='system'&&window.matchMedia('${MEDIA_QUERY}').matches);el.classList.toggle('dark',d);el.setAttribute('data-theme',d?'dark':'light');el.style.colorScheme=d?'dark':'light';}catch(e){}})();`;
+const SIGNALS_THEME_BOOT_SCRIPT = `(function(){try{var el=document.getElementById('${ROOT_ID}');var h=document.documentElement;var m=localStorage.getItem('${STORAGE_KEY}');if(m!=='light'&&m!=='dark')m='system';var d=m==='dark'||(m==='system'&&window.matchMedia('${MEDIA_QUERY}').matches);if(h){h.classList.toggle('dark',d);h.setAttribute('data-theme',d?'dark':'light');h.style.colorScheme=d?'dark':'light';}if(el){el.classList.toggle('dark',d);el.setAttribute('data-theme',d?'dark':'light');el.style.colorScheme=d?'dark':'light';}}catch(e){}})();`;
 
 interface SignalsThemeContextValue {
   mode: ThemeMode;
@@ -84,6 +86,17 @@ export function SignalsThemeProvider({
     setModeState(stored);
     setSystemTheme(sys);
   }, []);
+
+  // Keep <html> in sync with Signals' resolved theme so Tailwind's
+  // `@custom-variant dark (&:where(.dark, .dark *));` actually turns OFF in Light mode.
+  useIsomorphicLayoutEffect(() => {
+    if (typeof document === 'undefined') return;
+    const html = document.documentElement;
+    const isDark = resolved === 'dark';
+    html.classList.toggle('dark', isDark);
+    html.setAttribute('data-theme', resolved);
+    html.style.colorScheme = resolved;
+  }, [resolved]);
 
   // Listen for OS prefers-color-scheme changes (used when mode === 'system').
   useEffect(() => {
